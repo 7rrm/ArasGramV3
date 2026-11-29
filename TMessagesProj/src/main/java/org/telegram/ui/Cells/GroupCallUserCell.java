@@ -155,25 +155,25 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
 
     public void setProgressToAvatarPreview(float progressToAvatarPreview) {
         this.progressToAvatarPreview = progressToAvatarPreview;
-        nameTextView.setTranslationX((LocaleController.isRTL ? AndroidUtilities.dp(53) : -AndroidUtilities.dp(53)) * progressToAvatarPreview);
+        nameTextView.setTranslationX((-AndroidUtilities.dp(53)) * progressToAvatarPreview);
 
         if (isSelfUser() && progressToAvatarPreview > 0) {
-            fullAboutTextView.setTranslationX((LocaleController.isRTL ? -AndroidUtilities.dp(53) : AndroidUtilities.dp(53)) * (1f - progressToAvatarPreview));
+            fullAboutTextView.setTranslationX((AndroidUtilities.dp(53)) * (1f - progressToAvatarPreview));
             fullAboutTextView.setVisibility(View.VISIBLE);
             fullAboutTextView.setAlpha(progressToAvatarPreview);
             statusTextView[4].setAlpha(1f - progressToAvatarPreview);
-            statusTextView[4].setTranslationX((LocaleController.isRTL ? AndroidUtilities.dp(53) : -AndroidUtilities.dp(53)) * progressToAvatarPreview);
+            statusTextView[4].setTranslationX((-AndroidUtilities.dp(53)) * progressToAvatarPreview);
         } else {
             fullAboutTextView.setVisibility(View.GONE);
 
             for (int i = 0; i < statusTextView.length; i++) {
                 if (!TextUtils.isEmpty(statusTextView[4].getText()) && statusTextView[4].getLineCount() > 1) {
-                    statusTextView[i].setFullLayoutAdditionalWidth(AndroidUtilities.dp(92), LocaleController.isRTL ? AndroidUtilities.dp(48) : AndroidUtilities.dp(53));
+                    statusTextView[i].setFullLayoutAdditionalWidth(AndroidUtilities.dp(92), AndroidUtilities.dp(53));
                     statusTextView[i].setFullAlpha(progressToAvatarPreview);
                     statusTextView[i].setTranslationX(0);
                     statusTextView[i].invalidate();
                 } else {
-                    statusTextView[i].setTranslationX((LocaleController.isRTL ? AndroidUtilities.dp(53) : -AndroidUtilities.dp(53)) * progressToAvatarPreview);
+                    statusTextView[i].setTranslationX((-AndroidUtilities.dp(53)) * progressToAvatarPreview);
                     statusTextView[i].setFullLayoutAdditionalWidth(0, 0);
                 }
             }
@@ -266,8 +266,8 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
         setClipChildren(false);
 
         avatarImageView = new BackupImageView(context);
-        avatarImageView.setRoundRadius(AndroidUtilities.dp(24));
-        addView(avatarImageView, LayoutHelper.createFrame(46, 46, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 11, 6, LocaleController.isRTL ? 11 : 0, 0));
+        avatarImageView.setRoundRadius(AndroidUtilities.dp(20));
+        addView(avatarImageView, LayoutHelper.createFrame(40, 40, Gravity.LEFT | Gravity.TOP, 11, 9, 0, 0));
 
         avatarProgressView = new RadialProgressView(context) {
             private Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -288,16 +288,16 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
         avatarProgressView.setSize(AndroidUtilities.dp(26));
         avatarProgressView.setProgressColor(0xffffffff);
         avatarProgressView.setNoProgress(false);
-        addView(avatarProgressView, LayoutHelper.createFrame(46, 46, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 11, 6, LocaleController.isRTL ? 11 : 0, 0));
+        addView(avatarProgressView, LayoutHelper.createFrame(40, 40, Gravity.LEFT | Gravity.TOP, 11, 9, 0, 0));
         AndroidUtilities.updateViewVisibilityAnimated(avatarProgressView, false, 1f, false);
 
         nameTextView = new SimpleTextView(context);
         ThemeBind.textColor(nameTextView, Theme.key_voipgroup_nameText);
         nameTextView.setTypeface(AndroidUtilities.bold());
-        nameTextView.setTextSize(16);
+        nameTextView.setTextSize(17);
         nameTextView.setDrawablePadding(AndroidUtilities.dp(6));
-        nameTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
-        addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 54 : 67, 10, LocaleController.isRTL ? 67 : 54, 0));
+        nameTextView.setGravity(Gravity.LEFT | Gravity.TOP);
+        addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, Gravity.LEFT | Gravity.TOP, 63, 10, 54, 0));
         leftDrawable =  new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(20), AnimatedEmojiDrawable.CACHE_TYPE_ALERT_EMOJI_STATUS);
         rightDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(20), AnimatedEmojiDrawable.CACHE_TYPE_ALERT_EMOJI_STATUS);
 
@@ -351,11 +351,11 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
                 }
             };
             statusTextView[a].setTextSize(15);
-            statusTextView[a].setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
+            statusTextView[a].setGravity(Gravity.LEFT | Gravity.TOP);
             if (a == 4) {
                 statusTextView[a].setBuildFullLayout(true);
                 ThemeBind.textColor(statusTextView[a], Theme.key_voipgroup_mutedIcon);
-                addView(statusTextView[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 54 : 67, 32, LocaleController.isRTL ? 67 : 54, 0));
+                addView(statusTextView[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 63, 32, 54, 0));
             } else {
                 if (a == 0) {
                     ThemeBind.textColor(statusTextView[a], Theme.key_voipgroup_listeningText);
@@ -371,7 +371,7 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
                     ThemeBind.textColor(statusTextView[a], Theme.key_voipgroup_listeningText);
                     statusTextView[a].setText(LocaleController.getString(R.string.WantsToSpeak));
                 }
-                addView(statusTextView[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 54 : 67, 32, LocaleController.isRTL ? 67 : 54, 0));
+                addView(statusTextView[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, Gravity.LEFT | Gravity.TOP, 63, 32, 54, 0));
             }
         }
 
@@ -380,7 +380,7 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
         fullAboutTextView.setTextSize(15);
         ThemeBind.textColor(fullAboutTextView, Theme.key_voipgroup_mutedIcon);
         fullAboutTextView.setVisibility(View.GONE);
-        addView(fullAboutTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20 * 3, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 14, 32, 14, 0));
+        addView(fullAboutTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20 * 3, Gravity.LEFT | Gravity.TOP, 14, 32, 14, 0));
 
         muteDrawable = new RLottieDrawable(R.raw.voice_outlined2, AndroidUtilities.dp(34), AndroidUtilities.dp(32), true, null);
         shakeHandDrawable = new RLottieDrawable(R.raw.hand_1, AndroidUtilities.dp(34), AndroidUtilities.dp(32), true, null);
@@ -394,10 +394,10 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
             muteButton.setBackground(rippleDrawable);
         }
         muteButton.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        addView(muteButton, LayoutHelper.createFrame(48, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 6, 0, 6, 0));
+        addView(muteButton, LayoutHelper.createFrame(48, LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 6, 0, 6, 0));
         muteButton.setOnClickListener(v -> onMuteClick(GroupCallUserCell.this));
 
-        avatarWavesDrawable = new AvatarWavesDrawable(AndroidUtilities.dp(26), AndroidUtilities.dp(29));
+        avatarWavesDrawable = new AvatarWavesDrawable(AndroidUtilities.dp(23), AndroidUtilities.dp(26));
 
         setWillNotDraw(false);
 
@@ -940,7 +940,7 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
             } else {
                 dividerPaint.setAlpha((int) ((1.0f - statusTextView[4].getFullAlpha()) * wasAlpha));
             }
-            canvas.drawLine(LocaleController.isRTL ? 0 : AndroidUtilities.dp(68), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? AndroidUtilities.dp(68) : 0), getMeasuredHeight() - 1, dividerPaint);
+            canvas.drawLine(AndroidUtilities.dp(63), getMeasuredHeight() - 1, getMeasuredWidth(), getMeasuredHeight() - 1, dividerPaint);
             dividerPaint.setAlpha(wasAlpha);
         }
         int cx = avatarImageView.getLeft() + avatarImageView.getMeasuredWidth() / 2;

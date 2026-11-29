@@ -1960,6 +1960,19 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         actionBar = new ActionBar(context) {
 
             @Override
+            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                super.onLayout(changed, left, top, right, bottom);
+                // Physical placement is intentional: iOS keeps collapse on the right,
+                // including in Arabic. Move the actual hit target, not only its icon.
+                View collapseButton = getBackButton();
+                if (collapseButton != null) {
+                    int width = collapseButton.getMeasuredWidth();
+                    int x = getMeasuredWidth() - width;
+                    collapseButton.layout(x, collapseButton.getTop(), x + width, collapseButton.getBottom());
+                }
+            }
+
+            @Override
             public void setAlpha(float alpha) {
                 if (getAlpha() != alpha) {
                     super.setAlpha(alpha);
@@ -1987,7 +2000,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         AndroidUtilities.updateViewVisibilityAnimated(actionBar.getAdditionalSubtitleTextView(), drawSpeakingSubtitle, 1f, false);
         actionBar.getAdditionalSubtitleTextView().setTextColor(Theme.getColor(Theme.key_voipgroup_speakingText));
         ThemeBind.actionBarSubtitleColor(actionBar, Theme.key_voipgroup_lastSeenTextUnscrolled);
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setBackButtonImage(R.drawable.group_call_ios_collapse);
+        actionBar.setCenterTitleAndGlass(true);
         actionBar.setOccupyStatusBar(false);
         actionBar.setAllowOverlayTitle(false);
         ThemeBind.actionBarItemsColor(actionBar, Theme.key_voipgroup_actionBarItems, false);
@@ -4696,7 +4710,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         actionBar.setAlpha(0.0f);
         actionBar.getBackButton().setScaleX(0.9f);
         actionBar.getBackButton().setScaleY(0.9f);
-        actionBar.getBackButton().setTranslationX(-dp(14));
+        actionBar.getBackButton().setTranslationX(0);
 
         actionBar.getTitleTextView().setTranslationY(dp(23));
         actionBar.getSubtitleTextView().setTranslationY(dp(20));
@@ -4704,9 +4718,9 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         otherItem = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_voipgroup_actionBarItems));
         otherItem.setLongClickEnabled(false);
-        otherItem.setIcon(R.drawable.ic_ab_other);
+        otherItem.setIcon(R.drawable.group_call_ios_more);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
-        otherItem.setSubMenuOpenSide(2);
+        otherItem.setSubMenuOpenSide(0);
         otherItem.setDelegate(id -> actionBar.getActionBarMenuOnItemClick().onItemClick(id));
         ThemeBind.selectorBackground(otherItem, Theme.createSelectorDrawable(Theme.getColor(Theme.key_voipgroup_actionBarItemsSelector), 6), null, ThemeBind.of(Theme.key_voipgroup_actionBarItemsSelector));
         otherItem.setOnClickListener(v -> {
@@ -4849,10 +4863,11 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         menuItemsContainer = new LinearLayout(context);
         menuItemsContainer.setOrientation(LinearLayout.HORIZONTAL);
+        // Keep every existing action available; put More at the leading edge.
+        menuItemsContainer.addView(otherItem, LayoutHelper.createLinear(48, 48));
         menuItemsContainer.addView(screenShareItem, LayoutHelper.createLinear(48, 48));
         menuItemsContainer.addView(pipItem, LayoutHelper.createLinear(48, 48));
-        menuItemsContainer.addView(otherItem, LayoutHelper.createLinear(48, 48));
-        containerView.addView(menuItemsContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 48, Gravity.TOP | Gravity.RIGHT));
+        containerView.addView(menuItemsContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 48, Gravity.TOP | Gravity.LEFT));
 
         actionBarShadow = new View(context);
         actionBarShadow.setAlpha(0.0f);
@@ -6862,7 +6877,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             actionBar.getBackButton().animate()
                     .scaleX(show ? 1.0f : 0.9f)
                     .scaleY(show ? 1.0f : 0.9f)
-                    .translationX(show ? 0.0f : -dp(14))
+                    .translationX(0.0f)
                     .setDuration(300)
                     .setInterpolator(CubicBezierInterpolator.DEFAULT)
                     .start();
