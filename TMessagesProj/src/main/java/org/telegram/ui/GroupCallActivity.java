@@ -1800,8 +1800,11 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         }
 
         FrameLayout.LayoutParams layoutParams = ((FrameLayout.LayoutParams) titleLayout.getLayoutParams());
-        if (layoutParams.rightMargin != dp(margin)) {
-            layoutParams.rightMargin = dp(margin);
+        // Header actions now occupy the left side. Do not restore the old
+        // right-side action reservation when participant state changes.
+        if (layoutParams.rightMargin != dp(60) || layoutParams.leftMargin != dp(108)) {
+            layoutParams.rightMargin = dp(60);
+            layoutParams.leftMargin = dp(108);
             titleLayout.requestLayout();
         }
 
