@@ -4238,7 +4238,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                         paint.setShader(currentState.shader);
                     }
 
-                    paintTmp.setColor(AndroidUtilities.getOffsetColor(0xff1a1a1a, 0xff25272e, colorProgress, 1.0f));
+                    paintTmp.setColor(0xff21477d);
 
                     int cx = (int) (muteButton.getX() + muteButton.getMeasuredWidth() / 2f);
                     int cy = (int) (muteButton.getY() + dp(25));
@@ -4419,7 +4419,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             }
         };
 
-        int color = 0xff55b3f8;
+        int color = 0xff21477d;
         int r = Color.red(color);
         int g = Color.green(color);
         int b = Color.blue(color);
@@ -4439,8 +4439,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         bigWaveDrawable.maxRadius = dp(75) * (25f / 55f);
         bigWaveDrawable.generateBlob();
 
-        tinyWaveDrawable.paint.setColor(ColorUtils.setAlphaComponent(0xff55adfe, (int) (255 * WaveDrawable.CIRCLE_ALPHA_2)));
-        bigWaveDrawable.paint.setColor(ColorUtils.setAlphaComponent(0xff55adfe, (int) (255 * WaveDrawable.CIRCLE_ALPHA_1)));
+        tinyWaveDrawable.paint.setColor(ColorUtils.setAlphaComponent(0xff21477d, (int) (255 * WaveDrawable.CIRCLE_ALPHA_2)));
+        bigWaveDrawable.paint.setColor(ColorUtils.setAlphaComponent(0xff21477d, (int) (255 * WaveDrawable.CIRCLE_ALPHA_1)));
 
         soundButton = new VoIPToggleButton(context, 50f);
         soundButton.setCheckable(true);
@@ -4527,7 +4527,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         leaveButton = new VoIPToggleButton(context, 50f);
         leaveButton.setTextSize(12);
-        leaveButton.setData(R.drawable.calls_decline, 0xffffffff, 0xff330d0b, 0.3f, false, getString(R.string.VoipGroupLeave), false, false);
+        leaveButton.setData(R.drawable.group_call_ios_leave_x, 0xffffffff, 0xff330d0b, 0.3f, false, getString(R.string.VoipGroupLeave), false, false);
 
         leaveButton.setOnClickListener(v -> {
             renderersContainer.delayHideUi();
@@ -4602,7 +4602,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         muteButton = new VoIPToggleButton(context, 50f);
         // muteButton.setDrawRipple(false);
-        muteButton.setDrawBackground(false);
+        muteButton.setDrawBackground(true);
         muteButton.setTextSize(12);
         muteButton.setData(0, 0, 0, "Text", false, false);
 
@@ -4763,6 +4763,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         buttonsContainer.addButton(messageButton);
         buttonsContainer.addButton(leaveButton);
+        updateCallButtonColors();
 
         expandOrMinimizeButton = new ImageView(context);
         expandOrMinimizeButton.setVisibility(View.GONE);
@@ -4894,6 +4895,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 return textView;
             }
         };
+
+        titleTextView.setIsCenter(true);
 
         actionBarBackground = new View(context) {
             @Override
@@ -6410,7 +6413,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         call.saveActiveDates();
         VoIPService.getSharedInstance().registerStateListener(this);
         if (scheduleTimeTextView != null && scheduleTimeTextView.getVisibility() == View.VISIBLE) {
-            leaveButton.setData(R.drawable.calls_decline, 0xffffffff, 0xff330d0b, 0.3f, false, getString(R.string.VoipGroupLeave), false, true);
+            leaveButton.setData(R.drawable.group_call_ios_leave_x, 0xffffffff, 0xff330d0b, 0.3f, false, getString(R.string.VoipGroupLeave), false, true);
             updateSpeakerPhoneIcon(true);
             leaveItem.setText(ChatObject.isChannelOrGiga(currentChat) ? getString(R.string.VoipChannelEndChat) : getString(R.string.VoipGroupEndChat));
             listView.setVisibility(View.VISIBLE);
@@ -7089,7 +7092,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 state = call.call.schedule_start_subscribed ? MUTE_BUTTON_STATE_CANCEL_REMINDER : MUTE_BUTTON_STATE_SET_REMINDER;
             }
             updateMuteButton(state, animated);
-            leaveButton.setData(R.drawable.calls_decline, 0xffffffff, 0xff330d0b, 0.3f, false, getString(R.string.Close), false, false);
+            leaveButton.setData(R.drawable.group_call_ios_leave_x, 0xffffffff, 0xff330d0b, 0.3f, false, getString(R.string.Close), false, false);
             updateScheduleUI(false);
             return;
         }
@@ -7186,7 +7189,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             speakerButton.setChecked(getAudioOutputActive(getAudioOutputValue()), animated);
         }
 
-        leaveButton.setData(isRtmpStream() ? R.drawable.msg_voiceclose: R.drawable.calls_decline,
+        leaveButton.setData(isRtmpStream() ? R.drawable.msg_voiceclose: R.drawable.group_call_ios_leave_x,
             0xffffffff,
             0xff330d0b, 0.3f, false,
             getString(R.string.VoipGroupLeave), false, false);
@@ -7566,7 +7569,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             colorsToSet[1] = AndroidUtilities.getOffsetColor(Theme.getColor(Theme.key_voipgroup_rtmpButton), 0xff21477d, colorProgress, 1.0f);
             colorsToSet[2] = AndroidUtilities.getOffsetColor(0xff1a1a1a, 0xff25272e, colorProgress, 1.0f);
         } else if (state == MUTE_BUTTON_STATE_UNMUTE) {
-            colorsToSet[0] = 0xff55b3f8;
+            colorsToSet[0] = 0xff21477d;
             colorsToSet[1] = AndroidUtilities.getOffsetColor(0xff21477d, 0xff21477d, colorProgress, 1.0f);
             colorsToSet[2] = 0xb825272e;
         } else if (state == MUTE_BUTTON_STATE_MUTE) {
@@ -7587,7 +7590,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         } else if (state == MUTE_BUTTON_STATE_MUTE) {
             colorsToSet[3] = ColorUtils.blendARGB(0xff34c659, ColorUtils.blendARGB(0xff33c659, 0xff0ba8a5, .50f), .75f);
         } else {
-            colorsToSet[3] = ColorUtils.blendARGB(0xff55b3f8, 0xff55adfe, .50f);
+            colorsToSet[3] = ColorUtils.blendARGB(0xff21477d, 0xff21477d, .50f);
         }
     }
 
@@ -7628,7 +7631,21 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         reminderHintView.showForView(muteButton, true);
     }
 
+    private void updateCallButtonColors() {
+        // Apply from first paint, including connecting; icon setData() must
+        // not reset the camera to black or routing controls to neutral grey.
+        int active = muteButtonState == MUTE_BUTTON_STATE_MUTE ? 0xff34c659
+                : isGradientState(muteButtonState) ? 0xff3252ef : 0xff21477d;
+        if (muteButton != null) muteButton.setCallBackgroundColors(active, active);
+        if (speakerButton != null) speakerButton.setCallBackgroundColors(active, active);
+        if (soundButton != null) soundButton.setCallBackgroundColors(active, active);
+        if (cameraButton != null) cameraButton.setCallBackgroundColors(0xff25272e, 0xff25272e);
+        if (messageButton != null) messageButton.setCallBackgroundColors(0xff25272e, 0xff25272e);
+        if (leaveButton != null) leaveButton.setCallBackgroundColors(0xff330d0b, 0xff330d0b);
+    }
+
     private void updateMuteButtonState(boolean animated) {
+        updateCallButtonColors();
         muteButton.invalidate();
 
         if (states[muteButtonState] == null) {
@@ -7641,7 +7658,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 } else if (muteButtonState == MUTE_BUTTON_STATE_MUTE) {
                     states[muteButtonState].shader = new RadialGradient(200, 200, 200, new int[]{0xff33c659, 0xff0ba8a5}, null, Shader.TileMode.CLAMP);
                 } else {
-                    states[muteButtonState].shader = new RadialGradient(200, 200, 200, new int[]{0xff55b3f8, 0xff55adfe}, null, Shader.TileMode.CLAMP);
+                    states[muteButtonState].shader = new RadialGradient(200, 200, 200, new int[]{0xff21477d, 0xff21477d}, null, Shader.TileMode.CLAMP);
                 }
             }
         }

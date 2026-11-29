@@ -64,6 +64,19 @@ public class VoIPToggleButton extends FrameLayout {
     private float crossProgress;
     private boolean drawCross;
 
+    private boolean callBackgroundOverride;
+    private int callBackgroundNormal, callBackgroundChecked;
+
+    /** Keep call surface colours independent of icon/text replacement animations. */
+    public void setCallBackgroundColors(int normal, int checked) {
+        if (!callBackgroundOverride || callBackgroundNormal != normal || callBackgroundChecked != checked) {
+            callBackgroundOverride = true;
+            callBackgroundNormal = normal;
+            callBackgroundChecked = checked;
+            invalidate();
+        }
+    }
+
     private float crossOffset;
     private boolean centeredCross;
 
@@ -159,7 +172,9 @@ public class VoIPToggleButton extends FrameLayout {
         canvas.save();
         canvas.scale(pressedScale, pressedScale, getMeasuredWidth() / 2f, getMeasuredHeight() / 2f);
 
-        if (animateBackground && replaceProgress != 0) {
+        if (callBackgroundOverride) {
+            circlePaint.setColor(ColorUtils.blendARGB(callBackgroundNormal, callBackgroundChecked, checkedProgress));
+        } else if (animateBackground && replaceProgress != 0) {
             circlePaint.setColor(ColorUtils.blendARGB(backgroundColor, animateToBackgroundColor, replaceProgress));
         } else {
             circlePaint.setColor(backgroundColor);

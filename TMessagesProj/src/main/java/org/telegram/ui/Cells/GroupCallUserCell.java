@@ -260,7 +260,7 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
         super(context);
 
         dividerPaint = new Paint();
-        dividerPaint.setColor(Theme.getColor(Theme.key_voipgroup_actionBar));
+        dividerPaint.setColor(0xff3a3a3c);
 
         avatarDrawable = new AvatarDrawable();
         setClipChildren(false);
@@ -642,6 +642,7 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
             return;
         }
         muteButton.setEnabled(!isSelfUser() || participant.raise_hand_rating != 0);
+        statusTextView[4].setTextSize(15);
 
         boolean hasVoice;
         /*if (updateVoiceRunnableScheduled) {
@@ -752,7 +753,9 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
                 ThemeBind.textColor(statusTextView[4], grayIconColor);
             } else {
                 statusTextView[4].setText(LocaleController.getString(R.string.ThisIsYou));
-                ThemeBind.textColor(statusTextView[4], Theme.key_voipgroup_listeningText);
+                statusTextView[4].setTextSize(13);
+                ThemeBind.clear(statusTextView[4]);
+                statusTextView[4].setTextColor(0xff64a8d1);
             }
             if (hasAbout) {
                 fullAboutTextView.setText(AndroidUtilities.replaceNewLines(participant.about));
@@ -1131,7 +1134,7 @@ public class GroupCallUserCell extends FrameLayout implements Theme.Colorable {
     @Override
     public void updateColors() {
         try {
-            dividerPaint.setColor(Theme.getColor(Theme.key_voipgroup_actionBar));
+            dividerPaint.setColor(0xff3a3a3c);
             if (fullAboutStatus >= 0 && fullAboutTextView != null && statusTextView != null && fullAboutStatus < statusTextView.length && statusTextView[fullAboutStatus] != null) {
                 ThemeBind.update(statusTextView[fullAboutStatus]); // children are updated after this view: refresh the source first
                 fullAboutTextView.setTextColor(statusTextView[fullAboutStatus].getTextColor());
