@@ -98,7 +98,7 @@ public class MeeroFontSlotsActivity extends BaseNekoSettingsActivity {
         }
         AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
         b.setTitle(getString(R.string.MeeroSendStyleTitle));
-        b.setItems(names, (d, which) -> {
+        b.setIosChoiceSheet().setItems(names, (d, which) -> {
             NekoConfig.meeroSendTextStyle.setConfigInt(which);
             if (listAdapter != null) {
                 listAdapter.notifyItemChanged(sendStyleRow);

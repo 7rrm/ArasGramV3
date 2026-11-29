@@ -41,6 +41,7 @@ class BottomBuilder(val ctx: Context, val needFocus: Boolean = true, val bgColor
     private val rtl = (if (LocaleController.isRTL) Gravity.RIGHT else Gravity.LEFT)
 
     init {
+        builder.bottomSheet.setIosPresentationStyle(tw.nekomimi.nekogram.MeeroCards.enabled())
         builder.setCustomView(LinearLayout(ctx).apply {
 
             addView(ScrollView(ctx).apply {
@@ -192,12 +193,14 @@ class BottomBuilder(val ctx: Context, val needFocus: Boolean = true, val bgColor
 
         return TextView(ctx).apply {
 
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (tw.nekomimi.nekogram.MeeroCards.enabled()) 17f else 15f)
             setTextColor(Theme.getColor(Theme.key_dialogTextBlue4))
             gravity = Gravity.CENTER
             isSingleLine = true
             ellipsize = TextUtils.TruncateAt.END
-            background = Theme.createSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector), 0)
+            background = if (tw.nekomimi.nekogram.MeeroCards.enabled()) {
+                Theme.getRoundRectSelectorDrawable(dp(24f), Theme.getColor(Theme.key_dialogTextBlue4))
+            } else Theme.createSelectorDrawable(Theme.getColor(Theme.key_dialogButtonSelector), 0)
             setPadding(dp(18f), 0, dp(18f), 0)
             setText(text)
             typeface = AndroidUtilities.getTypeface("fonts/rmedium.ttf")
@@ -241,7 +244,7 @@ class BottomBuilder(val ctx: Context, val needFocus: Boolean = true, val bgColor
     @JvmOverloads
     fun addEditText(hintText: String? = null): EditText {
         return EditTextBoldCursor(ctx).apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (tw.nekomimi.nekogram.MeeroCards.enabled()) 17f else 15f)
             setTextColor(Theme.getColor(Theme.key_dialogTextBlack))
             setHintTextColor(Theme.getColor(Theme.key_dialogTextBlue4))
             setCursorSize(dp(18f))

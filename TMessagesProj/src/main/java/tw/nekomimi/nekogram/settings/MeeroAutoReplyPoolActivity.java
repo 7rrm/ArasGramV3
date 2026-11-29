@@ -101,7 +101,7 @@ public class MeeroAutoReplyPoolActivity extends BaseNekoSettingsActivity {
     private void showTextOptions(int index) {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(texts.get(index))
-                .setItems(new CharSequence[]{MeeroStrings.s(195), MeeroStrings.s(194)}, (dialog, which) -> {
+                .setIosChoiceSheet().setIosDestructiveItem(1).setItems(new CharSequence[]{MeeroStrings.s(195), MeeroStrings.s(194)}, (dialog, which) -> {
                     if (which == 0) {
                         showTextEditor(index, texts.get(index));
                     } else {

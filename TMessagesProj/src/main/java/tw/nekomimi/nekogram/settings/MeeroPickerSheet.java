@@ -127,6 +127,7 @@ public final class MeeroPickerSheet {
         }
 
         final BottomSheet sheet = new BottomSheet(context, false);
+        sheet.setIosPresentationStyle(tw.nekomimi.nekogram.MeeroCards.enabled());
         final int[] tab = {firstTab};
 
         // v128: with the glass skin on, the sheet wears the fixed MeeroX

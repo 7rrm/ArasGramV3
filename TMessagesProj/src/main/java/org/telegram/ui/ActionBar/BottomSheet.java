@@ -114,6 +114,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     private int layoutCount;
 
     private boolean dismissed;
+    private boolean iosPresentationStyle;
     private int tag;
 
     protected boolean useHardwareLayer = true;
@@ -1599,6 +1600,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             containerView.setBackgroundDrawable(shadowDrawable);
             containerView.setPadding(backgroundPaddingLeft, (applyTopPadding ? dp(8) : 0) + backgroundPaddingTop - 1, backgroundPaddingLeft, (applyBottomPadding ? dp(8) : 0));
         }
+        applyIosPresentationStyle();
         containerView.setVisibility(View.INVISIBLE);
         container.addView(containerView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
@@ -2045,6 +2047,29 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     public ContainerView getContainer() {
         return container;
+    }
+
+    /** Opt-in for app-owned sheets only. Never change call/premium/core sheets globally. */
+    public void setIosPresentationStyle(boolean enabled) {
+        iosPresentationStyle = enabled && tw.nekomimi.nekogram.MeeroCards.enabled();
+        applyIosPresentationStyle();
+    }
+
+    private void applyIosPresentationStyle() {
+        if (!iosPresentationStyle || containerView == null) return;
+        // SheetComponent's glass presentation uses a 38pt top radius.
+        // Android keeps its existing material and bottom system inset handling.
+        containerView.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                int radius = dp(38);
+                int left = backgroundPaddingLeft;
+                int top = Math.min(backgroundPaddingTop, view.getHeight());
+                int right = Math.max(left, view.getWidth() - backgroundPaddingLeft);
+                outline.setRoundRect(left, top, right, Math.max(top, view.getHeight()) + radius, radius);
+            }
+        });
+        containerView.setClipToOutline(true);
     }
 
     public ViewGroup getSheetContainer() {

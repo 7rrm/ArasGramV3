@@ -249,6 +249,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     private boolean verticalButtons;
     private boolean compactIosContent;
     private boolean iosActionSheet;
+    private int iosDestructiveItem = -1;
     private boolean twoRowsButtonsWhenNeeded;
     private boolean buttonsInTwoRows;
 
@@ -315,6 +316,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         private final Theme.ResourcesProvider resourcesProvider;
         private TextView textView;
         private ImageView imageView;
+        private boolean iosActionStyle;
 
         public AlertDialogCell(Context context, Theme.ResourcesProvider resourcesProvider) {
             super(context);
@@ -340,7 +342,29 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY));
+            if (iosActionStyle) {
+                int textWidth = Math.max(0, MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight());
+                textView.measure(MeasureSpec.makeMeasureSpec(textWidth, MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                int rowHeight = Math.max(dp(57), textView.getMeasuredHeight() + dp(24));
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(rowHeight, MeasureSpec.EXACTLY));
+            } else {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY));
+            }
+        }
+
+        public void setIosActionStyle(boolean destructive) {
+            iosActionStyle = true;
+            setPadding(dp(16), 0, dp(16), 0);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            textView.setSingleLine(false);
+            textView.setMaxLines(3);
+            textView.setGravity(Gravity.CENTER);
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) textView.getLayoutParams();
+            params.width = LayoutHelper.MATCH_PARENT;
+            params.gravity = Gravity.CENTER;
+            textView.setLayoutParams(params);
+            ThemeBind.textColor(textView, destructive ? Theme.key_text_RedBold : Theme.key_dialogTextBlue, resourcesProvider);
         }
 
         public void setTextColor(int color) {
@@ -662,7 +686,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                             (getHeight() + h) / 2f
                     );
                 } else {
-                    r = dp(modernIosAlert() ? 35 : 20);
+                    r = dp(modernIosAlert() ? modernCornerRadius() : 20);
                     AndroidUtilities.rectTmp.set(getPaddingLeft(), getPaddingTop(), getMeasuredWidth() - getPaddingRight(), getMeasuredHeight() - getPaddingBottom());
                 }
 
@@ -712,15 +736,23 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     // rich/custom-width content on their existing measurement paths.
     private boolean modernIosAlert() {
         return meeroIosAlert() && progressViewStyle == ALERT_TYPE_MESSAGE
-                && items == null && customWidth <= 0 && bottomView == null
+                && (items == null || iosActionSheet) && customWidth <= 0 && bottomView == null
                 && topView == null && topAnimationId == 0 && topResId == 0
                 && topDrawable == null;
     }
 
+    private boolean iosChoiceSheet() {
+        return modernIosAlert() && iosActionSheet && items != null;
+    }
+
+    private int modernCornerRadius() {
+        return iosChoiceSheet() ? 16 : 35;
+    }
+
     private Drawable modernActionBackground(int color) {
         GradientDrawable fill = new GradientDrawable();
-        fill.setColor(ColorUtils.setAlphaComponent(color, 26));
-        fill.setCornerRadius(dp(24));
+        fill.setColor(iosChoiceSheet() ? getThemedColor(Theme.key_dialogBackground) : ColorUtils.setAlphaComponent(color, 26));
+        fill.setCornerRadius(dp(iosChoiceSheet() ? 16 : 24));
         return new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 40)), fill, null);
     }
@@ -852,7 +884,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 containerView.setPadding(0, 0, 0, 0);
                 containerView.setBackground(shadowDrawable);
 
-                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(modernIosAlert() ? 35 : 20)));
+                containerView.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(modernIosAlert() ? modernCornerRadius() : 20)));
                 containerView.setClipToOutline(true);
 
                 drawBackground = false;
@@ -950,7 +982,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
         if (title != null) {
             titleContainer = new FrameLayout(getContext());
-            containerView.addView(titleContainer, LayoutHelper.createLinear(meeroIosAlert() && items == null ? LayoutHelper.MATCH_PARENT : LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, topAnimationIsNew ? Gravity.CENTER_HORIZONTAL : 0, modernIosAlert() ? 30 : 24, 0, modernIosAlert() ? 30 : 24, 0));
+            containerView.addView(titleContainer, LayoutHelper.createLinear(meeroIosAlert() && (items == null || iosActionSheet) ? LayoutHelper.MATCH_PARENT : LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, topAnimationIsNew ? Gravity.CENTER_HORIZONTAL : 0, modernIosAlert() ? 30 : 24, 0, modernIosAlert() ? 30 : 24, 0));
 
             titleTextView = new SpoilersTextView(getContext(), false);
             NotificationCenter.listenEmojiLoading(titleTextView);
@@ -968,8 +1000,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             // The centring is skipped when the dialog carries a list of items:
             // those rows are left-aligned, and a centred heading over a
             // left-aligned list looks misplaced rather than deliberate.
-            final boolean meeroCentre = meeroIosAlert() && items == null;
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, meeroIosAlert() ? 17 : 20);
+            final boolean meeroCentre = meeroIosAlert() && (items == null || iosActionSheet);
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 13 : meeroIosAlert() ? 17 : 20);
             titleTextView.setTypeface(AndroidUtilities.bold());
             final int meeroTitleGravity = (meeroCentre || topAnimationIsNew) ? Gravity.CENTER_HORIZONTAL : (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
             titleTextView.setGravity(meeroTitleGravity | Gravity.TOP);
@@ -1103,7 +1135,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 cell.setTextAndIcon(items[a], itemIcons != null ? itemIcons[a] : 0);
                 cell.setTag(a);
                 itemViews.add(cell);
-                scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 50));
+                if (iosChoiceSheet()) {
+                    cell.setIosActionStyle(a == iosDestructiveItem);
+                    if (itemViews.size() > 1) {
+                        View separator = new View(getContext());
+                        separator.setBackgroundColor(getThemedColor(Theme.key_divider));
+                        scrollContainer.addView(separator, new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, 1));
+                    }
+                }
+                scrollContainer.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, iosChoiceSheet() ? LayoutHelper.WRAP_CONTENT : 50));
                 cell.setOnClickListener(v -> {
                     if (onClickListener != null) {
                         onClickListener.onClick(AlertDialog.this, (Integer) v.getTag());
@@ -1389,7 +1429,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_POSITIVE);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1397,7 +1437,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setBackground(modernIosAlert() ? modernActionBackground(getThemedColor(dialogButtonColorKey)) : Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
-                    buttonsLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
+                    buttonsLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, iosChoiceSheet() ? 57 : modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
                 } else if (modernIosAlert()) {
                     LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
                     actionParams.setMarginStart(buttonsLayout.getChildCount() > 0 ? dp(8) : 0);
@@ -1432,7 +1472,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_NEGATIVE);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1442,7 +1482,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setBackground(modernIosAlert() ? modernActionBackground(getThemedColor(dialogButtonColorKey)) : Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
-                    buttonsLayout.addView(textView, modernIosAlert() ? buttonsLayout.getChildCount() : 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
+                    buttonsLayout.addView(textView, modernIosAlert() ? buttonsLayout.getChildCount() : 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, iosChoiceSheet() ? 57 : modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
                 } else if (modernIosAlert()) {
                     LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
                     actionParams.setMarginStart(buttonsLayout.getChildCount() > 0 ? dp(8) : 0);
@@ -1477,7 +1517,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_NEUTRAL);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1487,7 +1527,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setBackground(modernIosAlert() ? modernActionBackground(getThemedColor(dialogButtonColorKey)) : Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
-                    buttonsLayout.addView(textView, Math.min(1, buttonsLayout.getChildCount()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
+                    buttonsLayout.addView(textView, Math.min(1, buttonsLayout.getChildCount()), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, iosChoiceSheet() ? 57 : modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
                 } else if (modernIosAlert()) {
                     LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
                     actionParams.setMarginStart(buttonsLayout.getChildCount() > 0 ? dp(8) : 0);
@@ -1522,7 +1562,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(AlertDialog.BUTTON_NEGATIVE_2);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1532,7 +1572,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 textView.setBackground(modernIosAlert() ? modernActionBackground(getThemedColor(dialogButtonColorKey)) : Theme.getRoundRectSelectorDrawable(dp(20), getThemedColor(dialogButtonColorKey)));
                 textView.setPadding(dp(12), 0, dp(12), 0);
                 if (verticalButtons) {
-                    buttonsLayout.addView(textView, modernIosAlert() ? buttonsLayout.getChildCount() : 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
+                    buttonsLayout.addView(textView, modernIosAlert() ? buttonsLayout.getChildCount() : 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, iosChoiceSheet() ? 57 : modernIosAlert() ? 48 : 40, Gravity.FILL_HORIZONTAL));
                 } else if (modernIosAlert()) {
                     LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
                     actionParams.setMarginStart(buttonsLayout.getChildCount() > 0 ? dp(8) : 0);
@@ -1611,7 +1651,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 if (progressViewStyle == ALERT_TYPE_MESSAGE) {
                     blurredNativeBackground = true;
                     window.setBackgroundBlurRadius(50);
-                    float rad = dp(modernIosAlert() ? 35 : 12);
+                    float rad = dp(modernIosAlert() ? modernCornerRadius() : 12);
                     ShapeDrawable shapeDrawable = new ShapeDrawable(new RoundRectShape(new float[]{rad, rad, rad, rad, rad, rad, rad, rad}, null, null));
                     shapeDrawable.getPaint().setColor(ColorUtils.setAlphaComponent(backgroundColor, (int) (blurAlpha * 255)));
                     window.setBackgroundDrawable(shapeDrawable);
@@ -2116,6 +2156,20 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
 
         /** Opt in only content whose measurements have been audited at 300dp. */
+        /** App-specific choices use an action-sheet fallback; never infer from labels. */
+        public Builder setIosChoiceSheet() {
+            alertDialog.iosActionSheet = true;
+            if (meeroIosAlert() && alertDialog.negativeButtonText == null) {
+                setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            }
+            return this;
+        }
+
+        public Builder setIosDestructiveItem(int index) {
+            alertDialog.iosDestructiveItem = index;
+            return this;
+        }
+
         public Builder setIosActionSheet(boolean actionSheet) {
             alertDialog.iosActionSheet = actionSheet;
             return this;

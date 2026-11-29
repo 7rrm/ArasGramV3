@@ -188,7 +188,7 @@ public class MeeroChatLockActivity extends BaseNekoSettingsActivity {
         };
         new AlertDialog.Builder(context)
                 .setTitle(MeeroStrings.s(55))
-                .setItems(items, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(items, (dialog, which) -> {
                     if (which == 0) {
                         MeeroChatLock.setMethod(MeeroChatLock.METHOD_SYSTEM);
                         refreshRows();
@@ -217,7 +217,7 @@ public class MeeroChatLockActivity extends BaseNekoSettingsActivity {
         };
         new AlertDialog.Builder(context)
                 .setTitle(MeeroStrings.s(210))
-                .setItems(items, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(items, (dialog, which) -> {
                     NekoConfig.meeroChatLockRelockGrace.setConfigInt(which);
                     refreshRows();
                 })

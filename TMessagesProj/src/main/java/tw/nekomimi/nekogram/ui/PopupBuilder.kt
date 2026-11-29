@@ -63,6 +63,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
             for (i in 0 until itemViews.size) {
 
                 val tv = itemViews[i]
+                tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 17f)
 
                 // Press feedback is its own layer, the separator sits on top
                 // of it so a pressed row's tint runs underneath the hairline
@@ -116,7 +117,9 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
             // compound tick sits at the end, so the line starts clean under
             // the text block on both directions.
             val inset = AndroidUtilities.dp(16f).toFloat()
-            canvas.drawRect(b.left + inset, b.bottom - one, b.right.toFloat(), b.bottom.toFloat(), paint)
+            val rtl = org.telegram.messenger.LocaleController.isRTL
+            canvas.drawRect(if (rtl) b.left.toFloat() else b.left + inset, b.bottom - one,
+                if (rtl) b.right - inset else b.right.toFloat(), b.bottom.toFloat(), paint)
         }
 
         private var propagatedAlpha = 255
@@ -177,14 +180,16 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
 
         removeAllSubItems()
 
-        for (item in items) {
+        for ((index, item) in items.withIndex()) {
             if (item == null) continue
-            itemViews.add(addSubItem(items.indexOf(item), item))
+            itemViews.add(addSubItem(index, item))
         }
 
         setDelegate {
 
-            listener(it, items[it]!!)
+            if (it in items.indices) {
+                items[it]?.let { item -> listener(it, item) }
+            }
 
         }
 
@@ -201,14 +206,16 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
 
         removeAllSubItems()
 
-        for (item in items) {
+        for ((index, item) in items.withIndex()) {
             if (item == null) continue
-            itemViews.add(addSubItem(items.indexOf(item), item))
+            itemViews.add(addSubItem(index, item))
         }
 
         setDelegate {
 
-            listener(it, items[it]!!)
+            if (it in items.indices) {
+                items[it]?.let { item -> listener(it, item) }
+            }
 
         }
 

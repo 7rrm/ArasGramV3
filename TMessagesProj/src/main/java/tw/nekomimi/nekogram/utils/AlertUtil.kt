@@ -121,6 +121,19 @@ object AlertUtil {
     @JvmStatic
     @JvmOverloads
     fun showConfirm(ctx: Context, title: String, text: String? = null, icon: Int, button: String, red: Boolean, listener: Runnable) = AndroidUtilities.runOnUIThread {
+        if (tw.nekomimi.nekogram.MeeroCards.enabled()) {
+            // Confirmation, not a choice menu: use the centered alert family.
+            // App-only reset actions retain their original Runnable verbatim.
+            val confirm = AlertDialog.Builder(ctx)
+                .setTitle(if (text != null) title else null)
+                .setMessage(text ?: title)
+                .setPositiveButton(button) { _, _ -> listener.run() }
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .forceVerticalButtons()
+            if (red) confirm.makeRed(AlertDialog.BUTTON_POSITIVE)
+            confirm.show()
+            return@runOnUIThread
+        }
         val builder = BottomBuilder(ctx)
 
         if (text != null) {

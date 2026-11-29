@@ -384,7 +384,7 @@ public class MeeroAutoReplyActivity extends BaseNekoSettingsActivity {
         }
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(MeeroStrings.s(19))
-                .setItems(names, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(names, (dialog, which) -> {
                     NekoConfig.meeroAutoReplyCooldown.setConfigInt(COOLDOWN_MINUTES[which]);
                     listAdapter.notifyItemChanged(cooldownRow);
                 })
@@ -400,7 +400,7 @@ public class MeeroAutoReplyActivity extends BaseNekoSettingsActivity {
         }
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(MeeroStrings.s(21))
-                .setItems(names, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(names, (dialog, which) -> {
                     NekoConfig.meeroAutoReplyDelay.setConfigInt(DELAY_SECONDS[which]);
                     listAdapter.notifyItemChanged(delayRow);
                 })

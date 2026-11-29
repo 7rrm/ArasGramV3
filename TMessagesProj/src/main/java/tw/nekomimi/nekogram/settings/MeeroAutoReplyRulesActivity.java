@@ -129,7 +129,7 @@ public class MeeroAutoReplyRulesActivity extends BaseNekoSettingsActivity {
     private void showRuleOptions(long dialogId) {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(nameOf(dialogId))
-                .setItems(new CharSequence[]{MeeroStrings.s(216), MeeroStrings.s(215)}, (dialog, which) -> {
+                .setIosChoiceSheet().setIosDestructiveItem(1).setItems(new CharSequence[]{MeeroStrings.s(216), MeeroStrings.s(215)}, (dialog, which) -> {
                     if (which == 0) {
                         editRuleText(dialogId, MeeroAutoReply.getRuleText(dialogId));
                     } else {

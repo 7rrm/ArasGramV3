@@ -168,7 +168,7 @@ public class MeeroKeywordAlertActivity extends BaseNekoSettingsActivity {
         if (context == null) return;
         new AlertDialog.Builder(context)
                 .setTitle(MeeroStrings.s(153))
-                .setItems(new CharSequence[]{MeeroStrings.s(155), MeeroStrings.s(154)}, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(new CharSequence[]{MeeroStrings.s(155), MeeroStrings.s(154)}, (dialog, which) -> {
                     if (which == 0) {
                         pickChat();
                     } else {
@@ -244,7 +244,7 @@ public class MeeroKeywordAlertActivity extends BaseNekoSettingsActivity {
     private void showEntryOptions(final MeeroKeywordAlert.Entry entry) {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(titleOf(entry.dialogId))
-                .setItems(new CharSequence[]{MeeroStrings.s(157), getString(R.string.Delete)}, (dialog, which) -> {
+                .setIosChoiceSheet().setIosDestructiveItem(1).setItems(new CharSequence[]{MeeroStrings.s(157), getString(R.string.Delete)}, (dialog, which) -> {
                     if (which == 0) {
                         showWordsEditor(entry.dialogId, entry.words);
                     } else {

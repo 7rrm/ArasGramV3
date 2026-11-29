@@ -148,7 +148,7 @@ public class GhostModeActivity extends BaseNekoSettingsActivity {
         }
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(MeeroStrings.s(263))
-                .setItems(names, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(names, (dialog, which) -> {
                     SharedConfig.updateChatListSwipeSetting(actions[which]);
                     listAdapter.notifyItemChanged(swipeActionRow);
                 })
@@ -192,7 +192,7 @@ public class GhostModeActivity extends BaseNekoSettingsActivity {
         }
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(forPrivate ? getString(R.string.GhostModePrivateChats) : getString(R.string.GhostModeGroupsChats))
-                .setItems(names, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(names, (dialog, which) -> {
                     item.setConfigInt(which);
                     listAdapter.notifyItemChanged(forPrivate ? ghostPrivateExclusionsRow : ghostGroupExclusionsRow);
                 })

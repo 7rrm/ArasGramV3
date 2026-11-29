@@ -126,7 +126,7 @@ public class MeeroAutoReplyExclusionsActivity extends BaseNekoSettingsActivity {
     private void showExclusionOptions(long dialogId) {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(nameOf(dialogId))
-                .setItems(new CharSequence[]{MeeroStrings.s(87)}, (dialog, which) -> {
+                .setIosChoiceSheet().setIosDestructiveItem(0).setItems(new CharSequence[]{MeeroStrings.s(87)}, (dialog, which) -> {
                     MeeroAutoReply.removeExclusion(dialogId);
                     updateRows();
                     listAdapter.notifyDataSetChanged();

@@ -142,7 +142,7 @@ public class MeeroWatchLogActivity extends BaseNekoSettingsActivity {
         }
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(item.who)
-                .setItems(options.toArray(new CharSequence[0]), (dialog, which) -> showPhoto(paths.get(which)))
+                .setIosChoiceSheet().setItems(options.toArray(new CharSequence[0]), (dialog, which) -> showPhoto(paths.get(which)))
                 .setNegativeButton(getString(R.string.Cancel), null)
                 .show();
     }

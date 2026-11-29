@@ -68,11 +68,11 @@ public class MeeroAutoPostActivity extends BaseNekoSettingsActivity {
         else if(position>=chatStart&&position<chatEnd){long id=ids.get(position-chatStart); new AlertDialog.Builder(getParentActivity()).setMessage(s(R.string.AutoPostRemoveChat)).setPositiveButton(s(R.string.Delete),(d,w)->{ids.remove(id);AutoPost.saveSelected(currentAccount,ids);refresh();}).setNegativeButton(s(R.string.Cancel),null).show();}
         else if(position==privacy){prefs().edit().putBoolean("exclude_private",!prefs().getBoolean("exclude_private",true)).apply();refresh();}
         else if(position==addMsg){if(texts.size()<10)editText(-1); else alert(s(R.string.AutoPostMaxMessages));}
-        else if(position>=msgStart&&position<msgEnd){int i=position-msgStart;new AlertDialog.Builder(getParentActivity()).setItems(new CharSequence[]{s(R.string.Edit),s(R.string.Delete)},(d,w)->{if(w==0)editText(i);else {texts.remove(i);AutoPost.saveMessages(currentAccount,global(),texts);refresh();}}).show();}
+        else if(position>=msgStart&&position<msgEnd){int i=position-msgStart;new AlertDialog.Builder(getParentActivity()).setIosChoiceSheet().setIosDestructiveItem(1).setItems(new CharSequence[]{s(R.string.Edit),s(R.string.Delete)},(d,w)->{if(w==0)editText(i);else {texts.remove(i);AutoPost.saveMessages(currentAccount,global(),texts);refresh();}}).show();}
         else if(position==delay){number("message_delay",10,s(R.string.AutoPostMessageDelay));}
         else if(position==chatDelay){number("dialog_delay",30,s(R.string.AutoPostChatDelay));}
         else if(position==rounds){number("rounds",2,s(R.string.AutoPostRounds));}
-        else if(position==repeat){new AlertDialog.Builder(getParentActivity()).setTitle(s(R.string.AutoPostRepeat)).setItems(new CharSequence[]{s(R.string.AutoPostOnce),s(R.string.AutoPostCount),s(R.string.AutoPostContinuous)},(d,w)->{prefs().edit().putInt("repeat",w).apply();refresh();}).show();}
+        else if(position==repeat){new AlertDialog.Builder(getParentActivity()).setTitle(s(R.string.AutoPostRepeat)).setIosChoiceSheet().setItems(new CharSequence[]{s(R.string.AutoPostOnce),s(R.string.AutoPostCount),s(R.string.AutoPostContinuous)},(d,w)->{prefs().edit().putInt("repeat",w).apply();refresh();}).show();}
     }
     private void alert(String text){new AlertDialog.Builder(getParentActivity()).setMessage(text).setPositiveButton(s(R.string.OK),null).show();}
     private void number(String key,int defaultValue,String title){

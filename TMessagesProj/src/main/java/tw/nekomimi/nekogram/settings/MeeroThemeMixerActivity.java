@@ -89,7 +89,7 @@ public class MeeroThemeMixerActivity extends BaseNekoSettingsActivity {
         if (position == accentRow) {
             new AlertDialog.Builder(getParentActivity())
                     .setTitle(MeeroStrings.s(318))
-                    .setItems(MeeroThemeMixer.accentNames(), (d, which) -> {
+                    .setIosChoiceSheet().setItems(MeeroThemeMixer.accentNames(), (d, which) -> {
                         NekoConfig.meeroMixerAccent.setConfigInt(which);
                         afterPick();
                     })
@@ -98,7 +98,7 @@ public class MeeroThemeMixerActivity extends BaseNekoSettingsActivity {
         } else if (position == bgRow) {
             new AlertDialog.Builder(getParentActivity())
                     .setTitle(MeeroStrings.s(329))
-                    .setItems(MeeroThemeMixer.backgroundNames(), (d, which) -> {
+                    .setIosChoiceSheet().setItems(MeeroThemeMixer.backgroundNames(), (d, which) -> {
                         NekoConfig.meeroMixerBg.setConfigInt(which);
                         afterPick();
                     })
@@ -107,7 +107,7 @@ public class MeeroThemeMixerActivity extends BaseNekoSettingsActivity {
         } else if (position == inBubbleRow) {
             new AlertDialog.Builder(getParentActivity())
                     .setTitle(MeeroStrings.s(337))
-                    .setItems(MeeroThemeMixer.inBubbleNames(), (d, which) -> {
+                    .setIosChoiceSheet().setItems(MeeroThemeMixer.inBubbleNames(), (d, which) -> {
                         NekoConfig.meeroMixerInBubble.setConfigInt(which);
                         afterPick();
                     })

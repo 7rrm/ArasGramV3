@@ -160,7 +160,7 @@ public class MeeroWatchActivity extends BaseNekoSettingsActivity {
     private void showAddChooser() {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(MeeroStrings.s(279))
-                .setItems(new CharSequence[]{MeeroStrings.s(281), MeeroStrings.s(280)}, (dialog, which) -> {
+                .setIosChoiceSheet().setItems(new CharSequence[]{MeeroStrings.s(281), MeeroStrings.s(280)}, (dialog, which) -> {
                     if (which == 0) {
                         pickChat();
                     } else {
@@ -257,7 +257,7 @@ public class MeeroWatchActivity extends BaseNekoSettingsActivity {
     private void showRemoveDialog(long dialogId) {
         new AlertDialog.Builder(getParentActivity())
                 .setTitle(nameOf(dialogId))
-                .setItems(new CharSequence[]{MeeroStrings.s(310)}, (dialog, which) -> {
+                .setIosChoiceSheet().setIosDestructiveItem(0).setItems(new CharSequence[]{MeeroStrings.s(310)}, (dialog, which) -> {
                     MeeroWatch.remove(dialogId);
                     updateRows();
                     listAdapter.notifyDataSetChanged();
