@@ -243,6 +243,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
     private static final int noise_item = 11;
     private static final int comments_enable_item = 12;
     private static final int comments_disable_item = 13;
+    private static final int minimize_call_item = 14;
     private static final int user_item_gap = 0;
 
     private static final int MUTE_BUTTON_STATE_UNMUTE = 0;
@@ -2002,6 +2003,9 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         ThemeBind.actionBarSubtitleColor(actionBar, Theme.key_voipgroup_lastSeenTextUnscrolled);
         actionBar.setBackButtonImage(R.drawable.group_call_ios_collapse);
         actionBar.setCenterTitleAndGlass(true);
+        actionBar.getTitleTextView().setTextSize(17);
+        actionBar.getSubtitleTextView().setTextSize(12);
+        actionBar.getAdditionalSubtitleTextView().setTextSize(12);
         actionBar.setOccupyStatusBar(false);
         actionBar.setAllowOverlayTitle(false);
         ThemeBind.actionBarItemsColor(actionBar, Theme.key_voipgroup_actionBarItems, false);
@@ -2011,7 +2015,9 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
-                if (id == -1) {
+                if (id == minimize_call_item) {
+                    pipItem.performClick();
+                } else if (id == -1) {
                     onBackPressed();
                 } else if (id == eveyone_can_speak_item) {
                     call.call.join_muted = false;
@@ -2863,6 +2869,13 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                         dismissAvatarPreview(true);
                         return true;
                     }
+                }
+                if (menuItemsContainer != null && menuItemsContainer.getVisibility() == View.VISIBLE
+                        && ev.getX() >= menuItemsContainer.getX()
+                        && ev.getX() <= menuItemsContainer.getX() + menuItemsContainer.getWidth()
+                        && ev.getY() >= menuItemsContainer.getY()
+                        && ev.getY() <= menuItemsContainer.getY() + menuItemsContainer.getHeight()) {
+                    return false;
                 }
                 if (ev.getAction() == MotionEvent.ACTION_DOWN && scrollOffsetY != 0 && ev.getY() < scrollOffsetY - dp(37) && actionBar.getAlpha() == 0.0f && !avatarsPreviewShowed && previewDialog == null && !renderersContainer.inFullscreenMode) {
                     dismiss();
@@ -4390,7 +4403,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         cameraButton.setTextSize(12);
         cameraButton.showText(false, false);
         cameraButton.setCrossOffset(-AndroidUtilities.dpf2(3.5f));
-        cameraButton.setData(R.drawable.calls_video, Color.WHITE, 0, 1f, true, getString(R.string.VoipCamera), false, false);
+        cameraButton.setData(R.drawable.group_call_ios_video, Color.WHITE, 0, 1f, true, getString(R.string.VoipCamera), false, false);
 
 
 
@@ -4432,10 +4445,10 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         speakerButton.showText(false, false);
         speakerImageView = new ImageView(context);
         speakerImageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        speakerImageView.setImageResource(speakerIcon = R.drawable.filled_sound_on);
+        speakerImageView.setImageResource(speakerIcon = R.drawable.group_call_ios_speaker);
         speakerImageView.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
-        speakerImageView.setScaleX(1.11f);
-        speakerImageView.setScaleY(1.11f);
+        speakerImageView.setScaleX(0.9f);
+        speakerImageView.setScaleY(0.9f);
         speakerButton.addView(speakerImageView, LayoutHelper.createFrame(30, 30, Gravity.CENTER_HORIZONTAL, 0, 11, 0, 0));
         speakerButton.setOnClickListener(view -> {
             int newValue = getNextAudioOutputValue();
@@ -4455,7 +4468,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         leaveButton = new VoIPToggleButton(context, 50f);
         leaveButton.setTextSize(12);
-        leaveButton.setData(R.drawable.calls_decline, 0xffffffff, Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false, getString(R.string.VoipGroupLeave), false, false);
+        leaveButton.setData(R.drawable.group_call_ios_end, 0xffffffff, Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false, getString(R.string.VoipGroupLeave), false, false);
 
         leaveButton.setOnClickListener(v -> {
             renderersContainer.delayHideUi();
@@ -4471,7 +4484,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         messageButton.setCheckable(true);
         messageButton.setChecked(true, false);
         messageButton.setTextSize(12);
-        messageButton.setData(R.drawable.filled_voice_comment_32, Color.WHITE, 0, 1f, true, getString(R.string.VoipMessage), false, false);
+        messageButton.setData(R.drawable.group_call_ios_message, Color.WHITE, 0, 1f, true, getString(R.string.VoipMessage), false, false);
 
         muteButtonIcon = new RLottieImageView(context) {
 
@@ -4526,6 +4539,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         };
         muteButtonIcon.setAnimation(bigMicDrawable);
         muteButtonIcon.setScaleType(ImageView.ScaleType.CENTER);
+        muteButtonIcon.setScaleX(0.78f);
+        muteButtonIcon.setScaleY(0.78f);
 
 
         muteButton = new VoIPToggleButton(context, 50f);
@@ -4720,7 +4735,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         otherItem.setLongClickEnabled(false);
         otherItem.setIcon(R.drawable.group_call_ios_more);
         otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
-        otherItem.setSubMenuOpenSide(0);
+        otherItem.setSubMenuOpenSide(1);
         otherItem.setDelegate(id -> actionBar.getActionBarMenuOnItemClick().onItemClick(id));
         ThemeBind.selectorBackground(otherItem, Theme.createSelectorDrawable(Theme.getColor(Theme.key_voipgroup_actionBarItemsSelector), 6), null, ThemeBind.of(Theme.key_voipgroup_actionBarItemsSelector));
         otherItem.setOnClickListener(v -> {
@@ -4806,9 +4821,9 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             protected TextView createTextView() {
                 TextView textView = new TextView(context);
                 ThemeBind.textColor(textView, Theme.key_voipgroup_actionBarItems);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
                 textView.setTypeface(AndroidUtilities.bold());
-                textView.setGravity(Gravity.LEFT | Gravity.TOP);
+                textView.setGravity(Gravity.CENTER);
                 textView.setSingleLine(true);
                 textView.setEllipsize(TextUtils.TruncateAt.END);
                 textView.setOnClickListener(v -> {
@@ -4858,7 +4873,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         titleLayout.addView(liveLabelTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 18, 6, 4, 0,0));
 
         containerView.addView(actionBarBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 0, 0, 0));
-        containerView.addView(titleLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 23, 0, 48, 0));
+        containerView.addView(titleLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 108, 0, 60, 0));
         containerView.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 0, 0, 0, 0));
 
         menuItemsContainer = new LinearLayout(context);
@@ -4866,7 +4881,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         // Keep every existing action available; put More at the leading edge.
         menuItemsContainer.addView(otherItem, LayoutHelper.createLinear(48, 48));
         menuItemsContainer.addView(screenShareItem, LayoutHelper.createLinear(48, 48));
-        menuItemsContainer.addView(pipItem, LayoutHelper.createLinear(48, 48));
+        // PiP is available from More, not as a separate header button.
         containerView.addView(menuItemsContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 48, Gravity.TOP | Gravity.LEFT));
 
         actionBarShadow = new View(context);
@@ -4891,6 +4906,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
 
         accountSelectCell = new AccountSelectCell(context, true);
         accountSelectCell.setTag(R.id.fit_width_tag, 240);
+        otherItem.addSubItem(minimize_call_item, R.drawable.msg_voice_pip, getString(R.string.AccDescrPipMode));
         otherItem.addSubItem(user_item, accountSelectCell, LayoutHelper.WRAP_CONTENT, dp(48));
         otherItem.setShowSubmenuByMove(false);
         ThemeBind.selectorBackground(accountSelectCell, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_voipgroup_listSelector), 6, 6), null, ThemeBind.of(Theme.key_voipgroup_listSelector));
@@ -6331,7 +6347,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         call.saveActiveDates();
         VoIPService.getSharedInstance().registerStateListener(this);
         if (scheduleTimeTextView != null && scheduleTimeTextView.getVisibility() == View.VISIBLE) {
-            leaveButton.setData(R.drawable.calls_decline, 0xffffffff, Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false, getString(R.string.VoipGroupLeave), false, true);
+            leaveButton.setData(R.drawable.group_call_ios_end, 0xffffffff, Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false, getString(R.string.VoipGroupLeave), false, true);
             updateSpeakerPhoneIcon(true);
             leaveItem.setText(ChatObject.isChannelOrGiga(currentChat) ? getString(R.string.VoipChannelEndChat) : getString(R.string.VoipGroupEndChat));
             listView.setVisibility(View.VISIBLE);
@@ -7010,7 +7026,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 state = call.call.schedule_start_subscribed ? MUTE_BUTTON_STATE_CANCEL_REMINDER : MUTE_BUTTON_STATE_SET_REMINDER;
             }
             updateMuteButton(state, animated);
-            leaveButton.setData(R.drawable.calls_decline, 0xffffffff, Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false, getString(R.string.Close), false, false);
+            leaveButton.setData(R.drawable.group_call_ios_end, 0xffffffff, Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false, getString(R.string.Close), false, false);
             updateScheduleUI(false);
             return;
         }
@@ -7089,7 +7105,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         buttonsVisibility = newButtonsVisibility;
 
         if (cameraButtonVisible) {
-            cameraButton.setData(R.drawable.calls_video, Color.WHITE, 0, 1f, true, getString(R.string.VoipCamera), !outgoingVideoIsActive, animated);
+            cameraButton.setData(R.drawable.group_call_ios_video, Color.WHITE, 0, 1f, true, getString(R.string.VoipCamera), !outgoingVideoIsActive, animated);
             cameraButton.setChecked(true, false);
         }
 
@@ -7107,7 +7123,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             speakerButton.setChecked(getAudioOutputActive(getAudioOutputValue()), animated);
         }
 
-        leaveButton.setData(isRtmpStream() ? R.drawable.msg_voiceclose: R.drawable.calls_decline,
+        leaveButton.setData(isRtmpStream() ? R.drawable.msg_voiceclose: R.drawable.group_call_ios_end,
             0xffffffff,
             Theme.getColor(Theme.key_voipgroup_leaveButton), 0.3f, false,
             getString(R.string.VoipGroupLeave), false, false);
@@ -7277,12 +7293,12 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         if (bluetooth) {
             soundButton.setData(R.drawable.calls_bluetooth, Color.WHITE, 0, 0.1f, true, getString(R.string.VoipAudioRoutingBluetooth), false, animated);
         } else if (checked) {
-            soundButton.setData(R.drawable.calls_speaker, Color.WHITE, 0, 0.3f, true, getString(R.string.VoipSpeaker), false, animated);
+            soundButton.setData(R.drawable.group_call_ios_speaker, Color.WHITE, 0, 0.3f, true, getString(R.string.VoipSpeaker), false, animated);
         } else {
             if (service.isHeadsetPlugged()) {
                 soundButton.setData(R.drawable.calls_headphones, Color.WHITE, 0, 0.1f, true, getString(R.string.VoipAudioRoutingHeadset), false, animated);
             } else {
-                soundButton.setData(R.drawable.calls_speaker, Color.WHITE, 0, 0.1f, true, getString(R.string.VoipSpeaker), false, animated);
+                soundButton.setData(R.drawable.group_call_ios_speaker, Color.WHITE, 0, 0.1f, true, getString(R.string.VoipSpeaker), false, animated);
             }
         }
         soundButton.setChecked(checked, animated);
@@ -10438,7 +10454,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         if (voip != null && voip.isBluetoothHeadsetConnected()) { // if (value == 2) {
             return R.drawable.filled_calls_bluetooth_s;
         } else {
-            return R.drawable.filled_sound_on;
+            return R.drawable.group_call_ios_speaker;
         }
     }
 
