@@ -20,6 +20,7 @@ import tw.nekomimi.nekogram.MeeroGlassTheme
 class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = false) : ActionBarMenuItem(anchor.context, null, Theme.ACTION_BAR_WHITE_SELECTOR_COLOR, -0x4c4c4d) {
 
     private val itemViews = mutableListOf<TextView>()
+    private val itemIndices = mutableListOf<Int>()
     private var selectedIndex = -1
 
     init {
@@ -75,7 +76,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
                     press
                 }
 
-                if (i == selectedIndex) {
+                if (itemIndices.getOrNull(i) == selectedIndex) {
                     tv.setTextColor(MeeroGlassTheme.ACC1)
                     tv.paint.isFakeBoldText = true
                     val mark = CheckMark()
@@ -177,12 +178,14 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
         selectedIndex = selected
 
         itemViews.clear()
+        itemIndices.clear()
 
         removeAllSubItems()
 
         for ((index, item) in items.withIndex()) {
             if (item == null) continue
             itemViews.add(addSubItem(index, item))
+            itemIndices.add(index)
         }
 
         setDelegate {
@@ -203,12 +206,14 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
         selectedIndex = selected
 
         itemViews.clear()
+        itemIndices.clear()
 
         removeAllSubItems()
 
         for ((index, item) in items.withIndex()) {
             if (item == null) continue
             itemViews.add(addSubItem(index, item))
+            itemIndices.add(index)
         }
 
         setDelegate {
