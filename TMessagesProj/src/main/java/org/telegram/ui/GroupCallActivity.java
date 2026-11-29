@@ -2006,6 +2006,8 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         ThemeBind.actionBarSubtitleColor(actionBar, Theme.key_voipgroup_lastSeenTextUnscrolled);
         actionBar.setBackButtonImage(R.drawable.group_call_ios_collapse);
         actionBar.setCenterTitleAndGlass(true);
+        // Create title before setting its typography; updateTitle supplies text later.
+        actionBar.setTitle("");
         actionBar.getTitleTextView().setTextSize(17);
         actionBar.getSubtitleTextView().setTextSize(12);
         actionBar.getAdditionalSubtitleTextView().setTextSize(12);
