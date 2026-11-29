@@ -116,6 +116,11 @@ public class AccountSelectCell extends FrameLayout {
         }
     }
 
+    public void setCallMenuColors(int primary, int secondary) {
+        textView.setTextColor(primary);
+        if (infoTextView != null) infoTextView.setTextColor(secondary);
+    }
+
     public void setObject(TLObject object) {
         if (object instanceof TLRPC.User) {
             TLRPC.User user = (TLRPC.User) object;

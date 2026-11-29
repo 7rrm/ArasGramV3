@@ -65,6 +65,13 @@ public class VoIPToggleButton extends FrameLayout {
     private boolean drawCross;
 
     private float crossOffset;
+    private boolean centeredCross;
+
+    /** Use symmetric strike-through geometry for compact camera artwork. */
+    public void setCenteredCross(boolean centered) {
+        centeredCross = centered;
+        invalidate();
+    }
 
     Drawable rippleDrawable;
 
@@ -208,10 +215,12 @@ public class VoIPToggleButton extends FrameLayout {
                     int left = (int) (cx - icon[0].getIntrinsicWidth() / 2f);
                     int top = (int) (cy - icon[0].getIntrinsicHeight() / 2f);
 
-                    float startX = left + AndroidUtilities.dpf2(8) + crossOffset;
-                    float startY = top + AndroidUtilities.dpf2(8);
+                    float startX = centeredCross ? cx - AndroidUtilities.dpf2(8.5f)
+                            : left + AndroidUtilities.dpf2(8) + crossOffset;
+                    float startY = centeredCross ? cy - AndroidUtilities.dpf2(8.5f)
+                            : top + AndroidUtilities.dpf2(8);
 
-                    float endX = startX - dp(1) + dp(17) * CubicBezierInterpolator.DEFAULT.getInterpolation(crossProgress);
+                    float endX = startX - (centeredCross ? 0 : dp(1)) + dp(17) * CubicBezierInterpolator.DEFAULT.getInterpolation(crossProgress);
                     float endY = startY + dp(17) * CubicBezierInterpolator.DEFAULT.getInterpolation(crossProgress);
 
                     canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), 255, Canvas.ALL_SAVE_FLAG);

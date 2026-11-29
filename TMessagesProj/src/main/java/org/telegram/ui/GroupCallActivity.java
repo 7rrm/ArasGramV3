@@ -1171,6 +1171,52 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         return super.onCustomOpenAnimation();
     }
 
+    private boolean routingMoreButtonGesture;
+    private final android.graphics.Rect moreButtonScreenBounds = new android.graphics.Rect();
+    private final int[] moreButtonScreenLocation = new int[2];
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        // The expanded header overlaps the sheet's outside-dismiss area.
+        // Route the entire gesture before either ancestor can dismiss/steal it.
+        // Use screen coordinates: header translation differs in half/full mode.
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            routingMoreButtonGesture = !isDismissed() && otherItem != null
+                    && otherItem.isShown() && otherItem.getAlpha() > 0.01f
+                    && otherItem.getGlobalVisibleRect(moreButtonScreenBounds)
+                    && moreButtonScreenBounds.contains((int) event.getRawX(), (int) event.getRawY());
+        }
+        if (routingMoreButtonGesture) {
+            otherItem.getLocationOnScreen(moreButtonScreenLocation);
+            MotionEvent local = MotionEvent.obtain(event);
+            local.setLocation(event.getRawX() - moreButtonScreenLocation[0],
+                    event.getRawY() - moreButtonScreenLocation[1]);
+            try {
+                otherItem.dispatchTouchEvent(local);
+            } finally {
+                local.recycle();
+                if (event.getActionMasked() == MotionEvent.ACTION_UP
+                        || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    routingMoreButtonGesture = false;
+                }
+            }
+            return true;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void applyCallPopupColors() {
+        if (otherItem == null) return;
+        otherItem.redrawPopup(0xff232A33);
+        otherItem.setPopupItemsColor(Color.WHITE, false);
+        otherItem.setPopupItemsColor(Color.WHITE, true);
+        otherItem.setPopupItemsSelectorColor(0x22ffffff);
+        if (accountSelectCell != null) accountSelectCell.setCallMenuColors(Color.WHITE, 0xffaeb7c0);
+        if (soundItem != null) soundItem.setSubtextColor(0xffaeb7c0);
+        if (noiseItem != null) noiseItem.setSubtextColor(0xffaeb7c0);
+        if (leaveItem != null) leaveItem.setColors(0xffff5b62, 0xffff5b62);
+    }
+
     @Override
     public void dismiss() {
         parentActivity.removeOnUserLeaveHintListener(onUserLeaveHintListener);
@@ -4408,7 +4454,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         cameraButton.setCheckable(true);
         cameraButton.setTextSize(12);
         cameraButton.showText(false, false);
-        cameraButton.setCrossOffset(0);
+        cameraButton.setCenteredCross(true);
         cameraButton.setData(R.drawable.calls_video, Color.WHITE, 0, 1f, true, getString(R.string.VoipCamera), false, false);
 
 
@@ -4781,6 +4827,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 }
             }
             updateItems();
+            applyCallPopupColors();
             otherItem.toggleSubMenu();
         });
         otherItem.setPopupItemsColor(Theme.getColor(Theme.key_voipgroup_actionBarItems), false);
@@ -10870,6 +10917,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             setSubItemColors(permissionItem, items);
             setSubItemColors(recordItem, items);
             setSubItemColors(screenItem, items);
+            applyCallPopupColors();
     
         } catch (Exception e) {
             FileLog.e(e);
