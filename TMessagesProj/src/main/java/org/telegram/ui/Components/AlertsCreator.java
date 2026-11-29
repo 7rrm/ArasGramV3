@@ -2666,6 +2666,8 @@ public class AlertsCreator {
 
         Context context = fragment.getParentActivity();
         AlertDialog.Builder builder = new AlertDialog.Builder(context, resourcesProvider);
+        final boolean iosAlert = tw.nekomimi.nekogram.MeeroCards.enabled();
+        builder.setCompactIosContent(true);
         long selfUserId = UserConfig.getInstance(account).getClientUserId();
 
         CheckBoxCell[] cell = new CheckBoxCell[1];
@@ -2679,8 +2681,8 @@ public class AlertsCreator {
         };
         NotificationCenter.listenEmojiLoading(messageTextView);
         ThemeBind.textColor(messageTextView, Theme.key_dialogTextBlack);
-        messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        messageTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
+        messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosAlert ? 15 : 16);
+        messageTextView.setGravity((iosAlert ? Gravity.CENTER_HORIZONTAL : LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
 
         boolean clearingCache = !canDeleteHistory && ChatObject.isChannel(chat) && ChatObject.isPublic(chat);
 
@@ -2700,14 +2702,16 @@ public class AlertsCreator {
         avatarDrawable.setTextSize(dp(18));
 
         BackupImageView imageView = new BackupImageView(context);
-        imageView.setRoundRadius(dp(15));
-        frameLayout.addView(imageView, LayoutHelper.createFrame(30, 30, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 22, 5, 22, 0));
+        imageView.setRoundRadius(dp(iosAlert ? 40 : 15));
+        frameLayout.addView(imageView, iosAlert
+                ? LayoutHelper.createFrame(80, 80, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0)
+                : LayoutHelper.createFrame(30, 30, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 22, 5, 22, 0));
 
         final AnimatedTextView textView = new AnimatedTextView(context);
         ThemeBind.textColor(textView, Theme.key_actionBarDefaultSubmenuItem);
-        textView.setTextSize(dp(20));
+        textView.setTextSize(dp(iosAlert ? 17 : 20));
         textView.setTypeface(AndroidUtilities.bold());
-        textView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+        textView.setGravity((iosAlert ? Gravity.CENTER_HORIZONTAL : LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         textView.setEllipsizeByGradient(true);
         if (clear) {
             if (clearingCache) {
@@ -2734,8 +2738,12 @@ public class AlertsCreator {
                 textView.setText(LocaleController.getString(R.string.DeleteChatUser));
             }
         }
-        frameLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 24, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, (LocaleController.isRTL ? 22 : 65), 7.66f, (LocaleController.isRTL ? 65 : 22), 0));
-        frameLayout.addView(messageTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 24, 49, 24, 1));
+        frameLayout.addView(textView, iosAlert
+                ? LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 24, Gravity.TOP, 30, 105, 30, 0)
+                : LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 24, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, (LocaleController.isRTL ? 22 : 65), 7.66f, (LocaleController.isRTL ? 65 : 22), 0));
+        frameLayout.addView(messageTextView, LayoutHelper.createFrame(iosAlert ? LayoutHelper.MATCH_PARENT : LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
+                (iosAlert ? Gravity.CENTER_HORIZONTAL : LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP,
+                iosAlert ? 30 : 24, iosAlert ? 137 : 49, iosAlert ? 30 : 24, 1));
 
         final TLRPC.Chat mfChat = ChatObject.isMonoForum(chat) ? fragment.getMessagesController().getMonoForumLinkedChat(chat.id) : null;
         boolean canRevokeInbox = user != null && !user.bot && user.id != selfUserId && MessagesController.getInstance(account).canRevokePmInbox;
@@ -8406,6 +8414,8 @@ public class AlertsCreator {
         } else {
             builder.setPositiveButton(LocaleController.getString(isSavedMessages ? R.string.Remove : R.string.Delete), deleteAction);
         }
+        builder.setIosActionSheet(!hasUnsafePaidSuggestedPostStars && !hasUnsafePaidSuggestedPostTon
+                && !(isActiveGiveawayAndOwner && !isSavedMessages));
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         builder.setOnPreDismissListener(di -> {
             if (hideDim != null) {
