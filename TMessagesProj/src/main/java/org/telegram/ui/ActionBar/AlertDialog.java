@@ -334,7 +334,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             textView.setGravity(Gravity.CENTER_HORIZONTAL);
             textView.setEllipsize(TextUtils.TruncateAt.END);
             ThemeBind.textColor(textView, Theme.key_dialogTextBlack, resourcesProvider);
-            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL));
         }
 
