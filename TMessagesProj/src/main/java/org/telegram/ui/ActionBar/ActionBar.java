@@ -210,10 +210,21 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     // MeeroX v233: chat top-bar sizing - only the chat action bar opts in,
     // every other glass action bar keeps the stock 46dp capsules.
     private boolean meeroTopBarSizing;
+    private boolean meeroCallTopBarTextSizes;
+
+    public void setMeeroCallTopBarTextSizes(boolean enabled) {
+        meeroCallTopBarTextSizes = enabled;
+        if (enabled) {
+            tw.nekomimi.nekogram.MeeroTopBar.addListener(meeroTopBarListener);
+        } else {
+            tw.nekomimi.nekogram.MeeroTopBar.removeListener(meeroTopBarListener);
+        }
+        requestLayout();
+    }
     private final tw.nekomimi.nekogram.MeeroTopBar.Listener meeroTopBarListener = new tw.nekomimi.nekogram.MeeroTopBar.Listener() {
         @Override
         public void onMeeroTopBarChanged() {
-            if (!meeroTopBarSizing) {
+            if (!meeroTopBarSizing && !meeroCallTopBarTextSizes) {
                 return;
             }
             requestLayout();
@@ -1574,6 +1585,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         if (additionalSubtitleTextView != null) {
                             additionalSubtitleTextView.setTextSize(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 14 : 16);
                         }
+                    }
+                }
+
+                // Apply after the stock size branches, before measuring. Setting
+                // sizes only during creation is overwritten on every layout pass.
+                if (meeroCallTopBarTextSizes) {
+                    if (titleTextView[i] != null) {
+                        titleTextView[i].setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.titleDp()));
+                    }
+                    if (subtitleTextView != null) {
+                        subtitleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.statusDp()));
+                    }
+                    if (additionalSubtitleTextView != null) {
+                        additionalSubtitleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.statusDp()));
                     }
                 }
 
