@@ -356,7 +356,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         public void setIosActionStyle(boolean destructive) {
             iosActionStyle = true;
             setPadding(dp(16), 0, dp(16), 0);
-            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            // MeeroX customization sheets: keep choices proportional to the 17dp heading.
+            textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
             textView.setSingleLine(false);
             textView.setMaxLines(3);
             textView.setGravity(Gravity.CENTER);
@@ -1001,7 +1002,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             // those rows are left-aligned, and a centred heading over a
             // left-aligned list looks misplaced rather than deliberate.
             final boolean meeroCentre = meeroIosAlert() && (items == null || iosActionSheet);
-            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 13 : meeroIosAlert() ? 17 : 20);
+            titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, meeroIosAlert() ? 17 : 20);
             titleTextView.setTypeface(AndroidUtilities.bold());
             final int meeroTitleGravity = (meeroCentre || topAnimationIsNew) ? Gravity.CENTER_HORIZONTAL : (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
             titleTextView.setGravity(meeroTitleGravity | Gravity.TOP);
@@ -1429,7 +1430,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_POSITIVE);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1472,7 +1473,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_NEGATIVE);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1517,7 +1518,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(Dialog.BUTTON_NEUTRAL);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
@@ -1562,7 +1563,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                 };
                 textView.setMinWidth(dp(64));
                 textView.setTag(AlertDialog.BUTTON_NEGATIVE_2);
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, iosChoiceSheet() ? 20 : modernIosAlert() ? 17 : 16);
+                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, modernIosAlert() ? 17 : 16);
                 ThemeBind.textColor(textView, dialogButtonColorKey, themedColors);
                 textView.setGravity(Gravity.CENTER);
                 textView.setTypeface(AndroidUtilities.bold());
