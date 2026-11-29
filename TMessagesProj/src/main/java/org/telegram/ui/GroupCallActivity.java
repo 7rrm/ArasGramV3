@@ -4999,6 +4999,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         leaveItem = otherItem.addSubItem(leave_item, R.drawable.msg_cancel, isConference() ? getString(R.string.VoipGroupEndConference) : ChatObject.isChannelOrGiga(currentChat) ? getString(R.string.VoipChannelEndChat) : getString(R.string.VoipGroupEndChat));
         otherItem.setPopupItemsSelectorColor(Theme.getColor(Theme.key_voipgroup_listSelector));
         otherItem.getPopupLayout().meeroEnableIosMenuSkin(() -> false);
+        otherItem.getPopupLayout().setStockContrastBackgroundColor(0xff232A33);
         otherItem.getPopupLayout().setFitItems(false);
         otherItem.redrawPopup(0xff232A33);
 

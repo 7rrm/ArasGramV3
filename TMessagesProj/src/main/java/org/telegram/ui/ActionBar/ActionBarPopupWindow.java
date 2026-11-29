@@ -595,9 +595,19 @@ public class ActionBarPopupWindow extends PopupWindow {
             return (0.2126f * r + 0.7152f * g + 0.0722f * b) / 255f;
         }
 
+        // Per-instance surface override: call menus have a dark surface even
+        // when the chat theme declares a light submenu background.
+        private Integer stockContrastBackgroundColor;
+
+        public void setStockContrastBackgroundColor(int color) {
+            stockContrastBackgroundColor = color;
+        }
+
         private void meeroEnforceReadableStockRows() {
             try {
-                final int bg = getThemedColor(Theme.key_actionBarDefaultSubmenuBackground);
+                final int bg = stockContrastBackgroundColor != null
+                        ? stockContrastBackgroundColor
+                        : getThemedColor(Theme.key_actionBarDefaultSubmenuBackground);
                 final float bgLum = meeroLum(bg);
                 final boolean bgLight = bgLum > 0.5f;
                 final boolean diag = tw.nekomimi.nekogram.NekoConfig.meeroMenuWatchDiag.Bool();
