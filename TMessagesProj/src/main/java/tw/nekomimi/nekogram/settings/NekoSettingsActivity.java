@@ -232,7 +232,16 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     public void onResume() {
-        if (iosRowsMode != tw.nekomimi.nekogram.MeeroIosSettings.enabled()) updateRows();
+        if (iosRowsMode != tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            updateRows();
+            // View-type numbers are shared with the old skin; discard cached
+            // holders on an explicit skin change so rows get the right class.
+            if (listView != null && listAdapter != null) {
+                listView.setAdapter(null);
+                listView.getRecycledViewPool().clear();
+                listView.setAdapter(listAdapter);
+            }
+        }
         super.onResume();
         if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
             actionBar.setTitle("");
