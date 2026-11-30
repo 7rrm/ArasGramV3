@@ -145,6 +145,15 @@ public class ActionBarPopupWindow extends PopupWindow {
             setBackground(background);
         }
 
+        public void setNavigationSubpage() {
+            setModernNavigationMenu();
+            // Mark material ownership as external so skin synchronization
+            // cannot install another card later (in either theme).
+            navigationBlurBackground = true;
+            setBackgroundDrawable(null);
+            setPadding(0, 0, 0, 0);
+        }
+
         public void setModernNavigationMenu() {
             modernNavigationMenu = true;
             setMessageContextMaxWidth(dp(240));
@@ -626,6 +635,10 @@ public class ActionBarPopupWindow extends PopupWindow {
                         continue;
                     }
                     final ActionBarMenuSubItem item = (ActionBarMenuSubItem) v;
+                    if (item.isNavigationAccent()) {
+                        item.setNavigationAccent();
+                        continue;
+                    }
                     if (item.textView == null) {
                         continue;
                     }
@@ -698,6 +711,10 @@ public class ActionBarPopupWindow extends PopupWindow {
                         continue;
                     }
                     final ActionBarMenuSubItem item = (ActionBarMenuSubItem) v;
+                    if (item.isNavigationAccent()) {
+                        item.setNavigationAccent();
+                        continue;
+                    }
                     if (item.textView == null) {
                         continue;
                     }
@@ -783,7 +800,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             // destructive rows that closes the visible list; mid-menu red
             // rows just stay red inside the main card.
             int firstDestIdx = -1;
-            if (on) {
+            if (on || modernNavigationMenu) {
                 final int n = linearLayout.getChildCount();
                 int lastVis = -1;
                 for (int i = n - 1; i >= 0; i--) {
@@ -815,12 +832,13 @@ public class ActionBarPopupWindow extends PopupWindow {
                     }
                 }
             }
-            if (on && firstDestIdx > 0) {
+            if ((on || modernNavigationMenu) && firstDestIdx > 0) {
                 View anchor = linearLayout.getChildAt(firstDestIdx);
                 if (meeroIosSpacer == null) {
                     meeroIosSpacer = new View(getContext());
                     meeroIosSpacer.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)));
                 }
+                meeroIosSpacer.setBackgroundColor(modernNavigationMenu ? meeroSepColor() : Color.TRANSPARENT);
                 // The spacer must sit directly before the anchor; inserting at
                 // the anchor's own index guarantees that, and checking for
                 // "already predecessor" keeps steady-state frames mutation-free.
@@ -1041,7 +1059,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             // injected 8dp spacer, so the iOS destructive group draws as its
             // own rounded card. fitItems owns these fields for other menus.
             if (meeroSkinEligible) {
-                if (meeroGate && meeroIosSpacer != null && meeroIosSpacer.getParent() == linearLayout && backAlpha == 255 && backScaleX == 1f && backScaleY == 1f) {
+                if (!modernNavigationMenu && meeroGate && meeroIosSpacer != null && meeroIosSpacer.getParent() == linearLayout && backAlpha == 255 && backScaleX == 1f && backScaleY == 1f) {
                     gapStartY = linearLayout.getTop() + meeroIosSpacer.getTop();
                     gapEndY = gapStartY + meeroIosSpacer.getMeasuredHeight();
                 } else if (!fitItems) {
@@ -1165,7 +1183,8 @@ public class ActionBarPopupWindow extends PopupWindow {
             }
             // MeeroX: iOS hairline separators - drawn once the popup is fully
             // settled so the entrance scale never shows unscaled strokes.
-            if (meeroSkinEligible && meeroGate && backAlpha == 255 && backScaleX == 1f && backScaleY == 1f && reactionsEnterProgress == 1f) {
+            if (meeroSkinEligible && meeroGate && backAlpha == 255 && backScaleX == 1f && backScaleY == 1f && reactionsEnterProgress == 1f
+                    && (!modernNavigationMenu || swipeBackLayout == null || swipeBackLayout.transitionProgress == 0f)) {
                 // MeeroX v212: rows must be readable no matter how strange
                 // the user's theme is (runs post-settle; cheap + idempotent).
                 meeroEnforceReadableRows();

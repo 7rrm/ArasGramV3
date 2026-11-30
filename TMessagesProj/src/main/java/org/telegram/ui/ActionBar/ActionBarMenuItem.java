@@ -496,11 +496,9 @@ public class ActionBarMenuItem extends FrameLayout {
         for (NavigationGroup group : navigationGroups) {
             if (group.entry == null || group.entry.getParent() == null) {
                 group.page = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext(), R.drawable.popup_fixed_alert4, resourcesProvider);
-                group.page.setModernNavigationMenu();
-                if (subMenuFactory != null) {
-                    group.page.setNavigationBlurBackground(subMenuFactory.create(group.page, true)
-                            .setColorProvider(subMenuProvider).setRadius(dp(30)).setPadding(dp(8)));
-                }
+                // Parent popup owns the only card/material. The foreground
+                // is content, not a second rounded popup with its own shadow.
+                group.page.setNavigationSubpage();
                 ActionBarMenuSubItem back = new ActionBarMenuSubItem(getContext(), false, false, resourcesProvider);
                 back.setTextAndIcon(LocaleController.getString(R.string.Back), R.drawable.msg_arrow_back);
                 group.page.addView(back);
@@ -524,6 +522,9 @@ public class ActionBarMenuItem extends FrameLayout {
                 }
                 row.setNavigationContextStyle();
                 if (row.getVisibility() == VISIBLE) count++;
+            }
+            if (group.icon == 0) {
+                group.entry.setNavigationAccent();
             }
             group.entry.setVisibility(count > 0 ? VISIBLE : GONE);
             if (insertion >= 0) {

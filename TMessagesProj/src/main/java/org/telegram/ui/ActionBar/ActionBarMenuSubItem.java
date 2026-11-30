@@ -205,6 +205,21 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
     }
 
     /** Navigation menus use the requested 15dp; message row style stays independent. */
+    private boolean navigationAccent;
+
+    public boolean isNavigationAccent() {
+        return navigationAccent;
+    }
+
+    public void setNavigationAccent() {
+        navigationAccent = true;
+        setColorKeys(Theme.key_windowBackgroundWhiteBlueText,
+                Theme.key_windowBackgroundWhiteBlueText);
+        if (rightIcon != null) {
+            rightIcon.setColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlueText), PorterDuff.Mode.SRC_IN);
+        }
+    }
+
     public void setNavigationContextStyle() {
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         setPadding(dp(18), 0, dp(18), 0);
