@@ -136,6 +136,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         private boolean fitItems;
         private int messageContextMaxHeight;
+        private LinearLayout messageContextFooter;
         private final Theme.ResourcesProvider resourcesProvider;
         private View topView;
         protected ActionBarPopupWindow window;
@@ -300,8 +301,59 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         /** Limits only an explicitly opted-in message menu, using its existing ScrollView. */
         public void setMessageContextMaxHeight(int heightPx) {
-            messageContextMaxHeight = Math.max(0, heightPx);
+            int height = Math.max(0, heightPx);
+            if (messageContextMaxHeight != height) {
+                messageContextMaxHeight = height;
+                requestLayout();
+            }
+        }
+
+        public int getMessageContextMinimumHeight() {
+            return getMessageContextFooterHeight() + getPaddingTop() + getPaddingBottom() + dp(44);
+        }
+
+        public int getMessageContextFooterHeight() {
+            return messageContextFooter != null ? messageContextFooter.getMeasuredHeight() : 0;
+        }
+
+        /** Reparent existing action views only; preserve click/long-click/drag identities. */
+        public void pinMessageContextFooter(View footer) {
+            if (messageContextFooter == null) {
+                messageContextFooter = new LinearLayout(getContext());
+                messageContextFooter.setOrientation(LinearLayout.VERTICAL);
+                View separator = new View(getContext());
+                separator.setBackgroundColor(getThemedColor(Theme.key_divider));
+                messageContextFooter.addView(separator, new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, 1));
+                super.addView(messageContextFooter, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT,
+                        LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+                if (swipeBackLayout != null) {
+                    swipeBackLayout.addOnSwipeBackProgressListener((layout, toProgress, progress) -> {
+                        messageContextFooter.setAlpha(1f - progress);
+                        messageContextFooter.setVisibility(progress >= 1f ? View.INVISIBLE : View.VISIBLE);
+                    });
+                }
+            }
+            if (footer.getParent() instanceof ViewGroup) {
+                ((ViewGroup) footer.getParent()).removeView(footer);
+            }
+            sizeMessageFooterIcons(footer);
+            messageContextFooter.addView(footer, new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             requestLayout();
+        }
+
+        private void sizeMessageFooterIcons(View view) {
+            if (view instanceof android.widget.ImageView) {
+                ViewGroup.LayoutParams params = view.getLayoutParams();
+                params.width = params.height = dp(44);
+                view.setLayoutParams(params);
+                view.setPadding(dp(12), dp(12), dp(12), dp(12));
+                ((android.widget.ImageView) view).setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            } else if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) sizeMessageFooterIcons(group.getChildAt(i));
+            } else if (view instanceof android.widget.TextView) {
+                ((android.widget.TextView) view).setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
+            }
         }
 
         public void setFitItems(boolean value) {
@@ -1248,6 +1300,26 @@ public class ActionBarPopupWindow extends PopupWindow {
                     height = Math.min(height, MeasureSpec.getSize(heightMeasureSpec));
                 }
                 heightMeasureSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST);
+            }
+            if (messageContextFooter != null) {
+                measureChildWithMargins(messageContextFooter, widthMeasureSpec, 0, heightMeasureSpec, 0);
+                View main = swipeBackLayout != null ? swipeBackLayout : scrollView != null ? scrollView : linearLayout;
+                FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) main.getLayoutParams();
+                if (params.bottomMargin != messageContextFooter.getMeasuredHeight() || params.width != LayoutHelper.MATCH_PARENT) {
+                    params.bottomMargin = messageContextFooter.getMeasuredHeight();
+                    params.width = LayoutHelper.MATCH_PARENT;
+                    main.setLayoutParams(params);
+                }
+                if (scrollView != null && scrollView.getLayoutParams().width != LayoutHelper.MATCH_PARENT) {
+                    ViewGroup.LayoutParams scrollParams = scrollView.getLayoutParams();
+                    scrollParams.width = LayoutHelper.MATCH_PARENT;
+                    scrollView.setLayoutParams(scrollParams);
+                }
+                if (linearLayout.getLayoutParams().width != LayoutHelper.MATCH_PARENT) {
+                    ViewGroup.LayoutParams contentParams = linearLayout.getLayoutParams();
+                    contentParams.width = LayoutHelper.MATCH_PARENT;
+                    linearLayout.setLayoutParams(contentParams);
+                }
             }
             if (meeroSkinEligible) {
                 meeroPreMeasureSync();

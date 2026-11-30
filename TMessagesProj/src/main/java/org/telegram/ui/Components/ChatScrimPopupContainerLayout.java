@@ -17,6 +17,7 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
     private ActionBarPopupWindow.ActionBarPopupWindowLayout popupWindowLayout;
     private View bottomView;
     private int maxHeight;
+    private int messageContextViewport;
     private float popupLayoutLeftOffset;
     private float progressToSwipeBack;
     private float bottomViewYOffset;
@@ -35,7 +36,15 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        if (maxHeight != 0) {
+        int viewport = messageContextViewport;
+        if (viewport > 0) {
+            if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                viewport = Math.min(viewport, MeasureSpec.getSize(heightMeasureSpec));
+            }
+            // First measure intrinsic stack height; AT_MOST here would hide
+            // overflow by measuring trailing notices in the leftover space.
+            heightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        } else if (maxHeight != 0) {
             heightMeasureSpec = MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST);
         }
         if (reactionsLayout != null && popupWindowLayout != null) {
@@ -122,7 +131,69 @@ public class ChatScrimPopupContainerLayout extends LinearLayout {
         } else {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
-        maxHeight = getMeasuredHeight();
+        if (viewport > 0) {
+            int overflow = getMeasuredHeight() - viewport;
+            if (overflow > 0 && popupWindowLayout != null) {
+                int menuHeight = Math.max(popupWindowLayout.getMessageContextMinimumHeight(),
+                        popupWindowLayout.getMeasuredHeight() - overflow);
+                popupWindowLayout.setMessageContextMaxHeight(menuHeight);
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+            overflow = getMeasuredHeight() - viewport;
+            MeeroBubbleSnapshotView preview = findMessagePreview(this);
+            if (overflow > 0 && preview != null) {
+                preview.setMaxContentHeight(Math.max(dp(40), preview.getMeasuredHeight() - overflow));
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+            setMeasuredDimension(getMeasuredWidth(), Math.min(getMeasuredHeight(), viewport));
+            // Do not freeze an early measurement; content can change size.
+        } else {
+            maxHeight = getMeasuredHeight();
+        }
+    }
+
+    public void setMessageContextViewport(int height) {
+        messageContextViewport = Math.max(0, height);
+        requestLayout();
+    }
+
+    private MeeroBubbleSnapshotView findMessagePreview(android.view.ViewGroup root) {
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child instanceof MeeroBubbleSnapshotView) return (MeeroBubbleSnapshotView) child;
+            if (child instanceof android.view.ViewGroup) {
+                MeeroBubbleSnapshotView result = findMessagePreview((android.view.ViewGroup) child);
+                if (result != null) return result;
+            }
+        }
+        return null;
+    }
+
+    public int getMessagePreviewOffset(View target) {
+        return measuredChildOffset(this, target);
+    }
+
+    private int measuredChildOffset(android.view.ViewGroup group, View target) {
+        boolean vertical = group instanceof LinearLayout
+                && ((LinearLayout) group).getOrientation() == LinearLayout.VERTICAL;
+        int y = group.getPaddingTop();
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() == View.GONE) continue;
+            android.view.ViewGroup.LayoutParams params = child.getLayoutParams();
+            int top = params instanceof android.view.ViewGroup.MarginLayoutParams
+                    ? ((android.view.ViewGroup.MarginLayoutParams) params).topMargin : 0;
+            int bottom = params instanceof android.view.ViewGroup.MarginLayoutParams
+                    ? ((android.view.ViewGroup.MarginLayoutParams) params).bottomMargin : 0;
+            int offset = (vertical ? y : group.getPaddingTop()) + top;
+            if (child == target) return offset;
+            if (child instanceof android.view.ViewGroup) {
+                int nested = measuredChildOffset((android.view.ViewGroup) child, target);
+                if (nested >= 0) return offset + nested;
+            }
+            if (vertical) y += top + child.getMeasuredHeight() + bottom;
+        }
+        return -1;
     }
 
     private void updatePopupTranslation() {

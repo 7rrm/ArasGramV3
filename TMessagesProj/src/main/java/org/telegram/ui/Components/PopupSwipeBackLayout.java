@@ -222,6 +222,7 @@ public class PopupSwipeBackLayout extends FrameLayout {
         }
 
         ActionBarPopupWindow.ActionBarPopupWindowLayout p = (ActionBarPopupWindow.ActionBarPopupWindowLayout) getParent();
+        fH += p.getMessageContextFooterHeight();
         float w = fW + (tW - fW) * transitionProgress;
         float h = fH + (tH - fH) * transitionProgress;
         w += p.getPaddingLeft() + p.getPaddingRight();

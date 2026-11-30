@@ -222,6 +222,13 @@ public class MeeroBubbleSnapshotView extends FrameLayout {
         requestLayout();
     }
 
+    public void setMaxContentHeight(int height) {
+        if (maxContentHeight != height) {
+            maxContentHeight = height;
+            requestLayout();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         // Shrink only if the bubble is physically wider than the space we have;
@@ -241,7 +248,10 @@ public class MeeroBubbleSnapshotView extends FrameLayout {
         if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY && specSize > 0) {
             limit = specSize;
         }
-        final int h = Math.min(scaledH, Math.max(dp(40), limit));
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST) {
+            limit = Math.min(limit, specSize);
+        }
+        final int h = resolveSize(Math.min(scaledH, Math.max(1, limit)), heightMeasureSpec);
         maxScroll = Math.max(0, scaledH - h);
         if (scroll > maxScroll) {
             scroll = maxScroll;

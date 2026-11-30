@@ -206,11 +206,11 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
 
     /** Scoped to message-context menus; never changes other menus globally. */
     public void setMessageContextStyle() {
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         itemHeight = 44;
         setPadding(dp(18), 0, dp(18), 0);
         FrameLayout.LayoutParams iconParams = (FrameLayout.LayoutParams) imageView.getLayoutParams();
-        iconParams.width = dp(24);
+        iconParams.width = dp(20);
         imageView.setLayoutParams(iconParams);
         imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         requestLayout();

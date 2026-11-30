@@ -34465,6 +34465,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                     popupLayout.addView(compactRow);
+                    if (meeroIosMsgMenuOn()) popupLayout.pinMessageContextFooter(compactRow);
                 }
                 if (GroupedIconsView.useGroupedIcons()) {
                     popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
@@ -34474,6 +34475,7 @@ public class ChatActivity extends BaseFragment implements
                         meeroDragQuickActions.add(groupedIconsView.linearLayout.getChildAt(i));
                     }
                     popupLayout.addView(groupedIconsView.linearLayout);
+                    if (meeroIosMsgMenuOn()) popupLayout.pinMessageContextFooter(groupedIconsView.linearLayout);
                 }
 
             }
@@ -34967,6 +34969,11 @@ public class ChatActivity extends BaseFragment implements
                 // internally above the menu.
                 meeroSnapshotView.setMaxContentSize(meeroMaxW, meeroRoom);
             }
+            if (meeroIosMsgMenuOn()) {
+                int available = contentView.getHeight() > 0 ? contentView.getHeight() : AndroidUtilities.displaySize.y;
+                int topInset = (int) Math.max(chatListView.getY(), dp(24));
+                scrimPopupContainerLayout.setMessageContextViewport(Math.max(dp(120), available - topInset - dp(56)));
+            }
             scrimPopupContainerLayout.measure(View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(1000), View.MeasureSpec.AT_MOST));
             scrimPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
             scrimPopupWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
@@ -35055,6 +35062,11 @@ public class ChatActivity extends BaseFragment implements
                             final ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) glp;
                             bubbleOffsetInPopup += mlp.topMargin + mlp.bottomMargin;
                         }
+                    }
+
+                    if (meeroIosMsgMenuOn()) {
+                        int measuredOffset = scrimPopupContainerLayout.getMessagePreviewOffset(meeroSnapshotView);
+                        if (measuredOffset >= 0) bubbleOffsetInPopup = measuredOffset;
                     }
 
                     // Where the real bubble is drawn on screen right now. Use
