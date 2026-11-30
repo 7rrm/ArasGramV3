@@ -317,7 +317,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
 
     public NekoGeneralSettingsActivity(int category) {
         this();
-        if (!tw.nekomimi.nekogram.MeeroIosSettings.enabled() || category == 0) return;
+        if (category == 0) return;
         java.util.HashSet<AbstractConfigCell> wanted = new java.util.HashSet<>();
         switch (category) {
             case 1 -> { wanted.add(headerGeneral); wanted.add(headerAppearance); wanted.add(headerBlur); wanted.add(headerMainTabs); }
@@ -338,7 +338,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
         cellGroup.rows.remove(pillStackRow);
         cellGroup.rows.remove(pillStackSettingsRow);
         if (category == 1) {
-            cellGroup.appendCell(new ConfigCellHeader("شريط الكبسولات"));
+            cellGroup.appendCell(new ConfigCellHeader(getString(R.string.MeeroPillStackEnable)));
             cellGroup.rows.add(pillStackRow); cellGroup.rows.add(pillStackSettingsRow);
             cellGroup.appendCell(new ConfigCellDivider());
         }

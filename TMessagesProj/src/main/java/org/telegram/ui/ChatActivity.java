@@ -1223,6 +1223,15 @@ public class ChatActivity extends BaseFragment implements
     // MeeroX: a copy of the tapped bubble is shown inside the menu popup so it
     // can sit above the menu - a PopupWindow is its own system window, so a
     // view drawn in contentView can never be raised over it.
+    private View meeroMessageReactionsView;
+    private boolean meeroInsideMessageReactions(MotionEvent event) {
+        View reactions = meeroMessageReactionsView;
+        if (reactions == null || !reactions.isAttachedToWindow() || !reactions.isShown()) return false;
+        int[] location = new int[2];
+        reactions.getLocationOnScreen(location);
+        Rect bounds = new Rect(location[0], location[1], location[0] + reactions.getWidth(), location[1] + reactions.getHeight());
+        return bounds.contains((int) event.getRawX(), (int) event.getRawY());
+    }
     private MeeroBubbleSnapshotView meeroSnapshotView;
     private boolean meeroSnapshotShown;
     private float meeroSnapshotProgress;
@@ -18975,7 +18984,7 @@ public class ChatActivity extends BaseFragment implements
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
             int messageAction = ev.getActionMasked();
-            if (messageAction == MotionEvent.ACTION_DOWN && scrimPopupWindow != null && scrimPopupWindow.isShowing()) {
+            if (messageAction == MotionEvent.ACTION_DOWN && scrimPopupWindow != null && scrimPopupWindow.isShowing() && !meeroInsideMessageReactions(ev)) {
                 closeMenu();
                 meeroMessageTouchDown = false;
                 return true;
@@ -34629,7 +34638,7 @@ public class ChatActivity extends BaseFragment implements
                         popupLayout.getLocationOnScreen(menuPosition);
                         Rect menuBounds = new Rect(menuPosition[0], menuPosition[1],
                                 menuPosition[0] + popupLayout.getWidth(), menuPosition[1] + popupLayout.getHeight());
-                        if (!menuBounds.contains((int) ev.getRawX(), (int) ev.getRawY())) {
+                        if (!menuBounds.contains((int) ev.getRawX(), (int) ev.getRawY()) && !meeroInsideMessageReactions(ev)) {
                             closeMenu();
                             return true;
                         }
@@ -34694,12 +34703,14 @@ public class ChatActivity extends BaseFragment implements
                 }
             });
 
+            meeroMessageReactionsView = null;
             ReactionsContainerLayout reactionsLayout = null;
             if (optionsView != null) {
                 scrimPopupContainerLayout.addView(optionsView);
             } else {
                 final boolean tags = getUserConfig().getClientUserId() == getDialogId();
                 reactionsLayout = new ReactionsContainerLayout(tags ? ReactionsContainerLayout.TYPE_TAGS : ReactionsContainerLayout.TYPE_DEFAULT, ChatActivity.this, contentView.getContext(), currentAccount, getResourceProvider());
+                meeroMessageReactionsView = reactionsLayout;
                 reactionsLayout.setBackgroundFactory(scrimBlur3Factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourceProvider));
                 if (tags) {
                     reactionsLayout.setHint(getUserConfig().isPremium() ? LocaleController.getString(R.string.SavedTagReactionsHint2) : AndroidUtilities.replaceSingleTag(LocaleController.getString(R.string.SavedTagReactionsPremiumHint), Theme.key_windowBackgroundWhiteBlueText2, 0, () -> {

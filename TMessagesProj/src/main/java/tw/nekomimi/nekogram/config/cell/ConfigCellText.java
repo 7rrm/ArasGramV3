@@ -48,7 +48,7 @@ public class ConfigCellText extends AbstractConfigCell implements WithKey, WithO
         TextSettingsCell cell = (TextSettingsCell) holder.itemView;
         this.cell = cell;
         String title = MeeroStrings.title(key);
-        boolean navigation = tw.nekomimi.nekogram.MeeroIosSettings.enabled() && "MeeroPillStackSettings".equals(key);
+        boolean navigation = "MeeroPillStackSettings".equals(key);
         if (navigation) {
             cell.setTextAndIcon(title, org.telegram.messenger.R.drawable.baseline_keyboard_arrow_left_24, cellGroup.needSetDivider(this));
             cell.getValueImageView().setRotation(org.telegram.messenger.LocaleController.isRTL ? 0 : 180);

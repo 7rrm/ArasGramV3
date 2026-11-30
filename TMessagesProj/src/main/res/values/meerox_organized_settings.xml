@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MeeroCategory0">Appearance and Interface</string>
+    <string name="MeeroCategory1">Chats and Folders</string>
+    <string name="MeeroCategory2">Privacy and Security</string>
+    <string name="MeeroCategory3">Monitoring and Alerts</string>
+    <string name="MeeroCategory4">Automation and Tools</string>
+    <string name="MeeroCategory5">Media and Storage</string>
+    <string name="MeeroCategory6">Language and Translation</string>
+    <string name="MeeroCategorySummary0">Themes, menus, capsule bar</string>
+    <string name="MeeroCategorySummary1">Tabs, archive, chat sorting</string>
+    <string name="MeeroCategorySummary2">Chat lock and privacy options</string>
+    <string name="MeeroCategorySummary3">Activity, account monitoring, keywords</string>
+    <string name="MeeroCategorySummary4">Auto-reply, auto-post, userbot</string>
+    <string name="MeeroCategorySummary5">Downloads, storage, connections and maps</string>
+    <string name="MeeroCategorySummary6">Translator and language settings</string>
+    <string name="MeeroGroupCustomization">Customization</string>
+    <string name="MeeroGroupPrivacy">Privacy and Control</string>
+    <string name="MeeroGroupTools">Tools</string>
+    <string name="MeeroGroupData">Data</string>
+    <string name="MeeroGroupAbout">About</string>
+</resources>

@@ -48,6 +48,8 @@ public class ConfigCellSelectBox extends AbstractConfigCell implements WithBindC
         this.onClickCustom = customOnClick;
     }
 
+    public boolean isListChoice() { return selectList != null; }
+
     public int getType() {
         return CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL;
     }
@@ -89,11 +91,6 @@ public class ConfigCellSelectBox extends AbstractConfigCell implements WithBindC
             return;
         }
 
-        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
-            tw.nekomimi.nekogram.settings.MeeroSelectionSheet.show(context, title, selectList,
-                    getSelectedIndex(bindConfig.Int()), this::applySelection);
-            return;
-        }
         PopupBuilder builder = new PopupBuilder(view);
 
         // MeeroX v132: the glass popup marks the current selection in rose.

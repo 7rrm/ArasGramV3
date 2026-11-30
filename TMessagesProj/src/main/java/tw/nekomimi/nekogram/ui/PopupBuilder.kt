@@ -48,7 +48,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
      */
     private fun applyMeeroGlassSkin() {
 
-        if (!MeeroGlassTheme.enabled()) return
+        if (!MeeroGlassTheme.enabled() && !tw.nekomimi.nekogram.MeeroIosSettings.enabled()) return
 
         try {
 
@@ -77,7 +77,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
                 }
 
                 if (itemIndices.getOrNull(i) == selectedIndex) {
-                    tv.setTextColor(MeeroGlassTheme.ACC1)
+                    tv.setTextColor(if (MeeroGlassTheme.enabled()) MeeroGlassTheme.ACC1 else tw.nekomimi.nekogram.MeeroIosSettings.accent())
                     tv.paint.isFakeBoldText = true
                     val mark = CheckMark()
                     mark.setBounds(0, 0, AndroidUtilities.dp(16f), AndroidUtilities.dp(16f))
@@ -143,7 +143,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
         private val path = Path()
 
         init {
-            paint.color = MeeroGlassTheme.ACC1
+            paint.color = if (MeeroGlassTheme.enabled()) MeeroGlassTheme.ACC1 else tw.nekomimi.nekogram.MeeroIosSettings.accent()
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = AndroidUtilities.dpf2(2f)
             paint.strokeCap = Paint.Cap.ROUND

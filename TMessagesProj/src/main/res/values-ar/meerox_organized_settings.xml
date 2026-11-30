@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MeeroCategory0">المظهر والواجهة</string>
+    <string name="MeeroCategory1">المحادثات والمجلدات</string>
+    <string name="MeeroCategory2">الخصوصية والحماية</string>
+    <string name="MeeroCategory3">المراقبة والتنبيهات</string>
+    <string name="MeeroCategory4">الأتمتة والأدوات</string>
+    <string name="MeeroCategory5">الوسائط والحفظ</string>
+    <string name="MeeroCategory6">اللغة والترجمة</string>
+    <string name="MeeroCategorySummary0">الثيمات، القوائم، شريط الكبسولات</string>
+    <string name="MeeroCategorySummary1">التبويبات، الأرشفة، ترتيب المحادثات</string>
+    <string name="MeeroCategorySummary2">قفل المحادثات وخيارات الخصوصية</string>
+    <string name="MeeroCategorySummary3">النشاط، مراقبة الحسابات، منبّه الكلمات</string>
+    <string name="MeeroCategorySummary4">الرد التلقائي، النشر التلقائي، يوزربوت</string>
+    <string name="MeeroCategorySummary5">التنزيل، الحفظ، الاتصال والخرائط</string>
+    <string name="MeeroCategorySummary6">إعدادات المترجم واللغات</string>
+    <string name="MeeroGroupCustomization">التخصيص</string>
+    <string name="MeeroGroupPrivacy">الخصوصية والتحكم</string>
+    <string name="MeeroGroupTools">الأدوات</string>
+    <string name="MeeroGroupData">البيانات</string>
+    <string name="MeeroGroupAbout">حول</string>
+</resources>

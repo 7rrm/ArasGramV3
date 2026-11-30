@@ -88,8 +88,27 @@ public final class MeeroIosSettings {
         style(holder.itemView, edge, type == BaseNekoSettingsActivity.TYPE_HEADER, position);
     }
 
+    private static final java.util.WeakHashMap<View, Boolean> choices = new java.util.WeakHashMap<>();
+    public static boolean isChoice(View view) { return Boolean.TRUE.equals(choices.get(view)); }
+    public static void classifyChoice(View view, int position, CellGroup group) {
+        boolean choice = false;
+        if (group != null && position >= 0 && position < group.rows.size()) {
+            Object row = group.rows.get(position);
+            choice = row instanceof tw.nekomimi.nekogram.config.cell.ConfigCellSelectBox
+                    && ((tw.nekomimi.nekogram.config.cell.ConfigCellSelectBox) row).isListChoice();
+            if (row instanceof tw.nekomimi.nekogram.config.cell.ConfigCellCustom
+                    && row instanceof tw.nekomimi.nekogram.config.cell.WithKey) {
+                String key = ((tw.nekomimi.nekogram.config.cell.WithKey) row).getKey();
+                choice = "translationProvider".equals(key) || "TranslateTo".equals(key)
+                        || "ArticleTranslationProvider".equals(key) || "LlmModelName".equals(key);
+            }
+        }
+        choices.put(view, choice);
+    }
+
     public static void cells(RecyclerView.ViewHolder holder, int position, CellGroup group) {
         View view = holder.itemView;
+        classifyChoice(view, position, group);
         int edge = MeeroGlassSupport.cellGroupCardPos(group, position);
         // Sections without an explicit header still form one group. The
         // existing glass classifier intentionally excludes them; we must not.
@@ -101,7 +120,7 @@ public final class MeeroIosSettings {
         style(view, edge, view instanceof HeaderCell, position);
         if (enabled() && view instanceof org.telegram.ui.Cells.TextSettingsCell
                 && position >= 0 && position < group.rows.size()
-                && group.rows.get(position) instanceof tw.nekomimi.nekogram.config.cell.ConfigCellSelectBox) {
+                && isChoice(view)) {
             ((org.telegram.ui.Cells.TextSettingsCell) view).setTextValueColor(0xFFD8EAFF);
         }
 
@@ -156,7 +175,7 @@ public final class MeeroIosSettings {
         }
         AnimatedTextView value = MeeroGlassSupport.findAnimatedText(view);
         if (value != null) {
-            boolean choice = view instanceof org.telegram.ui.Cells.TextSettingsCell
+            boolean choice = isChoice(view) && view instanceof org.telegram.ui.Cells.TextSettingsCell
                     && value.getVisibility() == View.VISIBLE && value.getText() != null && value.getText().length() > 0;
             value.setBackground(choice ? new ChoiceBackground() : null);
             value.setPadding(choice ? dp(LocaleController.isRTL ? 26 : 10) : 0, 0,

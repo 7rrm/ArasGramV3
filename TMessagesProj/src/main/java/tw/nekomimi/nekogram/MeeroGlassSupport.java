@@ -187,7 +187,7 @@ public final class MeeroGlassSupport {
         if (value == null) {
             return;
         }
-        if (glass) {
+        if (glass && MeeroIosSettings.isChoice(v)) {
             value.setTextColor(MeeroGlassTheme.ACC1);
             value.setTextSize(AndroidUtilities.dp(uic(5, 13)));
             value.setBackground(MeeroGlassTheme.chipBg());
@@ -567,6 +567,7 @@ public final class MeeroGlassSupport {
      */
     public static void skinCellGroupRow(@NonNull RecyclerView.ViewHolder holder, int position,
                                         CellGroup cellGroup, boolean glass, Entrance entrance) {
+        MeeroIosSettings.classifyChoice(holder.itemView, position, cellGroup);
         if (MeeroIosSettings.enabled()) {
             MeeroIosSettings.cells(holder, position, cellGroup);
             return;
