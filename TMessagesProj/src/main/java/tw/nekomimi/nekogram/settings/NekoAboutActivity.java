@@ -25,10 +25,10 @@ public class NekoAboutActivity extends BaseFragment {
     private String tr(int id){return LocaleController.getString(id);}
     private GradientDrawable rounded(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     private TextView text(Context c,String value,int size,int color,boolean bold){
-        TextView t=new TextView(c);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
+        TextView t=new TextView(c);t.setText(value);t.setTextSize(size);if(tw.nekomimi.nekogram.MeeroIosSettings.enabled())color=color==white?tw.nekomimi.nekogram.MeeroIosSettings.ink():tw.nekomimi.nekogram.MeeroIosSettings.secondary();t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
     }
     private void open(String username){MessagesController.getInstance(currentAccount).openByUserName(username,this,1);}
-    private LinearLayout card(Context c){LinearLayout box=new LinearLayout(c);box.setOrientation(LinearLayout.VERTICAL);box.setBackground(rounded(0x35ffffff,20));return box;}
+    private LinearLayout card(Context c){LinearLayout box=new LinearLayout(c);box.setOrientation(LinearLayout.VERTICAL);box.setBackground(rounded(tw.nekomimi.nekogram.MeeroIosSettings.enabled()?tw.nekomimi.nekogram.MeeroIosSettings.surface():0x35ffffff,20));return box;}
     private void section(LinearLayout root,String title){
         TextView t=text(root.getContext(),title,13,muted,true);t.setPadding(dp(10),dp(22),dp(10),dp(9));root.addView(t);
     }
@@ -36,7 +36,7 @@ public class NekoAboutActivity extends BaseFragment {
         Context c=card.getContext();
         LinearLayout row=new LinearLayout(c);row.setOrientation(LinearLayout.HORIZONTAL);row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(18),0,dp(18),0);row.setMinimumHeight(dp(62));
-        ImageView image=new ImageView(c);image.setImageResource(icon);image.setColorFilter(muted);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        ImageView image=new ImageView(c);image.setImageResource(icon);image.setColorFilter(tw.nekomimi.nekogram.MeeroIosSettings.enabled()?tw.nekomimi.nekogram.MeeroIosSettings.accent():muted);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(28),dp(28));ip.rightMargin=dp(14);row.addView(image,ip);
         TextView name=text(c,title,17,white,false);name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.END);name.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
@@ -44,7 +44,7 @@ public class NekoAboutActivity extends BaseFragment {
         LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-2,-2);vp.leftMargin=dp(12);row.addView(username,vp);
         TextView arrow=text(c,"›",26,muted,false);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-2,-2);ap.leftMargin=dp(8);row.addView(arrow,ap);
         row.setOnClickListener(v->click.run());card.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        if(divider){View line=new View(c);line.setBackgroundColor(0x26ffffff);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(dp(60),0,dp(18),0);card.addView(line,lp);}
+        if(divider){View line=new View(c);line.setBackgroundColor(tw.nekomimi.nekogram.MeeroIosSettings.enabled()?0x268E8E93:0x26ffffff);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(1));lp.setMargins(dp(60),0,dp(18),0);card.addView(line,lp);}
     }
     @Override public View createView(Context context){
         actionBar.setTitle(tr(R.string.About));actionBar.setBackButtonImage(R.drawable.ic_ab_back);
@@ -52,6 +52,12 @@ public class NekoAboutActivity extends BaseFragment {
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick(){@Override public void onItemClick(int id){if(id==-1)finishFragment();}});
         ScrollView scroll=new ScrollView(context);scroll.setFillViewport(true);scroll.setClipToPadding(false);
         GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff84314b,0xff64243d,0xff3b1928,0xff1c1119});scroll.setBackground(bg);
+        if(tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            scroll.setBackgroundColor(tw.nekomimi.nekogram.MeeroIosSettings.background());
+            actionBar.setBackgroundColor(tw.nekomimi.nekogram.MeeroIosSettings.background());
+            actionBar.setItemsColor(tw.nekomimi.nekogram.MeeroIosSettings.accent(),false);
+            actionBar.setTitleColor(tw.nekomimi.nekogram.MeeroIosSettings.ink());
+        }
         LinearLayout root=new LinearLayout(context);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(22),dp(18),dp(22),dp(30));scroll.addView(root,new ScrollView.LayoutParams(-1,-2));
         ImageView logo=new ImageView(context);try{logo.setImageDrawable(context.getPackageManager().getApplicationIcon(context.getApplicationInfo()));}catch(Exception ignored){}logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(86),dp(86));iconParams.gravity=Gravity.CENTER_HORIZONTAL;root.addView(logo,iconParams);

@@ -52,6 +52,7 @@ import java.util.HashMap;
 import java.util.Locale;
 
 import tw.nekomimi.nekogram.MeeroGlassSupport;
+import tw.nekomimi.nekogram.MeeroIosSettings;
 import tw.nekomimi.nekogram.MeeroGlassTheme;
 import tw.nekomimi.nekogram.ui.cells.AccountCell;
 import tw.nekomimi.nekogram.ui.cells.EmojiSetCell;
@@ -269,7 +270,7 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
 
     @Override
     public Theme.ResourcesProvider getResourceProvider() {
-        return resourcesProvider;
+        return MeeroIosSettings.enabled() ? MeeroIosSettings.wrap(resourcesProvider) : resourcesProvider;
     }
 
     /**
@@ -296,7 +297,13 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
      * fixed palette while the glass design is on, and falls back to pure
      * stock resolution when it is off (the wrapper is live).
      */
+    private boolean meeroIosProviderWrapped;
+
     private void meeroEnsureGlassProvider() {
+        if (!meeroIosProviderWrapped) {
+            resourcesProvider = MeeroIosSettings.wrap(resourcesProvider);
+            meeroIosProviderWrapped = true;
+        }
         if (meeroGlassActive() && !meeroProviderWrapped) {
             resourcesProvider = MeeroGlassTheme.wrapLegacy(resourcesProvider);
             meeroProviderWrapped = true;
@@ -314,6 +321,11 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
      */
     private void meeroApplyGlassChrome() {
         if (fragmentView == null || listView == null) {
+            return;
+        }
+        if (MeeroIosSettings.enabled()) {
+            MeeroIosSettings.applyChrome(fragmentView, listView, actionBar, false);
+            meeroChromeApplied = true;
             return;
         }
         if (meeroGlassActive()) {
@@ -406,7 +418,7 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
             // (called in the old order, a stale card state survived until a
             // rebind; the user's image-2 report). When glass is off the
             // legacy feature resumes ownership, exactly like before v129.
-            if (meeroGlassActive()) {
+            if (meeroGlassActive() || MeeroIosSettings.enabled()) {
                 meeroGlassBind(holder, position);
             } else {
                 meeroGlassBind(holder, position);
@@ -425,7 +437,7 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
          * it restores/maintains the exact stock look instead.
          */
         private void meeroGlassBind(@NonNull RecyclerView.ViewHolder holder, int position) {
-            if (!meeroGlassScreen()) {
+            if (!meeroGlassScreen() && !MeeroIosSettings.enabled()) {
                 return;
             }
             MeeroGlassSupport.skinLegacyRow(holder, position, this, meeroGlassActive(), meeroEntrance);

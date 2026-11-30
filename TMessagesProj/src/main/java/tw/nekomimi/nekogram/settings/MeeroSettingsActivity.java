@@ -271,6 +271,10 @@ public class MeeroSettingsActivity extends BaseNekoXSettingsActivity {
      */
     private void applySectionsSkin() {
         // v129: shared with the legacy sub-screens (MeeroGlassSupport).
+        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            tw.nekomimi.nekogram.MeeroIosSettings.applyChrome(fragmentView, listView, actionBar, true);
+            return;
+        }
         MeeroGlassSupport.applySectionsSkin(listView, glassOn(),
                 view -> !(view instanceof TextInfoPrivacyCell
                         || view instanceof ShadowSectionCell
@@ -323,7 +327,7 @@ public class MeeroSettingsActivity extends BaseNekoXSettingsActivity {
         if (glassOn()) {
             fragmentView.setBackground(MeeroGlassTheme.screenBackground());
         } else {
-            fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+            tw.nekomimi.nekogram.MeeroIosSettings.applyChrome(fragmentView, listView, actionBar, true);
         }
     }
 
@@ -343,11 +347,7 @@ public class MeeroSettingsActivity extends BaseNekoXSettingsActivity {
             }
             applySectionsSkin();
             if (!glassOn()) {
-                // exact stock, mirroring the base fragment's theme keys
-                fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
-                actionBar.setBackgroundColor(Theme.getColor(Theme.key_avatar_backgroundActionBarBlue));
-                actionBar.setTitleColor(Theme.getColor(Theme.key_actionBarDefaultTitle));
-                actionBar.setItemsColor(Theme.getColor(Theme.key_avatar_actionBarIconBlue), false);
+                tw.nekomimi.nekogram.MeeroIosSettings.applyChrome(fragmentView, listView, actionBar, true);
             }
             glassEntrance.reset(); // replay the entrance under the new look
             listAdapter.notifyDataSetChanged();

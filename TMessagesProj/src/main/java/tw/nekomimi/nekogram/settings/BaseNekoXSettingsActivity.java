@@ -46,6 +46,7 @@ import java.util.HashMap;
 import java.util.Locale;
 
 import tw.nekomimi.nekogram.MeeroGlassSupport;
+import tw.nekomimi.nekogram.MeeroIosSettings;
 import tw.nekomimi.nekogram.MeeroGlassTheme;
 import tw.nekomimi.nekogram.config.CellGroup;
 import tw.nekomimi.nekogram.config.ConfigItem;
@@ -168,6 +169,7 @@ public class BaseNekoXSettingsActivity extends BaseFragment {
     @Override
     public Theme.ResourcesProvider getResourceProvider() {
         final Theme.ResourcesProvider base = super.getResourceProvider();
+        if (MeeroIosSettings.enabled()) return MeeroIosSettings.wrap(base);
         if (!meeroGlassActive()) {
             return base;
         }
@@ -188,6 +190,11 @@ public class BaseNekoXSettingsActivity extends BaseFragment {
      */
     private void meeroApplyGlassChrome() {
         if (fragmentView == null || listView == null) {
+            return;
+        }
+        if (MeeroIosSettings.enabled()) {
+            MeeroIosSettings.applyChrome(fragmentView, listView, actionBar, true);
+            meeroChromeApplied = true;
             return;
         }
         if (meeroGlassActive()) {
@@ -460,7 +467,7 @@ public class BaseNekoXSettingsActivity extends BaseFragment {
         // machinery simply has nothing to repaint on this screen - "not
         // affected by themes" is structural, not a race against repaints.
         // OFF returns the stock list verbatim (mirrors MeeroSettingsActivity).
-        if (meeroGlassActive()) {
+        if (meeroGlassActive() || MeeroIosSettings.enabled()) {
             return new ArrayList<>();
         }
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
@@ -566,7 +573,7 @@ public class BaseNekoXSettingsActivity extends BaseFragment {
         private final MeeroGlassSupport.Entrance meeroEntrance = new MeeroGlassSupport.Entrance();
 
         private void meeroGlassBind(@NonNull RecyclerView.ViewHolder holder, int position) {
-            if (!meeroGlassScreen()) {
+            if (!meeroGlassScreen() && !MeeroIosSettings.enabled()) {
                 return;
             }
             MeeroGlassSupport.skinCellGroupRow(holder, position, getCellGroup(), meeroGlassActive(), meeroEntrance);

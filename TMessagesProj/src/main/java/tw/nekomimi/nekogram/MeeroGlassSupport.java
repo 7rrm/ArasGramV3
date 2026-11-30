@@ -427,6 +427,10 @@ public final class MeeroGlassSupport {
      */
     public static void skinLegacyRow(@NonNull RecyclerView.ViewHolder holder, int position,
                                      RecyclerView.Adapter adapter, boolean glass, Entrance entrance) {
+        if (MeeroIosSettings.enabled()) {
+            MeeroIosSettings.legacy(holder, position, adapter);
+            return;
+        }
         final View v = holder.itemView;
         if (v == null) {
             return;
@@ -563,6 +567,10 @@ public final class MeeroGlassSupport {
      */
     public static void skinCellGroupRow(@NonNull RecyclerView.ViewHolder holder, int position,
                                         CellGroup cellGroup, boolean glass, Entrance entrance) {
+        if (MeeroIosSettings.enabled()) {
+            MeeroIosSettings.cells(holder, position, cellGroup);
+            return;
+        }
         final View v = holder.itemView;
         if (v == null) {
             return;
