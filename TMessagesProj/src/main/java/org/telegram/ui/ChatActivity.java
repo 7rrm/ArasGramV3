@@ -1215,6 +1215,9 @@ public class ChatActivity extends BaseFragment implements
     private int popupAnimationIndex = -1;
     private AnimatorSet scrimAnimatorSet;
     public ActionBarPopupWindow scrimPopupWindow;
+    private boolean meeroMessageTouchDown;
+    private View.OnTouchListener meeroMessageHoldGesture;
+
     private boolean scrimPopupWindowHideDimOnDismiss = true;
     private int scrimPopupX, scrimPopupY;
     // MeeroX: a copy of the tapped bubble is shown inside the menu popup so it
@@ -18957,6 +18960,28 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
+            int messageAction = ev.getActionMasked();
+            if (messageAction == MotionEvent.ACTION_DOWN) {
+                meeroMessageTouchDown = true;
+                // A fresh touch after opening belongs to the normal ScrollView.
+                meeroMessageHoldGesture = null;
+            }
+            View.OnTouchListener holdGesture = meeroMessageHoldGesture;
+            if (messageAction == MotionEvent.ACTION_UP || messageAction == MotionEvent.ACTION_CANCEL) {
+                meeroMessageTouchDown = false;
+            }
+            if (holdGesture != null && messageAction != MotionEvent.ACTION_DOWN
+                    && holdGesture.onTouch(this, ev)) {
+                // End the original cell/list gesture without forwarding a release
+                // that could select messages or trigger a second action.
+                if (messageAction == MotionEvent.ACTION_UP || messageAction == MotionEvent.ACTION_CANCEL) {
+                    MotionEvent cancel = MotionEvent.obtain(ev);
+                    cancel.setAction(MotionEvent.ACTION_CANCEL);
+                    super.dispatchTouchEvent(cancel);
+                    cancel.recycle();
+                }
+                return true;
+            }
             if (messageMetricsView != null) {
                 messageMetricsView.setIsUserActive();
             }
@@ -33352,7 +33377,7 @@ public class ChatActivity extends BaseFragment implements
 
             final ArrayList<View> meeroDragQuickActions = new ArrayList<>();
             ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, themeDelegate, flags);
-            popupLayout.setMinimumWidth(AndroidUtilities.dp(meeroIosMsgMenuOn() ? 220 : 200));
+            popupLayout.setMinimumWidth(AndroidUtilities.dp(meeroIosMsgMenuOn() ? 208 : 200));
             Rect backgroundPaddings = new Rect();
             Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
             shadowDrawable.getPadding(backgroundPaddings);
@@ -34166,7 +34191,7 @@ public class ChatActivity extends BaseFragment implements
                     cell.setTextAndIcon(items.get(a), icons.get(a));
                     if (meeroIosMsgMenuOn()) {
                         cell.setMessageContextStyle();
-                        cell.setMinimumWidth(dp(220));
+                        cell.setMinimumWidth(dp(208));
                     }
 
 
@@ -34489,9 +34514,6 @@ public class ChatActivity extends BaseFragment implements
             }
 
             ChatScrimPopupContainerLayout scrimPopupContainerLayout = new ChatScrimPopupContainerLayout(contentView.getContext()) {
-                private boolean meeroDragCandidate;
-                private boolean meeroDragging;
-                private float meeroDownX, meeroDownY;
                 private View meeroHovered;
                 private final Rect meeroVisibleRect = new Rect();
 
@@ -34543,8 +34565,7 @@ public class ChatActivity extends BaseFragment implements
                 private void meeroResetDrag() {
                     if (meeroHovered != null) meeroHovered.setPressed(false);
                     meeroHovered = null;
-                    meeroDragCandidate = false;
-                    meeroDragging = false;
+                    meeroMessageHoldGesture = null;
                 }
 
                 @Override
@@ -34559,37 +34580,46 @@ public class ChatActivity extends BaseFragment implements
                 public boolean dispatchTouchEvent(MotionEvent ev) {
                     final int action = ev.getActionMasked();
                     if (action == MotionEvent.ACTION_DOWN) {
+                        // Never steal a new touch: scrolling and existing footer
+                        // long-click actions keep their original event streams.
                         meeroResetDrag();
-                        meeroDragCandidate = NekoConfig.meeroMenuDragSelect.Bool()
-                                && meeroFindItem(ev.getRawX(), ev.getRawY()) != null;
-                        meeroDownX = ev.getRawX();
-                        meeroDownY = ev.getRawY();
-                    } else if (meeroDragCandidate && action == MotionEvent.ACTION_MOVE) {
-                        if (!meeroDragging && Math.hypot(ev.getRawX() - meeroDownX, ev.getRawY() - meeroDownY)
-                                > ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
-                            meeroDragging = true;
-                            MotionEvent cancel = MotionEvent.obtain(ev);
-                            cancel.setAction(MotionEvent.ACTION_CANCEL);
-                            super.dispatchTouchEvent(cancel);
-                            cancel.recycle();
-                        }
-                        if (meeroDragging) {
-                            meeroSetHovered(meeroFindItem(ev.getRawX(), ev.getRawY()), ev.getRawX(), ev.getRawY());
-                            return true;
-                        }
-                    } else if (meeroDragging && (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)) {
-                        View target = action == MotionEvent.ACTION_UP
-                                ? meeroFindItem(ev.getRawX(), ev.getRawY()) : null;
-                        meeroResetDrag();
-                        if (target != null) target.performClick();
+                    } else if (meeroMessageHoldGesture != null
+                            && meeroMessageHoldGesture.onTouch(this, ev)) {
                         return true;
                     }
-                    boolean b = super.dispatchTouchEvent(ev);
-                    if (action == MotionEvent.ACTION_DOWN && !b) {
-                        closeMenu();
+                    return super.dispatchTouchEvent(ev);
+                }
+
+                @Override
+                protected void onAttachedToWindow() {
+                    super.onAttachedToWindow();
+                    if (NekoConfig.meeroMenuDragSelect.Bool() && meeroMessageTouchDown) {
+                        meeroMessageHoldGesture = (view, event) -> {
+                            int action = event.getActionMasked();
+                            if (action == MotionEvent.ACTION_MOVE) {
+                                meeroSetHovered(meeroFindItem(event.getRawX(), event.getRawY()),
+                                        event.getRawX(), event.getRawY());
+                                return true;
+                            }
+                            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                                    || action == MotionEvent.ACTION_POINTER_DOWN) {
+                                // Only a highlighted target can execute. Releasing
+                                // on the original bubble leaves the menu open.
+                                View target = action == MotionEvent.ACTION_UP && meeroHovered != null
+                                        ? meeroFindItem(event.getRawX(), event.getRawY()) : null;
+                                meeroResetDrag();
+                                if (target != null) target.performClick();
+                                return true;
+                            }
+                            return false;
+                        };
                     }
-                    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) meeroResetDrag();
-                    return b;
+                }
+
+                @Override
+                protected void onDetachedFromWindow() {
+                    meeroResetDrag();
+                    super.onDetachedFromWindow();
                 }
             };
             scrimPopupContainerLayout.setOnTouchListener(new View.OnTouchListener() {
@@ -34885,6 +34915,7 @@ public class ChatActivity extends BaseFragment implements
                         messageSeenPrivacyBulletin = null;
                     }
                     scrimPopupWindow = null;
+                    meeroMessageHoldGesture = null;
                     menuDeleteItem = null;
                     scrimPopupWindowItems = null;
                     chatLayoutManager.setCanScrollVertically(true);
@@ -34939,6 +34970,7 @@ public class ChatActivity extends BaseFragment implements
                 // A long list scrolls internally instead of pushing its footer
                 // below the viewport. No touch listener or action is recreated.
                 popupLayout.setMessageContextMaxHeight(Math.max(dp(40), usableHeight - previewReserve));
+                popupLayout.setMessageContextMaxWidth(Math.min(dp(248), AndroidUtilities.displaySize.x - dp(32)));
             }
             if (meeroSnapshotShown && meeroSnapshotView != null) {
                 popupLayout.measure(

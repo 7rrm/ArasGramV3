@@ -136,6 +136,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         private boolean fitItems;
         private int messageContextMaxHeight;
+        private int messageContextMaxWidth;
         private LinearLayout messageContextFooter;
         private final Theme.ResourcesProvider resourcesProvider;
         private View topView;
@@ -306,6 +307,11 @@ public class ActionBarPopupWindow extends PopupWindow {
                 messageContextMaxHeight = height;
                 requestLayout();
             }
+        }
+
+        public void setMessageContextMaxWidth(int width) {
+            messageContextMaxWidth = Math.max(0, width);
+            requestLayout();
         }
 
         public int getMessageContextMinimumHeight() {
@@ -1294,6 +1300,11 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            if (messageContextMaxWidth > 0) {
+                int width = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+                        ? messageContextMaxWidth : Math.min(messageContextMaxWidth, MeasureSpec.getSize(widthMeasureSpec));
+                widthMeasureSpec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST);
+            }
             if (messageContextMaxHeight > 0) {
                 int height = messageContextMaxHeight;
                 if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
