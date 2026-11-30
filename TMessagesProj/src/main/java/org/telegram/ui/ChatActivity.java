@@ -33352,7 +33352,7 @@ public class ChatActivity extends BaseFragment implements
 
             final ArrayList<View> meeroDragQuickActions = new ArrayList<>();
             ActionBarPopupWindow.ActionBarPopupWindowLayout popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, themeDelegate, flags);
-            popupLayout.setMinimumWidth(AndroidUtilities.dp(200));
+            popupLayout.setMinimumWidth(AndroidUtilities.dp(meeroIosMsgMenuOn() ? 220 : 200));
             Rect backgroundPaddings = new Rect();
             Drawable shadowDrawable = getParentActivity().getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
             shadowDrawable.getPadding(backgroundPaddings);
@@ -33363,7 +33363,7 @@ public class ChatActivity extends BaseFragment implements
             if (meeroMenuBlurEnabled()) {
                 popupLayout.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                 popupLayout.setClipToOutline(true);
-                popupLayout.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(16)));
+                popupLayout.setOutlineProvider(ViewOutlineProviderImpl.boundsWithPaddingRoundRect(dp(8), dp(meeroIosMsgMenuOn() ? 30 : 16)));
                 // MeeroX: the hairline edge goes on top of the blurred panel,
                 // matching the reference app's 1dp / 18% outline.
                 popupLayout.setBackground(new tw.nekomimi.nekogram.MeeroGlass.BorderedDrawable(
@@ -33384,7 +33384,7 @@ public class ChatActivity extends BaseFragment implements
                 .setColorProvider(meeroIosMsgMenuOn()
                         ? BlurredBackgroundProviderImpl.cherryMessageMenuBackground(resourceProvider)
                         : BlurredBackgroundProviderImpl.messageMenuBackground(resourceProvider))
-                .setRadius(dp(12))
+                .setRadius(dp(meeroIosMsgMenuOn() ? 30 : 12))
                 .setPadding(dp(8)));
 
             boolean addGap = false;
@@ -34164,6 +34164,10 @@ public class ChatActivity extends BaseFragment implements
                     ActionBarMenuSubItem cell = new ActionBarMenuSubItem(getParentActivity(), a == 0, a == N - 1 && !hasGroupedIcons, themeDelegate);
                     cell.setMinimumWidth(AndroidUtilities.dp(200));
                     cell.setTextAndIcon(items.get(a), icons.get(a));
+                    if (meeroIosMsgMenuOn()) {
+                        cell.setMessageContextStyle();
+                        cell.setMinimumWidth(dp(220));
+                    }
 
 
                     if (option == OPTION_WELCOME_REVERT) {
@@ -34922,6 +34926,18 @@ public class ChatActivity extends BaseFragment implements
             // explicit request - he preferred this exact v157/v158 behaviour
             // (raised bubble copy, 42% cap, internal scroll). The mode is
             // gone from every layer, not just disabled.
+            if (meeroIosMsgMenuOn()) {
+                final int screenHeight = contentView.getHeight() > 0
+                        ? contentView.getHeight() : AndroidUtilities.displaySize.y;
+                final int reactionSpace = isReactionsAvailable && reactionsLayout != null
+                        ? (int) (dp(52) + reactionsLayout.getTopOffset() + dp(30)) : 0;
+                final int usableHeight = Math.max(dp(80), screenHeight - reactionSpace - dp(90));
+                final int previewReserve = meeroSnapshotShown && meeroSnapshotView != null
+                        ? Math.min(dp(200), Math.max(dp(40), usableHeight / 3)) : 0;
+                // A long list scrolls internally instead of pushing its footer
+                // below the viewport. No touch listener or action is recreated.
+                popupLayout.setMessageContextMaxHeight(Math.max(dp(40), usableHeight - previewReserve));
+            }
             if (meeroSnapshotShown && meeroSnapshotView != null) {
                 popupLayout.measure(
                         View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.x, View.MeasureSpec.AT_MOST),
@@ -34932,7 +34948,7 @@ public class ChatActivity extends BaseFragment implements
                         : 0;
                 int meeroRoom = contentView.getHeight() - meeroReactionsHeight - meeroMenuHeight - dp(90);
                 if (meeroRoom < dp(80)) {
-                    meeroRoom = dp(80);
+                    meeroRoom = meeroIosMsgMenuOn() ? Math.max(dp(40), meeroRoom) : dp(80);
                 }
                 // Cap the copy at the width the container would have anyway
                 // (menu + its margins). Letting it grow wider would re-align

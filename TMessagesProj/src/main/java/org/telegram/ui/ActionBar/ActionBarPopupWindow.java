@@ -135,6 +135,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         protected Drawable backgroundDrawable;
 
         private boolean fitItems;
+        private int messageContextMaxHeight;
         private final Theme.ResourcesProvider resourcesProvider;
         private View topView;
         protected ActionBarPopupWindow window;
@@ -295,6 +296,12 @@ public class ActionBarPopupWindow extends PopupWindow {
         public int addViewToSwipeBack(View v) {
             swipeBackLayout.addView(v, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, shownFromBottom ? Gravity.BOTTOM : Gravity.TOP));
             return swipeBackLayout.getChildCount() - 1;
+        }
+
+        /** Limits only an explicitly opted-in message menu, using its existing ScrollView. */
+        public void setMessageContextMaxHeight(int heightPx) {
+            messageContextMaxHeight = Math.max(0, heightPx);
+            requestLayout();
         }
 
         public void setFitItems(boolean value) {
@@ -1235,6 +1242,13 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            if (messageContextMaxHeight > 0) {
+                int height = messageContextMaxHeight;
+                if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
+                    height = Math.min(height, MeasureSpec.getSize(heightMeasureSpec));
+                }
+                heightMeasureSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST);
+            }
             if (meeroSkinEligible) {
                 meeroPreMeasureSync();
             }
