@@ -137,6 +137,20 @@ public class ActionBarPopupWindow extends PopupWindow {
         private boolean fitItems;
         private int messageContextMaxHeight;
         private int messageContextMaxWidth;
+        private boolean modernNavigationMenu;
+        private boolean navigationBlurBackground;
+
+        public void setNavigationBlurBackground(Drawable background) {
+            navigationBlurBackground = true;
+            setBackground(background);
+        }
+
+        public void setModernNavigationMenu() {
+            modernNavigationMenu = true;
+            setMessageContextMaxWidth(dp(240));
+            requestLayout();
+        }
+
         private LinearLayout messageContextFooter;
         private final Theme.ResourcesProvider resourcesProvider;
         private View topView;
@@ -327,9 +341,6 @@ public class ActionBarPopupWindow extends PopupWindow {
             if (messageContextFooter == null) {
                 messageContextFooter = new LinearLayout(getContext());
                 messageContextFooter.setOrientation(LinearLayout.VERTICAL);
-                View separator = new View(getContext());
-                separator.setBackgroundColor(getThemedColor(Theme.key_divider));
-                messageContextFooter.addView(separator, new LinearLayout.LayoutParams(LayoutHelper.MATCH_PARENT, 1));
                 super.addView(messageContextFooter, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT,
                         LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
                 if (swipeBackLayout != null) {
@@ -723,7 +734,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         private Drawable meeroIosCard() {
             if (meeroCardDrawable == null) {
-                meeroCardDrawable = new MeeroIosCardDrawable(getContext());
+                meeroCardDrawable = new MeeroIosCardDrawable(getContext(), modernNavigationMenu ? 30 : 14);
             }
             return meeroCardDrawable;
         }
@@ -750,7 +761,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         }
 
         private void meeroStructuralSync(boolean on) {
-            if (on && !(backgroundDrawable instanceof MeeroIosCardDrawable)) {
+            if (on && !navigationBlurBackground && !(backgroundDrawable instanceof MeeroIosCardDrawable)) {
                 if (meeroStockDrawable == null) {
                     meeroStockDrawable = backgroundDrawable;
                 }
@@ -764,7 +775,7 @@ public class ActionBarPopupWindow extends PopupWindow {
             }
             // MeeroX v159: flexible width lets short menus follow their
             // content with a smaller floor instead of the fixed 252dp.
-            final int mw = on ? (meeroFlexWidthOn() ? dp(200) : dp(252)) : 0;
+            final int mw = modernNavigationMenu ? dp(220) : on ? (meeroFlexWidthOn() ? dp(200) : dp(252)) : 0;
             if (getMinimumWidth() != mw) {
                 setMinimumWidth(mw);
             }
@@ -1146,6 +1157,12 @@ public class ActionBarPopupWindow extends PopupWindow {
                     canvas.restoreToCount(saveCount);
                 }
             }
+            // The message footer is fixed; scrolling-list decorations must
+            // never be painted over it (nor leave an extra moving footer line).
+            final int messageDecorationSave = canvas.save();
+            if (messageContextFooter != null) {
+                canvas.clipRect(0, 0, getWidth(), getHeight() - getPaddingBottom() - messageContextFooter.getHeight());
+            }
             // MeeroX: iOS hairline separators - drawn once the popup is fully
             // settled so the entrance scale never shows unscaled strokes.
             if (meeroSkinEligible && meeroGate && backAlpha == 255 && backScaleX == 1f && backScaleY == 1f && reactionsEnterProgress == 1f) {
@@ -1208,6 +1225,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                     meeroEnforceReadableStockRows();
                 }
             }
+            canvas.restoreToCount(messageDecorationSave);
             if (reactionsEnterProgress != 1f) {
                 canvas.saveLayerAlpha((float) AndroidUtilities.rectTmp2.left, (float) AndroidUtilities.rectTmp2.top, AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.bottom, (int) (255 * reactionsEnterProgress), Canvas.ALL_SAVE_FLAG);
                 float scale = 0.5f + reactionsEnterProgress * 0.5f;
@@ -1905,13 +1923,20 @@ public class ActionBarPopupWindow extends PopupWindow {
         private Bitmap bitmap;
         private int cL, cT, cR, cB;
 
+        private final int cornerRadius;
+
         public MeeroIosCardDrawable(Context context) {
+            this(context, 14);
+        }
+
+        public MeeroIosCardDrawable(Context context, int radius) {
+            cornerRadius = radius;
             build();
         }
 
         private void build() {
             final int padL = dp(8), padT = dp(6), padR = dp(8), padB = dp(12);
-            final int rad = dp(14);
+            final int rad = dp(cornerRadius);
             final int coreX = Math.max(2, dp(8));
             final int coreY = Math.max(2, dp(8));
             final int w = padL + rad + coreX + rad + padR;

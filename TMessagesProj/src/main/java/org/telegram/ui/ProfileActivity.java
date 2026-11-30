@@ -4330,6 +4330,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         otherItem = menu.addItem(10, R.drawable.ic_ab_other, resourcesProvider);
 
+        otherItem.configureNavigationMenu(getString(R.string.ChannelAdministrators), new int[]{},
+                getString(R.string.AccDescrMoreOptions), new int[]{add_to_folder, clear_cache, message_filter, add_shortcut});
         otherItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
             @Override
             public void onShowSubMenu() {

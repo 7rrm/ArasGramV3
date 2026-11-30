@@ -459,6 +459,84 @@ public class ActionBarMenuItem extends FrameLayout {
         forceSmoothKeyboard = value;
     }
 
+    private boolean modernNavigationMenu;
+    private final java.util.ArrayList<NavigationGroup> navigationGroups = new java.util.ArrayList<>();
+
+    private static class NavigationGroup {
+        String title;
+        int icon;
+        int[] ids;
+        ActionBarMenuSubItem entry;
+        ActionBarPopupWindow.ActionBarPopupWindowLayout page;
+    }
+
+    public void configureNavigationMenu(String administration, int[] adminIds, String extras, int[] extraIds) {
+        modernNavigationMenu = true;
+        if (navigationGroups.isEmpty()) {
+            if (adminIds.length > 0) addNavigationGroup(administration, R.drawable.msg_admins, adminIds);
+            if (extraIds.length > 0) addNavigationGroup(extras, R.drawable.ic_ab_other, extraIds);
+        }
+    }
+
+    private void addNavigationGroup(String title, int icon, int[] ids) {
+        NavigationGroup group = new NavigationGroup();
+        group.title = title;
+        group.icon = icon;
+        group.ids = ids;
+        navigationGroups.add(group);
+    }
+
+    private void prepareNavigationMenu() {
+        if (!modernNavigationMenu || popupLayout == null) return;
+        popupLayout.setModernNavigationMenu();
+        if (subMenuFactory != null) {
+            popupLayout.setNavigationBlurBackground(subMenuFactory.create(popupLayout, true)
+                    .setColorProvider(subMenuProvider).setRadius(dp(30)).setPadding(dp(8)));
+        }
+        for (NavigationGroup group : navigationGroups) {
+            if (group.entry == null || group.entry.getParent() == null) {
+                group.page = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext(), R.drawable.popup_fixed_alert4, resourcesProvider);
+                group.page.setModernNavigationMenu();
+                if (subMenuFactory != null) {
+                    group.page.setNavigationBlurBackground(subMenuFactory.create(group.page, true)
+                            .setColorProvider(subMenuProvider).setRadius(dp(30)).setPadding(dp(8)));
+                }
+                ActionBarMenuSubItem back = new ActionBarMenuSubItem(getContext(), false, false, resourcesProvider);
+                back.setTextAndIcon(LocaleController.getString(R.string.Back), R.drawable.msg_arrow_back);
+                group.page.addView(back);
+                back.setNavigationContextStyle();
+                back.setOnClickListener(v -> popupLayout.getSwipeBack().closeForeground());
+                group.entry = addSwipeBackItem(group.icon, null, group.title, group.page);
+                group.entry.setNavigationContextStyle();
+            }
+            int count = 0;
+            int insertion = -1;
+            android.widget.LinearLayout root = (android.widget.LinearLayout) group.entry.getParent();
+            // Reparent the actual tagged views, never replacement callbacks.
+            for (int id : group.ids) {
+                ActionBarMenuSubItem row = getSubItem(id);
+                if (row == null || row == group.entry) continue;
+                if (row.getParent() == root) {
+                    int index = root.indexOfChild(row);
+                    if (insertion < 0 || index < insertion) insertion = index;
+                    root.removeView(row);
+                    group.page.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                }
+                row.setNavigationContextStyle();
+                if (row.getVisibility() == VISIBLE) count++;
+            }
+            group.entry.setVisibility(count > 0 ? VISIBLE : GONE);
+            if (insertion >= 0) {
+                root.removeView(group.entry);
+                root.addView(group.entry, Math.min(insertion, root.getChildCount()));
+            }
+        }
+        for (int i = 0; i < popupLayout.getItemsCount(); i++) {
+            View row = popupLayout.getItemAt(i);
+            if (row instanceof ActionBarMenuSubItem) ((ActionBarMenuSubItem) row).setNavigationContextStyle();
+        }
+    }
+
     private void createPopupLayout() {
         if (popupLayout != null) {
             return;
@@ -470,7 +548,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (subMenuFactory != null) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
-                    .setRadius(dp(12))
+                    .setRadius(dp(modernNavigationMenu ? 30 : 12))
                     .setPadding(dp(8)));
         }
         // MeeroX: this layout class is shared by reactions/sheets/dialogs -
@@ -516,6 +594,10 @@ public class ActionBarMenuItem extends FrameLayout {
     public void removeAllSubItems() {
         if (popupLayout == null) {
             return;
+        }
+        for (NavigationGroup group : navigationGroups) {
+            if (group.page != null) group.page.removeInnerViews();
+            group.entry = null;
         }
         popupLayout.removeInnerViews();
     }
@@ -880,7 +962,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (popupLayout != null && subMenuFactory != null) {
             popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
                     .setColorProvider(subMenuProvider)
-                    .setRadius(dp(12))
+                    .setRadius(dp(modernNavigationMenu ? 30 : 12))
                     .setPadding(dp(8)));
         }
     }
@@ -910,6 +992,7 @@ public class ActionBarMenuItem extends FrameLayout {
         if (subMenuDelegate != null) {
             subMenuDelegate.onShowSubMenu();
         }
+        prepareNavigationMenu();
         if (popupLayout.getParent() != null) {
             ((ViewGroup) popupLayout.getParent()).removeView(popupLayout);
         }
@@ -940,7 +1023,7 @@ public class ActionBarMenuItem extends FrameLayout {
                 if (subMenuFactory != null) {
                     frameLayout.setBackground(subMenuFactory.create(popupLayout, true)
                         .setColorProvider(subMenuProvider)
-                        .setRadius(dp(12))
+                        .setRadius(dp(modernNavigationMenu ? 30 : 12))
                         .setPadding(dp(8))
                         .setHasPadding(true));
                 } else {

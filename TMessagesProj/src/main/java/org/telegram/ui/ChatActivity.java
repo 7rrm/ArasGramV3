@@ -4876,6 +4876,10 @@ public class ChatActivity extends BaseFragment implements
                 userFull = getMessagesController().getUserFull(currentUser.id);
             }
             headerItem = menu.addItem(chat_menu_options, otherIcon);
+            headerItem.configureNavigationMenu(getString(R.string.ChannelAdministrators),
+                    new int[]{shortcuts_administrators, shortcuts_recent_actions, shortcuts_statistics, shortcuts_permissions, shortcuts_members},
+                    getString(R.string.AccDescrMoreOptions),
+                    new int[]{meero_chat_text_style, to_the_beginning, to_the_message, meero_group_tags, nkheaderbtn_hide_title, nkbtn_viewDeleted, nkbtn_clearDeleted});
             headerItem.setSubMenuDelegate(new ActionBarMenuItem.ActionBarSubMenuItemDelegate() {
                 @Override
                 public void onShowSubMenu() {
@@ -34529,7 +34533,9 @@ public class ChatActivity extends BaseFragment implements
                     if (meeroIosMsgMenuOn()) popupLayout.pinMessageContextFooter(compactRow);
                 }
                 if (GroupedIconsView.useGroupedIcons()) {
-                    popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    if (!meeroIosMsgMenuOn()) {
+                        popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    }
 
                     var groupedIconsView = new GroupedIconsView(getContext(), ChatActivity.this, selectedObject, this.lastMessageMenuStatus.allowReply, this.lastMessageMenuStatus.allowReplyPm, this.lastMessageMenuStatus.allowEdit, this.lastMessageMenuStatus.allowDelete, this.lastMessageMenuStatus.allowForward, this.lastMessageMenuStatus.allowCopy, this.lastMessageMenuStatus.allowCopyPhoto, this.lastMessageMenuStatus.allowCopyLink, this.lastMessageMenuStatus.allowCopyLinkPm);
                     for (int i = 0; i < groupedIconsView.linearLayout.getChildCount(); i++) {
