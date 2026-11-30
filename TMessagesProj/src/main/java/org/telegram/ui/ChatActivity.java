@@ -1967,6 +1967,13 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void startMultiselect(int position) {
+        // The cell delegate and RecyclerListView long-press path both call
+        // this after createMenu(). Never give the same held finger to message
+        // multiselect while a context popup (including delayed show) owns it.
+        // Explicit action-mode selection keeps the existing behavior.
+        if (scrimPopupWindow != null && actionBar != null && !actionBar.isActionModeShowed()) {
+            return;
+        }
         if (isInsideContainer) {
             return;
         }
