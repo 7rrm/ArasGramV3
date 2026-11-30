@@ -18971,6 +18971,11 @@ public class ChatActivity extends BaseFragment implements
         @Override
         public boolean dispatchTouchEvent(MotionEvent ev) {
             int messageAction = ev.getActionMasked();
+            if (messageAction == MotionEvent.ACTION_DOWN && scrimPopupWindow != null && scrimPopupWindow.isShowing()) {
+                closeMenu();
+                meeroMessageTouchDown = false;
+                return true;
+            }
             if (messageAction == MotionEvent.ACTION_DOWN) {
                 meeroMessageTouchDown = true;
                 // A fresh touch after opening belongs to the normal ScrollView.
@@ -32958,6 +32963,10 @@ public class ChatActivity extends BaseFragment implements
 
     @SuppressLint("ClickableViewAccessibility")
     private boolean createMenu(View v, boolean single, boolean listView, float x, float y, boolean searchGroup, boolean longpress, boolean suggestEdit, boolean onDoubleTapped) {
+        return createMenu(v, single, listView, x, y, searchGroup, longpress, suggestEdit, onDoubleTapped, false);
+    }
+
+    private boolean createMenu(View v, boolean single, boolean listView, float x, float y, boolean searchGroup, boolean longpress, boolean suggestEdit, boolean onDoubleTapped, boolean forceSelection) {
         if (actionBar.isActionModeShowed() || isReport()) {
             return false;
         }
@@ -33165,7 +33174,7 @@ public class ChatActivity extends BaseFragment implements
             allowChatActions = false;
         }
 
-        if (single || type < MESSAGE_TYPE_MEDIA || type == MESSAGE_TYPE_SEND_ERROR_TEXT) {
+        if (!forceSelection && (single || type < MESSAGE_TYPE_MEDIA || type == MESSAGE_TYPE_SEND_ERROR_TEXT)) {
             if (getParentActivity() == null) {
                 return false;
             }
@@ -33852,6 +33861,27 @@ public class ChatActivity extends BaseFragment implements
                         closeMenu(true);
                     }, themeDelegate);
                     popupLayout.addView(messagePrivateSeenView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
+                    addGap = true;
+                }
+                final boolean canSelectMessage = !suggestEdit && !isEphemeral && !message.isSponsored()
+                        && type >= MESSAGE_TYPE_MEDIA && !message.isAnyGift()
+                        && message.type != MessageObject.TYPE_JOINED_CHANNEL;
+                if (canSelectMessage) {
+                    if (!showMessageSeen && !showPrivateMessageSeen) {
+                        popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate),
+                                LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+                    }
+                    ActionBarMenuSubItem selectCell = new ActionBarMenuSubItem(getParentActivity(), false, false, themeDelegate);
+                    selectCell.setTextAndIcon(getString(R.string.Select), R.drawable.msg_select);
+                    selectCell.setMinimumWidth(dp(meeroIosMsgMenuOn() ? 208 : 200));
+                    if (meeroIosMsgMenuOn()) selectCell.setMessageContextStyle();
+                    popupLayout.addView(selectCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
+                    meeroDragQuickActions.add(selectCell);
+                    selectCell.setOnClickListener(button -> {
+                        closeMenu(true);
+                        // Explicit selection must not re-enter the hold-to-menu route.
+                        createMenu(v, false, listView, x, y, searchGroup, false, false, false, true);
+                    });
                     addGap = true;
                 }
                 if (showPrivateMessageEdit) {
@@ -34593,6 +34623,14 @@ public class ChatActivity extends BaseFragment implements
                         // Never steal a new touch: scrolling and existing footer
                         // long-click actions keep their original event streams.
                         meeroResetDrag();
+                        int[] menuPosition = new int[2];
+                        popupLayout.getLocationOnScreen(menuPosition);
+                        Rect menuBounds = new Rect(menuPosition[0], menuPosition[1],
+                                menuPosition[0] + popupLayout.getWidth(), menuPosition[1] + popupLayout.getHeight());
+                        if (!menuBounds.contains((int) ev.getRawX(), (int) ev.getRawY())) {
+                            closeMenu();
+                            return true;
+                        }
                     } else if (meeroMessageHoldGesture != null
                             && meeroMessageHoldGesture.onTouch(this, ev)) {
                         return true;
