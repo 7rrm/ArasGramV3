@@ -233,7 +233,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         // way the chats header does. This screen has no liquid-glass factory,
         // so the capsule is a tinted rounded rect rather than real blur.
         if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
-            actionBar.setTitle("");
+            applyCompactTitle();
         } else {
             meeroGroupHeaderButtons(menu);
         }
@@ -268,19 +268,28 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         }
         super.onResume();
         if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
-            actionBar.setTitle("");
+            applyCompactTitle();
             if (iosHeaderMenu != null) iosHeaderMenu.setBackground(null);
         } else {
+            actionBar.doNotDrawCenterGlass = false;
+            actionBar.setCenterTitleAndGlass(false);
             actionBar.setTitle(getActionBarTitle());
             if (iosHeaderMenu != null) meeroGroupHeaderButtons(iosHeaderMenu);
         }
+    }
+
+    private void applyCompactTitle() {
+        actionBar.setTitle(organizedCategory > 0 ? CATEGORY_TITLES[organizedCategory - 1] : "الإعدادات");
+        actionBar.doNotDrawCenterGlass = true;
+        actionBar.setCenterTitleAndGlass(true);
+        if (actionBar.getTitleTextView() != null) actionBar.getTitleTextView().setTextSize(18);
     }
 
     /** A real scrollable large-title/search header, not a screenshot decoration. */
     private View createIosHero(Context context, boolean footer) {
         android.widget.LinearLayout column = new android.widget.LinearLayout(context);
         column.setOrientation(android.widget.LinearLayout.VERTICAL);
-        column.setPadding(dp(16), dp(footer ? 24 : 12), dp(16), dp(footer ? 36 : 20));
+        column.setPadding(dp(16), dp(footer ? 12 : 4), dp(16), dp(footer ? 20 : 6));
         column.setTag("meeroIosSettingsHero");
         android.widget.TextView title = new android.widget.TextView(context);
         title.setText(footer ? "ArasGram" : organizedCategory > 0 ? CATEGORY_TITLES[organizedCategory - 1] : "الإعدادات");
@@ -288,11 +297,11 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         title.setTextSize(footer ? 12 : 30);
         title.setGravity(footer ? Gravity.CENTER : (org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
         if (!footer) title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-        column.addView(title, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        if (footer) column.addView(title, new android.widget.LinearLayout.LayoutParams(-1, -2));
         if (!footer) {
             android.widget.TextView search = new android.widget.TextView(context);
             search.setText(getString(R.string.Search));
-            search.setTextSize(16);
+            search.setTextSize(14);
             search.setTextColor(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
             search.setGravity(Gravity.CENTER_VERTICAL | (org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
             search.setPadding(dp(14), 0, dp(14), 0);
@@ -307,8 +316,8 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                     org.telegram.messenger.LocaleController.isRTL ? magnifier : null, null);
             search.setContentDescription(getString(R.string.Search));
             search.setOnClickListener(v -> showSettingsSearchDialog());
-            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, dp(42));
-            lp.topMargin = dp(22); column.addView(search, lp);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, dp(36));
+            lp.topMargin = dp(4); column.addView(search, lp);
         }
         column.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
         return column;
@@ -322,7 +331,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             super(context, NekoSettingsActivity.this.getResourceProvider());
             subtitle = new android.widget.TextView(context);
             subtitle.setTag("meeroIosCategorySubtitle");
-            subtitle.setTextSize(12); subtitle.setSingleLine(true);
+            subtitle.setTextSize(11); subtitle.setSingleLine(true);
             subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             subtitle.setGravity(org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
             subtitle.setVisibility(View.GONE); addView(subtitle);
@@ -330,18 +339,18 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         void setCategorySubtitle(String text) {
             subtitle.setText(text); subtitle.setTextColor(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
             subtitle.setVisibility(text == null ? View.GONE : View.VISIBLE);
-            getTextView().setTranslationY(text == null ? 0 : -dp(9));
+            getTextView().setTranslationY(text == null ? 0 : -dp(7));
             requestLayout();
         }
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
             super.onLayout(changed, l, t, r, b);
             if (subtitle.getVisibility() == View.VISIBLE) {
                 boolean rtl = org.telegram.messenger.LocaleController.isRTL;
-                subtitle.layout(dp(rtl ? 40 : 72), dp(43), getWidth() - dp(rtl ? 72 : 40), dp(66));
+                subtitle.layout(dp(rtl ? 40 : 72), dp(32), getWidth() - dp(rtl ? 72 : 40), dp(51));
             }
         }
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
-            heightDp = tw.nekomimi.nekogram.MeeroIosSettings.enabled() ? (subtitle.getVisibility() == View.VISIBLE ? 76 : 52) : 50;
+            heightDp = tw.nekomimi.nekogram.MeeroIosSettings.enabled() ? (subtitle.getVisibility() == View.VISIBLE ? 58 : 46) : 50;
             super.onMeasure(widthSpec, heightSpec);
             subtitle.measure(View.MeasureSpec.makeMeasureSpec(Math.max(0, getMeasuredWidth() - dp(112)), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(23), View.MeasureSpec.EXACTLY));
         }
@@ -715,7 +724,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             }
             if (tw.nekomimi.nekogram.MeeroIosSettings.enabled() && type == TYPE_SHADOW) {
                 View gap = new View(parent.getContext());
-                gap.setLayoutParams(new RecyclerView.LayoutParams(-1, dp(28)));
+                gap.setLayoutParams(new RecyclerView.LayoutParams(-1, dp(8)));
                 return new RecyclerListView.Holder(gap);
             }
             return super.onCreateViewHolder(parent, type);
@@ -735,6 +744,11 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                     } else if (position == meeroHeaderInfo) {
                         header.setText(iosRowsMode ? "الأدوات" : MeeroStrings.s(227));
                     }
+                    if (iosRowsMode) {
+                        header.setPadding(dp(16), dp(4), dp(16), 0);
+                        header.setHeight(24);
+                        header.getTextView().setTextSize(12);
+                    }
                     break;
                 }
                 case TYPE_SHADOW: {
@@ -743,7 +757,12 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                 }
                 case TYPE_TEXT: {
                     TextCell textCell = (TextCell) holder.itemView;
-                    if (textCell instanceof IosLinkCell) ((IosLinkCell) textCell).setCategorySubtitle(null);
+                    if (textCell instanceof IosLinkCell) {
+                        ((IosLinkCell) textCell).setCategorySubtitle(null);
+                        textCell.getTextView().setTextSize(14);
+                        textCell.getImageView().setScaleX(0.85f);
+                        textCell.getImageView().setScaleY(0.85f);
+                    }
                     if (iosRowsMode && organizedCategory == 0) {
                         int[] icons = {R.drawable.msg_theme, R.drawable.msg_discussion, R.drawable.msg_permissions, R.drawable.msg_stats_solar, R.drawable.msg_photo_settings_solar, R.drawable.msg_download_solar, R.drawable.ic_translate};
                         for (int i = 0; i < organizedRows.length; i++) {

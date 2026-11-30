@@ -57,9 +57,6 @@ public final class MeeroIosSettings {
                         || key == Theme.key_windowBackgroundWhiteBlueHeader) return secondary();
                 if (key == Theme.key_windowBackgroundWhiteValueText || key == Theme.key_windowBackgroundWhiteBlueText || key == Theme.key_dialogTextBlue) return accent();
                 if (key == Theme.key_divider) return divider();
-                if (key == Theme.key_switchTrackChecked) return 0xFF34C759;
-                if (key == Theme.key_switchTrack) return dark() ? 0xFF39393D : 0xFFE9E9EB;
-                if (key == Theme.key_switchTrackBlueThumb || key == Theme.key_switchTrackBlueThumbChecked) return Color.WHITE;
                 if (key == Theme.key_listSelector || key == Theme.key_actionBarDefaultSelector
                         || key == Theme.key_settings_listSelector) return dark() ? 0x28FFFFFF : 0x16000000;
             }
@@ -73,7 +70,7 @@ public final class MeeroIosSettings {
         // Keep RecyclerListView's section geometry/hit-testing, but never paint
         // a second full-width card beneath the actual inset group backgrounds.
         list.setSections(cellGroup ? MeeroGlassSupport::cellGroupSectionsKeep : MeeroGlassSupport::legacySectionsKeep,
-                dp(16), dp(18), (canvas, rect, rx, ry, alpha) -> {}, true);
+                dp(16), dp(6), (canvas, rect, rx, ry, alpha) -> {}, true);
         list.setSelectorDrawableColor(dark() ? 0x28FFFFFF : 0x16000000);
         list.setVerticalScrollBarEnabled(false);
         list.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
@@ -105,7 +102,7 @@ public final class MeeroIosSettings {
         if (enabled() && view instanceof org.telegram.ui.Cells.TextSettingsCell
                 && position >= 0 && position < group.rows.size()
                 && group.rows.get(position) instanceof tw.nekomimi.nekogram.config.cell.ConfigCellSelectBox) {
-            ((org.telegram.ui.Cells.TextSettingsCell) view).setTextValueColor(accent());
+            ((org.telegram.ui.Cells.TextSettingsCell) view).setTextValueColor(0xFFD8EAFF);
         }
 
     }
@@ -159,10 +156,13 @@ public final class MeeroIosSettings {
         }
         AnimatedTextView value = MeeroGlassSupport.findAnimatedText(view);
         if (value != null) {
-            value.setBackground(null);
-            value.setPadding(0, 0, 0, 0);
-            value.setTextColor(view instanceof org.telegram.ui.Cells.TextSettingsCell ? accent() : secondary());
-            value.setTextSize(dp(15));
+            boolean choice = view instanceof org.telegram.ui.Cells.TextSettingsCell
+                    && value.getVisibility() == View.VISIBLE && value.getText() != null && value.getText().length() > 0;
+            value.setBackground(choice ? new ChoiceBackground() : null);
+            value.setPadding(choice ? dp(LocaleController.isRTL ? 26 : 10) : 0, 0,
+                    choice ? dp(LocaleController.isRTL ? 10 : 26) : 0, 0);
+            value.setTextColor(choice ? 0xFFD8EAFF : secondary());
+            value.setTextSize(dp(13));
         }
         if (view instanceof TextCell) {
             ((TextCell) view).setMeeroIconTile(position);
@@ -172,11 +172,34 @@ public final class MeeroIosSettings {
 
     private static void styleSwitches(View view) {
         if (view instanceof org.telegram.ui.Components.Switch) {
-            ((org.telegram.ui.Components.Switch) view).setIosSettingsStyle(true);
+            ((org.telegram.ui.Components.Switch) view).setIosSettingsStyle(false);
         } else if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup parent = (android.view.ViewGroup) view;
             for (int i = 0; i < parent.getChildCount(); i++) styleSwitches(parent.getChildAt(i));
         }
+    }
+
+    /** Small value chip and separate up/down indicator; bounds stay within the measured value view. */
+    private static final class ChoiceBackground extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final Path arrows = new Path();
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            boolean rtl = LocaleController.isRTL;
+            float cy = b.exactCenterY();
+            rect.set(b.left + (rtl ? dp(19) : 0), cy - dp(14), b.right - (rtl ? 0 : dp(19)), cy + dp(14));
+            paint.setColor(0xFF174A80); canvas.drawRoundRect(rect, dp(8), dp(8), paint);
+            float x = rtl ? b.left + dp(8) : b.right - dp(8);
+            paint.setColor(accent());
+            arrows.reset();
+            arrows.moveTo(x, cy - dp(7)); arrows.lineTo(x - dp(3.5f), cy - dp(2)); arrows.lineTo(x + dp(3.5f), cy - dp(2)); arrows.close();
+            arrows.moveTo(x, cy + dp(7)); arrows.lineTo(x - dp(3.5f), cy + dp(2)); arrows.lineTo(x + dp(3.5f), cy + dp(2)); arrows.close();
+            canvas.drawPath(arrows, paint);
+        }
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     /** Adjacent rows share the same fill; only group ends are rounded. No row outlines. */

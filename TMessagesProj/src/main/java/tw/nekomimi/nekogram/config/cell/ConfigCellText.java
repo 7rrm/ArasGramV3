@@ -49,8 +49,14 @@ public class ConfigCellText extends AbstractConfigCell implements WithKey, WithO
         this.cell = cell;
         String title = MeeroStrings.title(key);
         boolean navigation = tw.nekomimi.nekogram.MeeroIosSettings.enabled() && "MeeroPillStackSettings".equals(key);
-        String displayed = navigation ? (org.telegram.messenger.LocaleController.isRTL ? "‹" : "›") : value;
-        cell.setTextAndValue(title, displayed, cellGroup.needSetDivider(this));
+        if (navigation) {
+            cell.setTextAndIcon(title, org.telegram.messenger.R.drawable.baseline_keyboard_arrow_left_24, cellGroup.needSetDivider(this));
+            cell.getValueImageView().setRotation(org.telegram.messenger.LocaleController.isRTL ? 0 : 180);
+            cell.getValueImageView().setColorFilter(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
+        } else {
+            cell.getValueImageView().setRotation(0);
+            cell.setTextAndValue(title, value, cellGroup.needSetDivider(this));
+        }
         cell.setEnabled(enabled);
     }
 
