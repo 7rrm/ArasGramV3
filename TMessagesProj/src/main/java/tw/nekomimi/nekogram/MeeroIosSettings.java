@@ -199,7 +199,11 @@ public final class MeeroIosSettings {
     }
 
     /** Small value chip and separate up/down indicator; bounds stay within the measured value view. */
+    public static Drawable choiceBackground(boolean glass) { return new ChoiceBackground(glass); }
     private static final class ChoiceBackground extends Drawable {
+        private final boolean glass;
+        ChoiceBackground() { this(false); }
+        ChoiceBackground(boolean glass) { this.glass = glass; }
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final Path arrows = new Path();
@@ -208,9 +212,9 @@ public final class MeeroIosSettings {
             boolean rtl = LocaleController.isRTL;
             float cy = b.exactCenterY();
             rect.set(b.left + (rtl ? dp(19) : 0), cy - dp(14), b.right - (rtl ? 0 : dp(19)), cy + dp(14));
-            paint.setColor(0xFF174A80); canvas.drawRoundRect(rect, dp(8), dp(8), paint);
+            paint.setColor(glass ? (MeeroGlassTheme.isNight() ? 0xFF40263A : 0xFFFFE1ED) : 0xFF174A80); canvas.drawRoundRect(rect, dp(8), dp(8), paint);
             float x = rtl ? b.left + dp(8) : b.right - dp(8);
-            paint.setColor(accent());
+            paint.setColor(glass ? MeeroGlassTheme.ACC1 : accent());
             arrows.reset();
             arrows.moveTo(x, cy - dp(7)); arrows.lineTo(x - dp(3.5f), cy - dp(2)); arrows.lineTo(x + dp(3.5f), cy - dp(2)); arrows.close();
             arrows.moveTo(x, cy + dp(7)); arrows.lineTo(x - dp(3.5f), cy + dp(2)); arrows.lineTo(x + dp(3.5f), cy + dp(2)); arrows.close();

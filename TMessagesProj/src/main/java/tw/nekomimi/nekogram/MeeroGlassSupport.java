@@ -190,9 +190,9 @@ public final class MeeroGlassSupport {
         if (glass && MeeroIosSettings.isChoice(v)) {
             value.setTextColor(MeeroGlassTheme.ACC1);
             value.setTextSize(AndroidUtilities.dp(uic(5, 13)));
-            value.setBackground(MeeroGlassTheme.chipBg());
-            value.setPadding(AndroidUtilities.dp(uic(3, 9)), AndroidUtilities.dp(uic(4, 1)),
-                    AndroidUtilities.dp(uic(3, 9)), AndroidUtilities.dp(uic(4, 1)));
+            value.setBackground(MeeroIosSettings.choiceBackground(true));
+            value.setPadding(AndroidUtilities.dp(org.telegram.messenger.LocaleController.isRTL ? 26 : 10), 0,
+                    AndroidUtilities.dp(org.telegram.messenger.LocaleController.isRTL ? 10 : 26), 0);
         } else {
             value.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteValueText));
             value.setTextSize(AndroidUtilities.dp(uic(6, 16)));
