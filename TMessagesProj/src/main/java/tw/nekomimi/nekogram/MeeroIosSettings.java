@@ -115,12 +115,15 @@ public final class MeeroIosSettings {
         if (!enabled() || view == null) return;
         if (view.getLayoutParams() instanceof RecyclerView.LayoutParams) {
             RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) view.getLayoutParams();
-            int margin = edge != 0 ? dp(16) : 0;
+            // The section decoration already supplies the 16dp inset.
+            int margin = 0;
             if (params.leftMargin != margin || params.rightMargin != margin || params.topMargin != 0 || params.bottomMargin != 0) {
                 params.setMargins(margin, 0, margin, 0);
                 view.setLayoutParams(params);
             }
         }
+        if ("meeroIosSettingsHero".equals(view.getTag())) return;
+        styleSwitches(view);
         MeeroGlassSupport.attachPressPulse(view, false);
         view.setTranslationY(0f);
         // No entrance stagger on rebinding: scrolling is a continuous list.
@@ -157,6 +160,15 @@ public final class MeeroIosSettings {
         if (view instanceof TextCell) {
             ((TextCell) view).setMeeroIconTile(position);
             ((TextCell) view).setMeeroDividerEnabled(false);
+        }
+    }
+
+    private static void styleSwitches(View view) {
+        if (view instanceof org.telegram.ui.Components.Switch) {
+            ((org.telegram.ui.Components.Switch) view).setIosSettingsStyle(true);
+        } else if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup parent = (android.view.ViewGroup) view;
+            for (int i = 0; i < parent.getChildCount(); i++) styleSwitches(parent.getChildAt(i));
         }
     }
 

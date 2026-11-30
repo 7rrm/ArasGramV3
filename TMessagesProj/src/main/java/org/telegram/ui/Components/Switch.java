@@ -440,8 +440,37 @@ public class Switch extends View {
         invalidate();
     }
 
+    private boolean iosSettingsStyle;
+    private final Paint iosSettingsPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF iosSettingsTrack = new android.graphics.RectF();
+
+    /** Rendering only: keep the same checked state, animation, listeners and accessibility. */
+    public void setIosSettingsStyle(boolean enabled) {
+        if (iosSettingsStyle != enabled) {
+            iosSettingsStyle = enabled;
+            invalidate();
+        }
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        if (iosSettingsStyle && tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            float h = Math.min(getHeight(), getWidth() * 31f / 51f);
+            float w = h * 51f / 31f;
+            float left = (getWidth() - w) / 2f, top = (getHeight() - h) / 2f;
+            float progress = Math.max(0f, Math.min(1f, getProgress()));
+            int off = tw.nekomimi.nekogram.MeeroGlassTheme.isNight() ? 0xFF39393D : 0xFFE9E9EB;
+            iosSettingsPaint.setColor(androidx.core.graphics.ColorUtils.blendARGB(off, 0xFF34C759, progress));
+            iosSettingsTrack.set(left, top, left + w, top + h);
+            canvas.drawRoundRect(iosSettingsTrack, h / 2f, h / 2f, iosSettingsPaint);
+            float inset = h * 2f / 31f, radius = h / 2f - inset;
+            float travel = w - h;
+            float position = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 1f - progress : progress;
+            iosSettingsPaint.setColor(android.graphics.Color.WHITE);
+            canvas.drawCircle(left + h / 2f + travel * position, top + h / 2f, radius, iosSettingsPaint);
+            return;
+        }
+
         if (getVisibility() != VISIBLE) {
             return;
         }

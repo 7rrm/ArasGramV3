@@ -68,6 +68,12 @@ import tw.nekomimi.nekogram.utils.AlertUtil;
 
 public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
+    private static final int TYPE_IOS_HERO = 101;
+    private static final int TYPE_IOS_FOOTER = 102;
+    private int iosHeroRow = -1, iosGapOne = -1, iosGapTwo = -1, iosGapThree = -1, iosFooterRow = -1;
+    private boolean iosRowsMode;
+    private ActionBarMenu iosHeaderMenu;
+
     private static final int MENU_SEARCH = 1;
     private static final int MENU_SYNC = 2;
 
@@ -135,6 +141,26 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     protected void updateRows() {
         super.updateRows();
+        iosRowsMode = tw.nekomimi.nekogram.MeeroIosSettings.enabled();
+        iosHeroRow = iosGapOne = iosGapTwo = iosGapThree = iosFooterRow = -1;
+        if (iosRowsMode) {
+            // Same feature rows/callbacks, new order and actual group boundaries.
+            iosHeroRow = addRow();
+            meeroHeaderCategories = addRow();
+            generalRow = addRow(); chatRow = addRow(); mixerRow = addRow(); meeroRow = addRow();
+            iosGapOne = addRow();
+            autoReplyRow = addRow(); autoPostRow = addRow(); userBotRow = addRow(); activityStatsRow = addRow();
+            iosGapTwo = addRow();
+            watchRow = addRow(); hunterRow = addRow(); keywordRow = addRow();
+            iosGapThree = addRow();
+            onceGuardRow = addRow(); lockRow = addRow(); translatorRow = addRow();
+            passcodeRow = !PasscodeHelper.isSettingsHidden() ? addRow() : -1;
+            experimentRow = addRow(); fontsRow = addRow(); categoriesEndRow = addRow();
+            meeroHeaderData = addRow();
+            exportSettingsRow = addRow(); importSettingsRow = addRow(); resetSettingsRow = addRow(); appRestartRow = addRow();
+            nSettingsEndRow = addRow(); meeroHeaderInfo = addRow(); aboutRow = addRow(); iosFooterRow = addRow();
+            return;
+        }
 
         meeroHeaderCategories = meeroHeadersEnabled() ? addRow() : -1;
         meeroRow = addRow();
@@ -176,12 +202,17 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         View view = super.createView(context);
 
         ActionBarMenu menu = actionBar.createMenu();
+        iosHeaderMenu = menu;
         menu.addItem(MENU_SEARCH, R.drawable.outline_header_search, resourcesProvider);
         menu.addItem(MENU_SYNC, R.drawable.cloud_sync, resourcesProvider);
         // MeeroX: group the two header buttons under one rounded surface, the
         // way the chats header does. This screen has no liquid-glass factory,
         // so the capsule is a tinted rounded rect rather than real blur.
-        meeroGroupHeaderButtons(menu);
+        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            actionBar.setTitle("");
+        } else {
+            meeroGroupHeaderButtons(menu);
+        }
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
@@ -197,6 +228,80 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         });
 
         return view;
+    }
+
+    @Override
+    public void onResume() {
+        if (iosRowsMode != tw.nekomimi.nekogram.MeeroIosSettings.enabled()) updateRows();
+        super.onResume();
+        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            actionBar.setTitle("");
+            if (iosHeaderMenu != null) iosHeaderMenu.setBackground(null);
+        } else {
+            actionBar.setTitle(getActionBarTitle());
+            if (iosHeaderMenu != null) meeroGroupHeaderButtons(iosHeaderMenu);
+        }
+    }
+
+    /** A real scrollable large-title/search header, not a screenshot decoration. */
+    private View createIosHero(Context context, boolean footer) {
+        android.widget.LinearLayout column = new android.widget.LinearLayout(context);
+        column.setOrientation(android.widget.LinearLayout.VERTICAL);
+        column.setPadding(dp(16), dp(footer ? 24 : 12), dp(16), dp(footer ? 36 : 20));
+        column.setTag("meeroIosSettingsHero");
+        android.widget.TextView title = new android.widget.TextView(context);
+        title.setText(footer ? "ArasGram" : getActionBarTitle());
+        title.setTextColor(footer ? tw.nekomimi.nekogram.MeeroIosSettings.secondary() : tw.nekomimi.nekogram.MeeroIosSettings.ink());
+        title.setTextSize(footer ? 12 : 30);
+        title.setGravity(footer ? Gravity.CENTER : (org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
+        if (!footer) title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        column.addView(title, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        if (!footer) {
+            android.widget.TextView search = new android.widget.TextView(context);
+            search.setText(getString(R.string.Search));
+            search.setTextSize(16);
+            search.setTextColor(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
+            search.setGravity(Gravity.CENTER_VERTICAL | (org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
+            search.setPadding(dp(14), 0, dp(14), 0);
+            android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+            shape.setColor(tw.nekomimi.nekogram.MeeroIosSettings.surface()); shape.setCornerRadius(dp(11));
+            search.setBackground(shape);
+            android.graphics.drawable.Drawable magnifier = context.getResources().getDrawable(R.drawable.outline_header_search).mutate();
+            magnifier.setColorFilter(new PorterDuffColorFilter(tw.nekomimi.nekogram.MeeroIosSettings.secondary(), PorterDuff.Mode.SRC_IN));
+            magnifier.setBounds(0, 0, dp(20), dp(20));
+            search.setCompoundDrawablePadding(dp(10));
+            search.setCompoundDrawables(org.telegram.messenger.LocaleController.isRTL ? null : magnifier, null,
+                    org.telegram.messenger.LocaleController.isRTL ? magnifier : null, null);
+            search.setContentDescription(getString(R.string.Search));
+            search.setOnClickListener(v -> showSettingsSearchDialog());
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, dp(42));
+            lp.topMargin = dp(22); column.addView(search, lp);
+        }
+        column.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+        return column;
+    }
+
+    private class IosLinkCell extends TextCell {
+        private final android.graphics.Paint chevron = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path path = new android.graphics.Path();
+        IosLinkCell(Context context) { super(context, NekoSettingsActivity.this.getResourceProvider()); }
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            heightDp = tw.nekomimi.nekogram.MeeroIosSettings.enabled() ? 52 : 50;
+            super.onMeasure(widthSpec, heightSpec);
+        }
+        @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (!tw.nekomimi.nekogram.MeeroIosSettings.enabled()) return;
+            boolean rtl = org.telegram.messenger.LocaleController.isRTL;
+            float x = rtl ? dp(18) : getWidth() - dp(18), y = getHeight() / 2f;
+            float direction = rtl ? -1 : 1;
+            path.reset(); path.moveTo(x - direction * dp(3), y - dp(5));
+            path.lineTo(x + direction * dp(2), y); path.lineTo(x - direction * dp(3), y + dp(5));
+            chevron.setColor(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
+            chevron.setStyle(android.graphics.Paint.Style.STROKE); chevron.setStrokeWidth(dp(1.5f));
+            chevron.setStrokeCap(android.graphics.Paint.Cap.ROUND); chevron.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            canvas.drawPath(path, chevron);
+        }
     }
 
     /**
@@ -536,6 +641,24 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         }
 
         @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+            if (type == TYPE_IOS_HERO || type == TYPE_IOS_FOOTER) {
+                return new RecyclerListView.Holder(createIosHero(parent.getContext(), type == TYPE_IOS_FOOTER));
+            }
+            if (tw.nekomimi.nekogram.MeeroIosSettings.enabled() && type == TYPE_TEXT) {
+                View row = new IosLinkCell(parent.getContext());
+                row.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+                return new RecyclerListView.Holder(row);
+            }
+            if (tw.nekomimi.nekogram.MeeroIosSettings.enabled() && type == TYPE_SHADOW) {
+                View gap = new View(parent.getContext());
+                gap.setLayoutParams(new RecyclerView.LayoutParams(-1, dp(28)));
+                return new RecyclerListView.Holder(gap);
+            }
+            return super.onCreateViewHolder(parent, type);
+        }
+
+        @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, boolean partial) {
             int viewType = holder.getItemViewType();
             switch (viewType) {
@@ -610,6 +733,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
+            if (position >= 0 && position == iosHeroRow) return TYPE_IOS_HERO;
+            if (position >= 0 && position == iosFooterRow) return TYPE_IOS_FOOTER;
+            if (position >= 0 && (position == iosGapOne || position == iosGapTwo || position == iosGapThree)) return TYPE_SHADOW;
             if (position != -1 && (position == meeroHeaderCategories
                     || position == meeroHeaderData || position == meeroHeaderInfo)) {
                 return TYPE_HEADER;
