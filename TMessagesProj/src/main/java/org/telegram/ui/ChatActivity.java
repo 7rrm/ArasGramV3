@@ -33863,27 +33863,6 @@ public class ChatActivity extends BaseFragment implements
                     popupLayout.addView(messagePrivateSeenView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
                     addGap = true;
                 }
-                final boolean canSelectMessage = !suggestEdit && !isEphemeral && !message.isSponsored()
-                        && type >= MESSAGE_TYPE_MEDIA && !message.isAnyGift()
-                        && message.type != MessageObject.TYPE_JOINED_CHANNEL;
-                if (canSelectMessage) {
-                    if (!showMessageSeen && !showPrivateMessageSeen) {
-                        popupLayout.addView(new ActionBarPopupWindow.GapView(contentView.getContext(), themeDelegate),
-                                LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
-                    }
-                    ActionBarMenuSubItem selectCell = new ActionBarMenuSubItem(getParentActivity(), false, false, themeDelegate);
-                    selectCell.setTextAndIcon(getString(R.string.Select), R.drawable.msg_select);
-                    selectCell.setMinimumWidth(dp(meeroIosMsgMenuOn() ? 208 : 200));
-                    if (meeroIosMsgMenuOn()) selectCell.setMessageContextStyle();
-                    popupLayout.addView(selectCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
-                    meeroDragQuickActions.add(selectCell);
-                    selectCell.setOnClickListener(button -> {
-                        closeMenu(true);
-                        // Explicit selection must not re-enter the hold-to-menu route.
-                        createMenu(v, false, listView, x, y, searchGroup, false, false, false, true);
-                    });
-                    addGap = true;
-                }
                 if (showPrivateMessageEdit) {
                     MessagePrivateSeenView messagePrivateSeenView = new MessagePrivateSeenView(getContext(), MessagePrivateSeenView.TYPE_EDIT, message, () -> {
                         closeMenu(true);
@@ -33896,6 +33875,23 @@ public class ChatActivity extends BaseFragment implements
                         closeMenu(true);
                     }, themeDelegate);
                     popupLayout.addView(messagePrivateSeenView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
+                    addGap = true;
+                }
+                final boolean canSelectMessage = !suggestEdit && !isEphemeral && !message.isSponsored()
+                        && type >= MESSAGE_TYPE_MEDIA && !message.isAnyGift()
+                        && message.type != MessageObject.TYPE_JOINED_CHANNEL;
+                if (canSelectMessage) {
+                    ActionBarMenuSubItem selectCell = new ActionBarMenuSubItem(getParentActivity(), false, false, themeDelegate);
+                    selectCell.setTextAndIcon(getString(R.string.Select), R.drawable.msg_select);
+                    selectCell.setMinimumWidth(dp(meeroIosMsgMenuOn() ? 208 : 200));
+                    if (meeroIosMsgMenuOn()) selectCell.setMessageContextStyle();
+                    popupLayout.addView(selectCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
+                    meeroDragQuickActions.add(selectCell);
+                    selectCell.setOnClickListener(button -> {
+                        closeMenu(true);
+                        // Explicit selection must not re-enter the hold-to-menu route.
+                        createMenu(v, false, listView, x, y, searchGroup, false, false, false, true);
+                    });
                     addGap = true;
                 }
                 boolean showRateTranscription = false && selectedObject != null && selectedObject.isVoice() && selectedObject.messageOwner != null && getUserConfig().isPremium() && !TextUtils.isEmpty(selectedObject.messageOwner.voiceTranscription) && selectedObject.messageOwner != null && !selectedObject.messageOwner.voiceTranscriptionRated && selectedObject.messageOwner.voiceTranscriptionId != 0 && selectedObject.messageOwner.voiceTranscriptionOpen;
