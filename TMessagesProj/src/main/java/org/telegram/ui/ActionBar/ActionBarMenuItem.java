@@ -474,7 +474,7 @@ public class ActionBarMenuItem extends FrameLayout {
         modernNavigationMenu = true;
         if (navigationGroups.isEmpty()) {
             if (adminIds.length > 0) addNavigationGroup(administration, R.drawable.msg_admins, adminIds);
-            if (extraIds.length > 0) addNavigationGroup(extras, R.drawable.ic_ab_other, extraIds);
+            if (extraIds.length > 0) addNavigationGroup(extras, 0, extraIds);
         }
     }
 

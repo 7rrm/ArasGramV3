@@ -204,10 +204,9 @@ public class ActionBarMenuSubItem extends FrameLayout implements Theme.Colorable
         }
     }
 
-    /** Scoped to message-context menus; never changes other menus globally. */
-    /** Navigation menus only; message rows keep their user-selected 15dp. */
+    /** Navigation menus use the requested 15dp; message row style stays independent. */
     public void setNavigationContextStyle() {
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         setPadding(dp(18), 0, dp(18), 0);
         itemHeight = Math.max(44, (int) Math.ceil((textView.getPaint().getFontMetrics().descent
                 - textView.getPaint().getFontMetrics().ascent) / org.telegram.messenger.AndroidUtilities.density) + 22);
