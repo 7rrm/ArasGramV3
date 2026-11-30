@@ -312,6 +312,13 @@ public class NekoTranslatorSettingsActivity extends BaseNekoXSettingsActivity {
                 providerSel = i;
             }
         }
+        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            MeeroSelectionSheet.show(getParentActivity(), getString(R.string.TranslatorSettings), itemNames, providerSel, i -> {
+                configItem.setConfigInt(filteredProviders.get(i).providerConstant);
+                onSelected.run();
+            });
+            return;
+        }
         builder.setItems(itemNames, providerSel, (i, __) -> {
             configItem.setConfigInt(filteredProviders.get(i).providerConstant);
             onSelected.run();

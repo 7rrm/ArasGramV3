@@ -315,6 +315,37 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
         addRowsToMap(cellGroup);
     }
 
+    public NekoGeneralSettingsActivity(int category) {
+        this();
+        if (!tw.nekomimi.nekogram.MeeroIosSettings.enabled() || category == 0) return;
+        java.util.HashSet<AbstractConfigCell> wanted = new java.util.HashSet<>();
+        switch (category) {
+            case 1 -> { wanted.add(headerGeneral); wanted.add(headerAppearance); wanted.add(headerBlur); wanted.add(headerMainTabs); }
+            case 2 -> { wanted.add(headerFolder); wanted.add(headerDialogs); }
+            case 3 -> wanted.add(headerPrivacy);
+            case 4 -> wanted.add(headerNotifications);
+            case 6 -> { wanted.add(headerStorage); wanted.add(headerConnection); wanted.add(headerMap); wanted.add(headerAutoDownload); }
+            default -> { return; }
+        }
+        boolean keep = false;
+        java.util.Iterator<AbstractConfigCell> iterator = cellGroup.rows.iterator();
+        while (iterator.hasNext()) {
+            AbstractConfigCell row = iterator.next();
+            if (row instanceof ConfigCellHeader) keep = wanted.contains(row);
+            if (!keep) iterator.remove();
+        }
+        // Capsule appearance belongs to Interface, not the old General/Dialogs bucket.
+        cellGroup.rows.remove(pillStackRow);
+        cellGroup.rows.remove(pillStackSettingsRow);
+        if (category == 1) {
+            cellGroup.appendCell(new ConfigCellHeader("شريط الكبسولات"));
+            cellGroup.rows.add(pillStackRow); cellGroup.rows.add(pillStackSettingsRow);
+            cellGroup.appendCell(new ConfigCellDivider());
+        }
+        rowMap.clear(); rowMapReverse.clear(); rowConfigMapReverse.clear();
+        addRowsToMap(cellGroup);
+    }
+
     @SuppressLint({"NewApi", "NotifyDataSetChanged", "UseCompatLoadingForDrawables"})
     @Override
     public View createView(Context context) {
@@ -488,6 +519,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     }
 
     private void checkCustomDoHRows() {
+        if (!cellGroup.rows.contains(dnsTypeRow)) return;
         boolean useDoH = NekoConfig.dnsType.Int() == NekoConfig.DNS_TYPE_CUSTOM_DOH;
         if (listAdapter == null) {
             if (!useDoH) {
@@ -511,6 +543,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     }
 
     private void checkMapDriftingFixRows() {
+        if (!cellGroup.rows.contains(useOSMDroidMapRow)) return;
         boolean useOSMDroid = NekoConfig.useOSMDroidMap.Bool();
         if (listAdapter == null) {
             if (useOSMDroid) {
@@ -535,6 +568,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     }
 
     private void checkCustomTitleRows() {
+        if (!cellGroup.rows.contains(headerGeneral)) return;
         boolean useUserName = NaConfig.INSTANCE.getCustomTitleUserName().Bool();
         if (listAdapter == null) {
             if (useUserName) {
@@ -559,6 +593,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     }
 
     private void checkPushServiceTypeRows() {
+        if (!cellGroup.rows.contains(pushServiceTypeRow)) return;
         boolean useInApp = NaConfig.INSTANCE.getPushServiceType().Int() == 0;
         boolean useUnified = NaConfig.INSTANCE.getPushServiceType().Int() == 2;
         if (listAdapter == null) {
@@ -600,6 +635,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     }
 
     private void checkOpenArchiveOnPullRows() {
+        if (!cellGroup.rows.contains(hideArchiveRow)) return;
         boolean hideArchive = NaConfig.INSTANCE.getHideArchive().Bool();
         if (listAdapter == null) {
             if (hideArchive) {
@@ -624,6 +660,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     }
 
     private void checkMainTabsRows() {
+        if (!cellGroup.rows.contains(hideBottomNavigationBarRow)) return;
         boolean hideBottomNavigationBar = NaConfig.INSTANCE.getHideBottomNavigationBar().Bool();
         if (listAdapter == null) {
             if (hideBottomNavigationBar) {

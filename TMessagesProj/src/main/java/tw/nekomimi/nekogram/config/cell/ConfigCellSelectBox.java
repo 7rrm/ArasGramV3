@@ -89,10 +89,25 @@ public class ConfigCellSelectBox extends AbstractConfigCell implements WithBindC
             return;
         }
 
+        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+            tw.nekomimi.nekogram.settings.MeeroSelectionSheet.show(context, title, selectList,
+                    getSelectedIndex(bindConfig.Int()), this::applySelection);
+            return;
+        }
         PopupBuilder builder = new PopupBuilder(view);
 
         // MeeroX v132: the glass popup marks the current selection in rose.
         builder.setItems(this.selectList, getSelectedIndex(bindConfig.Int()), (i, __) -> {
+            applySelection(i);
+
+            return Unit.INSTANCE;
+        });
+        builder.show();
+
+
+    }
+
+    private void applySelection(int i) {
             int selectedValue = getSelectedValue(i);
             bindConfig.setConfigInt(selectedValue);
 
@@ -102,11 +117,6 @@ public class ConfigCellSelectBox extends AbstractConfigCell implements WithBindC
                 cellGroup.thisFragment.getParentLayout().rebuildFragments(0);
 
             cellGroup.runCallback(bindConfig.getKey(), selectedValue);
-
-            return Unit.INSTANCE;
-        });
-        builder.show();
-
 
     }
 

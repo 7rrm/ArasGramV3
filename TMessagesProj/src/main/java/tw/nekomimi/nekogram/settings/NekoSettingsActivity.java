@@ -68,6 +68,13 @@ import tw.nekomimi.nekogram.utils.AlertUtil;
 
 public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
+    private final int organizedCategory;
+    private final int[] organizedRows = new int[7];
+    static final String[] CATEGORY_SUBTITLES = {"الثيمات، القوائم، شريط الكبسولات", "التبويبات، الأرشفة، ترتيب المحادثات", "قفل المحادثات وخيارات الخصوصية", "النشاط، مراقبة الحسابات، منبّه الكلمات", "الرد التلقائي، النشر التلقائي، يوزربوت", "التنزيل، الحفظ، الاتصال والخرائط", "إعدادات المترجم واللغات"};
+    static final String[] CATEGORY_TITLES = {"المظهر والواجهة", "المحادثات والمجلدات", "الخصوصية والحماية", "المراقبة والتنبيهات", "الأتمتة والأدوات", "الوسائط والحفظ", "اللغة والترجمة"};
+    public NekoSettingsActivity() { this(0); }
+    public NekoSettingsActivity(int category) { organizedCategory = category; java.util.Arrays.fill(organizedRows, -1); }
+
     private static final int TYPE_IOS_HERO = 101;
     private static final int TYPE_IOS_FOOTER = 102;
     private int iosHeroRow = -1, iosGapOne = -1, iosGapTwo = -1, iosGapThree = -1, iosFooterRow = -1;
@@ -144,21 +151,38 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         iosRowsMode = tw.nekomimi.nekogram.MeeroIosSettings.enabled();
         iosHeroRow = iosGapOne = iosGapTwo = iosGapThree = iosFooterRow = -1;
         if (iosRowsMode) {
-            // Same feature rows/callbacks, new order and actual group boundaries.
+            // Root is now category navigation. Subpages retain the original feature callbacks.
+            meeroRow = autoReplyRow = autoPostRow = userBotRow = activityStatsRow = watchRow = hunterRow = keywordRow = mixerRow = onceGuardRow = lockRow = generalRow = translatorRow = chatRow = passcodeRow = experimentRow = fontsRow = categoriesEndRow = importSettingsRow = exportSettingsRow = resetSettingsRow = appRestartRow = nSettingsEndRow = aboutRow = -1;
+            meeroHeaderCategories = meeroHeaderData = meeroHeaderInfo = -1;
+            java.util.Arrays.fill(organizedRows, -1);
             iosHeroRow = addRow();
-            meeroHeaderCategories = addRow();
-            generalRow = addRow(); chatRow = addRow(); mixerRow = addRow(); meeroRow = addRow();
-            iosGapOne = addRow();
-            autoReplyRow = addRow(); autoPostRow = addRow(); userBotRow = addRow(); activityStatsRow = addRow();
-            iosGapTwo = addRow();
-            watchRow = addRow(); hunterRow = addRow(); keywordRow = addRow();
-            iosGapThree = addRow();
-            onceGuardRow = addRow(); lockRow = addRow(); translatorRow = addRow();
-            passcodeRow = !PasscodeHelper.isSettingsHidden() ? addRow() : -1;
-            experimentRow = addRow(); fontsRow = addRow(); categoriesEndRow = addRow();
-            meeroHeaderData = addRow();
-            exportSettingsRow = addRow(); importSettingsRow = addRow(); resetSettingsRow = addRow(); appRestartRow = addRow();
-            nSettingsEndRow = addRow(); meeroHeaderInfo = addRow(); aboutRow = addRow(); iosFooterRow = addRow();
+            if (organizedCategory == 0) {
+                meeroHeaderCategories = addRow();
+                organizedRows[0] = addRow(); organizedRows[1] = addRow();
+                iosGapOne = addRow(); meeroHeaderData = addRow();
+                organizedRows[2] = addRow(); organizedRows[3] = addRow();
+                iosGapTwo = addRow(); meeroHeaderInfo = addRow();
+                organizedRows[4] = addRow(); organizedRows[5] = addRow(); organizedRows[6] = addRow();
+                iosGapThree = addRow();
+                exportSettingsRow = addRow(); importSettingsRow = addRow();
+                resetSettingsRow = addRow(); appRestartRow = addRow(); aboutRow = addRow();
+            } else if (organizedCategory == 1) {
+                generalRow = addRow(); mixerRow = addRow(); fontsRow = addRow(); meeroRow = addRow();
+            } else if (organizedCategory == 2) {
+                generalRow = addRow(); chatRow = addRow();
+            } else if (organizedCategory == 3) {
+                generalRow = addRow(); lockRow = addRow();
+                passcodeRow = !PasscodeHelper.isSettingsHidden() ? addRow() : -1;
+            } else if (organizedCategory == 4) {
+                generalRow = addRow(); activityStatsRow = addRow(); watchRow = addRow(); hunterRow = addRow(); keywordRow = addRow();
+            } else if (organizedCategory == 5) {
+                autoReplyRow = addRow(); autoPostRow = addRow(); userBotRow = addRow(); experimentRow = addRow();
+            } else if (organizedCategory == 6) {
+                generalRow = addRow(); onceGuardRow = addRow();
+            } else if (organizedCategory == 7) {
+                translatorRow = addRow();
+            }
+            categoriesEndRow = addRow(); iosFooterRow = addRow();
             return;
         }
 
@@ -259,7 +283,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         column.setPadding(dp(16), dp(footer ? 24 : 12), dp(16), dp(footer ? 36 : 20));
         column.setTag("meeroIosSettingsHero");
         android.widget.TextView title = new android.widget.TextView(context);
-        title.setText(footer ? "ArasGram" : getActionBarTitle());
+        title.setText(footer ? "ArasGram" : organizedCategory > 0 ? CATEGORY_TITLES[organizedCategory - 1] : "الإعدادات");
         title.setTextColor(footer ? tw.nekomimi.nekogram.MeeroIosSettings.secondary() : tw.nekomimi.nekogram.MeeroIosSettings.ink());
         title.setTextSize(footer ? 12 : 30);
         title.setGravity(footer ? Gravity.CENTER : (org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
@@ -293,10 +317,33 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     private class IosLinkCell extends TextCell {
         private final android.graphics.Paint chevron = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.Path path = new android.graphics.Path();
-        IosLinkCell(Context context) { super(context, NekoSettingsActivity.this.getResourceProvider()); }
+        private final android.widget.TextView subtitle;
+        IosLinkCell(Context context) {
+            super(context, NekoSettingsActivity.this.getResourceProvider());
+            subtitle = new android.widget.TextView(context);
+            subtitle.setTag("meeroIosCategorySubtitle");
+            subtitle.setTextSize(12); subtitle.setSingleLine(true);
+            subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            subtitle.setGravity(org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
+            subtitle.setVisibility(View.GONE); addView(subtitle);
+        }
+        void setCategorySubtitle(String text) {
+            subtitle.setText(text); subtitle.setTextColor(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
+            subtitle.setVisibility(text == null ? View.GONE : View.VISIBLE);
+            getTextView().setTranslationY(text == null ? 0 : -dp(9));
+            requestLayout();
+        }
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            if (subtitle.getVisibility() == View.VISIBLE) {
+                boolean rtl = org.telegram.messenger.LocaleController.isRTL;
+                subtitle.layout(dp(rtl ? 40 : 72), dp(43), getWidth() - dp(rtl ? 72 : 40), dp(66));
+            }
+        }
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
-            heightDp = tw.nekomimi.nekogram.MeeroIosSettings.enabled() ? 52 : 50;
+            heightDp = tw.nekomimi.nekogram.MeeroIosSettings.enabled() ? (subtitle.getVisibility() == View.VISIBLE ? 76 : 52) : 50;
             super.onMeasure(widthSpec, heightSpec);
+            subtitle.measure(View.MeasureSpec.makeMeasureSpec(Math.max(0, getMeasuredWidth() - dp(112)), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(23), View.MeasureSpec.EXACTLY));
         }
         @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
             super.dispatchDraw(canvas);
@@ -570,6 +617,13 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     @SuppressLint("ApplySharedPref")
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
+        if (iosRowsMode) {
+            for (int i = 0; i < organizedRows.length; i++) {
+                if (position >= 0 && position == organizedRows[i]) { presentFragment(new NekoSettingsActivity(i + 1)); return; }
+            }
+            if (position == generalRow) { presentFragment(new NekoGeneralSettingsActivity(organizedCategory)); return; }
+        }
+
         if (position == meeroRow) {
             presentFragment(new MeeroSettingsActivity());
         } else if (position == autoReplyRow) {
@@ -675,11 +729,11 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                     final tw.nekomimi.nekogram.ui.cells.HeaderCell header =
                             (tw.nekomimi.nekogram.ui.cells.HeaderCell) holder.itemView;
                     if (position == meeroHeaderCategories) {
-                        header.setText(MeeroStrings.s(225));
+                        header.setText(iosRowsMode ? "التخصيص" : MeeroStrings.s(225));
                     } else if (position == meeroHeaderData) {
-                        header.setText(MeeroStrings.s(226));
+                        header.setText(iosRowsMode ? "الخصوصية والتحكم" : MeeroStrings.s(226));
                     } else if (position == meeroHeaderInfo) {
-                        header.setText(MeeroStrings.s(227));
+                        header.setText(iosRowsMode ? "الأدوات" : MeeroStrings.s(227));
                     }
                     break;
                 }
@@ -689,6 +743,14 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                 }
                 case TYPE_TEXT: {
                     TextCell textCell = (TextCell) holder.itemView;
+                    if (textCell instanceof IosLinkCell) ((IosLinkCell) textCell).setCategorySubtitle(null);
+                    if (iosRowsMode && organizedCategory == 0) {
+                        int[] icons = {R.drawable.msg_theme, R.drawable.msg_discussion, R.drawable.msg_permissions, R.drawable.msg_stats_solar, R.drawable.msg_photo_settings_solar, R.drawable.msg_download_solar, R.drawable.ic_translate};
+                        for (int i = 0; i < organizedRows.length; i++) {
+                            if (position == organizedRows[i]) { textCell.setTextAndIcon(CATEGORY_TITLES[i], icons[i], true); ((IosLinkCell) textCell).setCategorySubtitle(CATEGORY_SUBTITLES[i]); return; }
+                        }
+                    }
+
                     if (position == meeroRow) {
                         textCell.setTextAndIcon(MeeroStrings.s(230), R.drawable.msg_photo_settings_solar, true);
                     } else if (position == autoReplyRow) {
@@ -714,7 +776,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                     } else if (position == chatRow) {
                         textCell.setTextAndIcon(getString(R.string.Chat), R.drawable.msg_discussion, true);
                     } else if (position == generalRow) {
-                        textCell.setTextAndIcon(getString(R.string.General), R.drawable.msg_theme, true);
+                        textCell.setTextAndIcon(iosRowsMode ? CATEGORY_TITLES[organizedCategory - 1] : getString(R.string.General), R.drawable.msg_theme, true);
                     } else if (position == translatorRow) {
                         textCell.setTextAndIcon(getString(R.string.TranslatorSettings), R.drawable.ic_translate, true);
                     } else if (position == passcodeRow) {
@@ -742,6 +804,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
+            if (iosRowsMode && position >= 0) for (int row : organizedRows) if (row == position) return TYPE_TEXT;
             if (position >= 0 && position == iosHeroRow) return TYPE_IOS_HERO;
             if (position >= 0 && position == iosFooterRow) return TYPE_IOS_FOOTER;
             if (position >= 0 && (position == iosGapOne || position == iosGapTwo || position == iosGapThree)) return TYPE_SHADOW;

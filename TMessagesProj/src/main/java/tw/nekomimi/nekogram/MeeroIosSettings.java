@@ -53,9 +53,9 @@ public final class MeeroIosSettings {
                 if (key == Theme.key_windowBackgroundWhiteBlackText || key == Theme.key_actionBarDefaultTitle
                         || key == Theme.key_actionBarDefaultIcon || key == Theme.key_avatar_actionBarIconBlue
                         || key == Theme.key_dialogTextBlack) return ink();
-                if (key == Theme.key_windowBackgroundWhiteGrayText2 || key == Theme.key_windowBackgroundWhiteValueText
+                if (key == Theme.key_windowBackgroundWhiteGrayText2
                         || key == Theme.key_windowBackgroundWhiteBlueHeader) return secondary();
-                if (key == Theme.key_windowBackgroundWhiteBlueText || key == Theme.key_dialogTextBlue) return accent();
+                if (key == Theme.key_windowBackgroundWhiteValueText || key == Theme.key_windowBackgroundWhiteBlueText || key == Theme.key_dialogTextBlue) return accent();
                 if (key == Theme.key_divider) return divider();
                 if (key == Theme.key_switchTrackChecked) return 0xFF34C759;
                 if (key == Theme.key_switchTrack) return dark() ? 0xFF39393D : 0xFFE9E9EB;
@@ -102,6 +102,12 @@ public final class MeeroIosSettings {
             edge = first ? (last ? 1 : 2) : (last ? 4 : 3);
         }
         style(view, edge, view instanceof HeaderCell, position);
+        if (enabled() && view instanceof org.telegram.ui.Cells.TextSettingsCell
+                && position >= 0 && position < group.rows.size()
+                && group.rows.get(position) instanceof tw.nekomimi.nekogram.config.cell.ConfigCellSelectBox) {
+            ((org.telegram.ui.Cells.TextSettingsCell) view).setTextValueColor(accent());
+        }
+
     }
 
     private static boolean isContent(CellGroup group, int index) {
@@ -141,6 +147,7 @@ public final class MeeroIosSettings {
         MeeroGlassSupport.collectTextViews(view, texts);
         for (int i = 0; i < texts.size(); i++) {
             TextView text = texts.get(i);
+            if ("meeroIosCategorySubtitle".equals(text.getTag())) { text.setTextColor(secondary()); continue; }
             int previous = text.getCurrentTextColor();
             boolean destructive = Color.red(previous) > Color.green(previous) * 1.5f
                     && Color.red(previous) > Color.blue(previous) * 1.3f;
@@ -154,7 +161,7 @@ public final class MeeroIosSettings {
         if (value != null) {
             value.setBackground(null);
             value.setPadding(0, 0, 0, 0);
-            value.setTextColor(secondary());
+            value.setTextColor(view instanceof org.telegram.ui.Cells.TextSettingsCell ? accent() : secondary());
             value.setTextSize(dp(15));
         }
         if (view instanceof TextCell) {
