@@ -1926,7 +1926,10 @@ public class ChatActivity extends BaseFragment implements
                 showMenu = messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL || actionCell.getMessageObject().type == MessageObject.TYPE_SUGGEST_PHOTO || actionCell.getMessageObject().isWallpaperAction() || actionCell.getMessageObject().type == MessageObject.TYPE_GIFT_STARS;
             }
             if (!actionBar.isActionModeShowed() && (!isReport() || showMenu)) {
-                result = createMenu(view, false, true, x, y, true);
+                // A continued hold must enter the context-menu branch, not
+                // createMenu's message-selection fallback for ordinary media/text.
+                boolean holdToMenu = NekoConfig.meeroMenuDragSelect.Bool() && view instanceof ChatMessageCell;
+                result = createMenu(view, holdToMenu, true, x, y, true);
             } else {
                 boolean outside = false;
                 if (view instanceof ChatMessageCell) {
@@ -44158,7 +44161,8 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void didLongPress(ChatMessageCell cell, float x, float y) {
-            createMenu(cell, false, false, x, y, false);
+            boolean holdToMenu = NekoConfig.meeroMenuDragSelect.Bool();
+            createMenu(cell, holdToMenu, false, x, y, true);
             startMultiselect(chatListView.getChildAdapterPosition(cell));
         }
 
