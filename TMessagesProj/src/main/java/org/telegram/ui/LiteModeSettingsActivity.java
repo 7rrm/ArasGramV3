@@ -152,7 +152,7 @@ public class LiteModeSettingsActivity extends BaseFragment {
             } else if (item.viewType == VIEW_TYPE_SWITCH2) {
                 if (item.type == SWITCH_TYPE_BLUR_BARS) {
                     boolean enabled = !LiteMode.isBlurBarsOnly();
-                    MessagesController.getGlobalMainSettings().edit().putBoolean("meero_blur_bars_only", enabled).apply();
+                    LiteMode.setBlurBarsOnly(enabled);
                     ((TextCell) view).setChecked(enabled);
                 }
                 if (item.type == SWITCH_TYPE_SMOOTH_TRANSITIONS) {
@@ -166,6 +166,8 @@ public class LiteModeSettingsActivity extends BaseFragment {
                 }
             }
             GlassEngine.getCurrentGlassSettings();
+            updateValues();
+            updateItems();
         });
 
         fragmentView = contentView;

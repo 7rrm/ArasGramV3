@@ -213,6 +213,11 @@ public class LiteMode {
         return MessagesController.getGlobalMainSettings().getBoolean("meero_blur_bars_only", false);
     }
 
+    public static void setBlurBarsOnly(boolean enabled) {
+        MessagesController.getGlobalMainSettings().edit().putBoolean("meero_blur_bars_only", enabled).apply();
+        if (enabled) setAllFlags(getValue(true) & ~FLAG_CHAT_BLUR);
+    }
+
     public static boolean isLiquidGlassSupported() {
         return Build.VERSION.SDK_INT >= 33;
     }
@@ -244,6 +249,9 @@ public class LiteMode {
     }
 
     public static void setAllFlags(int flags) {
+        if ((flags & FLAG_CHAT_BLUR) != 0 && isBlurBarsOnly()) {
+            MessagesController.getGlobalMainSettings().edit().putBoolean("meero_blur_bars_only", false).apply();
+        }
         // in settings it is already handled. would you handle it? 🫵
         // onFlagsUpdate(value, flags);
         value = flags;

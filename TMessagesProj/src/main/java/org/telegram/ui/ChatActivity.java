@@ -17433,7 +17433,7 @@ public class ChatActivity extends BaseFragment implements
         int maxAdapterPosition = -1;
         int minAdapterPosition = -1;
 
-        boolean blurEnabled = SharedConfig.chatBlurEnabled();
+        boolean blurEnabled = SharedConfig.chatBarBlurEnabled();
 
         MessageObject messageStarter = isTopic ? topicStarterMessageObject : threadMessageObject;
 

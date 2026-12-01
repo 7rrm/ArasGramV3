@@ -1899,6 +1899,11 @@ public class SharedConfig {
         return Build.VERSION.SDK_INT >= 31 || BuildVars.DEBUG_PRIVATE_VERSION;
     }
 
+    public static boolean chatBarBlurEnabled() {
+        return canBlurChat() && (LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)
+                || (LiteMode.isBlurBarsOnly() && !LiteMode.isPowerSaverApplied()));
+    }
+
     public static boolean chatBlurEnabled() {
         return canBlurChat() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR);
     }

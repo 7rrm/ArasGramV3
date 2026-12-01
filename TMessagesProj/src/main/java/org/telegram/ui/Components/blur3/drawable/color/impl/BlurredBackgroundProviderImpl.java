@@ -471,7 +471,7 @@ public class BlurredBackgroundProviderImpl {
     public static boolean checkBlurEnabled(int currentAccount, Theme.ResourcesProvider resourcesProvider) {
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         final boolean isLight = !isDark;
-        boolean blurEnabled = SharedConfig.chatBlurEnabled();
+        boolean blurEnabled = SharedConfig.chatBarBlurEnabled();
         if (blurEnabled && isLight) {
             if (MessagesController.getInstance(currentAccount).config.disableBlurInLightTheme.get()) {
                 blurEnabled = false;
