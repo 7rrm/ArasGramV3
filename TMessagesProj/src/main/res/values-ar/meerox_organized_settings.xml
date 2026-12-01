@@ -19,4 +19,5 @@
     <string name="MeeroGroupTools">الأدوات</string>
     <string name="MeeroGroupData">البيانات</string>
     <string name="MeeroGroupAbout">حول</string>
+    <string name="HmsaCommandName">اسم الأمر</string>
 </resources>

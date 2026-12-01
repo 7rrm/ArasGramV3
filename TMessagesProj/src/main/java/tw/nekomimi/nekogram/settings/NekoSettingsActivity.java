@@ -150,7 +150,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     @Override
     protected void updateRows() {
         super.updateRows();
-        iosRowsMode = true;
+        iosRowsMode = tw.nekomimi.nekogram.MeeroGlassTheme.enabled();
         lastGlassMode = tw.nekomimi.nekogram.MeeroGlassTheme.enabled();
         organizedDataHeader = organizedAboutHeader = organizedAboutGap = -1;
         iosHeroRow = iosGapOne = iosGapTwo = iosGapThree = iosFooterRow = -1;
@@ -161,8 +161,6 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             java.util.Arrays.fill(organizedRows, -1);
             iosHeroRow = organizedCategory == 0 ? addRow() : -1;
             if (organizedCategory == 0) {
-                meeroRow = addRow();
-                iosGapOne = addRow();
                 meeroHeaderCategories = addRow();
                 organizedRows[0] = addRow(); organizedRows[1] = addRow();
                 iosGapOne = addRow(); meeroHeaderData = addRow();
@@ -175,7 +173,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                 resetSettingsRow = addRow(); appRestartRow = addRow();
                 organizedAboutGap = addRow(); organizedAboutHeader = addRow(); aboutRow = addRow();
             } else if (organizedCategory == 1) {
-                generalRow = addRow(); mixerRow = addRow(); fontsRow = addRow();
+                meeroRow = addRow(); generalRow = addRow(); mixerRow = addRow(); fontsRow = addRow();
             } else if (organizedCategory == 2) {
                 generalRow = addRow(); chatRow = addRow();
             } else if (organizedCategory == 3) {
@@ -240,10 +238,10 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         // MeeroX: group the two header buttons under one rounded surface, the
         // way the chats header does. This screen has no liquid-glass factory,
         // so the capsule is a tinted rounded rect rather than real blur.
-        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+        if (iosRowsMode) {
             applyCompactTitle();
         } else {
-            applyCompactTitle();
+            actionBar.setTitle(getActionBarTitle());
             meeroGroupHeaderButtons(menu);
         }
 
@@ -276,11 +274,13 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             }
         }
         super.onResume();
-        if (tw.nekomimi.nekogram.MeeroIosSettings.enabled()) {
+        if (iosRowsMode) {
             applyCompactTitle();
             if (iosHeaderMenu != null) iosHeaderMenu.setBackground(null);
         } else {
-            applyCompactTitle();
+            actionBar.doNotDrawCenterGlass = false;
+            actionBar.setCenterTitleAndGlass(false);
+            actionBar.setTitle(getActionBarTitle());
             if (iosHeaderMenu != null) meeroGroupHeaderButtons(iosHeaderMenu);
         }
     }

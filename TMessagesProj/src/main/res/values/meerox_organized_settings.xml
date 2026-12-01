@@ -19,4 +19,5 @@
     <string name="MeeroGroupTools">Tools</string>
     <string name="MeeroGroupData">Data</string>
     <string name="MeeroGroupAbout">About</string>
+    <string name="HmsaCommandName">Command name</string>
 </resources>

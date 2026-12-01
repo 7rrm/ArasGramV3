@@ -32,7 +32,7 @@ import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 public final class MeeroIosSettings {
     private MeeroIosSettings() {}
 
-    public static boolean enabled() { return !MeeroGlassTheme.enabled(); }
+    public static boolean enabled() { return false; }
     private static boolean dark() { return MeeroGlassTheme.isNight(); }
     public static int background() { return dark() ? 0xFF000000 : 0xFFF2F2F7; }
     public static int surface() { return dark() ? 0xFF1C1C1E : Color.WHITE; }

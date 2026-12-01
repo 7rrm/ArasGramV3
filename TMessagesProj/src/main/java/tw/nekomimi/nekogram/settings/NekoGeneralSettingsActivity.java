@@ -317,7 +317,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
 
     public NekoGeneralSettingsActivity(int category) {
         this();
-        if (category == 0) return;
+        if (!tw.nekomimi.nekogram.MeeroGlassTheme.enabled() || category == 0) return;
         java.util.HashSet<AbstractConfigCell> wanted = new java.util.HashSet<>();
         switch (category) {
             case 1 -> { wanted.add(headerGeneral); wanted.add(headerAppearance); wanted.add(headerBlur); wanted.add(headerMainTabs); }

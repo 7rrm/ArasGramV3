@@ -442,7 +442,13 @@ public final class MeeroWhisper {
         verifyToken(token,owner,status,account);
     }
     private static void alert(Context c,String text){if(c!=null)new AlertDialog.Builder(c).setTitle(tr(R.string.HmsaWhisper)).setMessage(text).setPositiveButton(tr(R.string.HmsaOk),null).show();}
-    public static boolean isCommand(String s){return s.matches("(?s)^/(همسه|همسة|hmsa)(?:\\s.*|$)");}
+    public static String commandName() { return prefs().getBoolean("command_latin", false) ? "/hmsa" : "/همسه"; }
+    public static void setCommandLatin(boolean latin) { prefs().edit().putBoolean("command_latin", latin).apply(); }
+    private static String commandPattern() {
+        if (!prefs().contains("command_latin")) return "(همسه|همسة|hmsa)";
+        return prefs().getBoolean("command_latin", false) ? "hmsa" : "(همسه|همسة)";
+    }
+    public static boolean isCommand(String s){return s.matches("(?s)^/" + commandPattern() + "(?:\\s.*|$)");}
     public static boolean isUnsafeInlineDraft(String s) {
         String name=botName;
         return name!=null && s.regionMatches(true,0,"@"+name+" secret ",0,name.length()+9);
