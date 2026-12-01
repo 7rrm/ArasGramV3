@@ -40,12 +40,7 @@ public class MeeroWhisperSettingsActivity extends BaseNekoSettingsActivity {
         showDialog(b.create());
     }
     @Override protected void onItemClick(View view,int pos,float x,float y){
-        if(pos==commandRow){
-            tw.nekomimi.nekogram.ui.PopupBuilder picker = new tw.nekomimi.nekogram.ui.PopupBuilder(view);
-            picker.setItems(new String[]{"/همسه", "/hmsa"}, "/hmsa".equals(MeeroWhisper.commandName())?1:0, (i,unused)->{MeeroWhisper.setCommandLatin(i==1);redraw();return kotlin.Unit.INSTANCE;});
-            picker.show();
-        }
-        else if(pos==enableRow){MeeroWhisper.setEnabled(!MeeroWhisper.isEnabled());redraw();}
+        if(pos==enableRow){MeeroWhisper.setEnabled(!MeeroWhisper.isEnabled());redraw();}
         else if(pos==directRow){MeeroWhisper.setDirect(!MeeroWhisper.isDirect());redraw();}
         else if(pos==refreshRow){verify("");}
         else if(pos==tokenRow){tokenDialog();}
@@ -53,13 +48,13 @@ public class MeeroWhisperSettingsActivity extends BaseNekoSettingsActivity {
     private class Adapter extends BaseListAdapter {
         Adapter(Context c){super(c);}
         @Override public int getItemViewType(int p){return p==enableRow||p==directRow?TYPE_CHECK:p==problemRow?TYPE_DETAIL_SETTINGS:p==noteRow?TYPE_INFO_PRIVACY:TYPE_SETTINGS;}
-        @Override public boolean isEnabled(RecyclerView.ViewHolder h){int p=h.getAdapterPosition();return p==commandRow||p==enableRow||p==directRow||p==refreshRow||p==tokenRow;}
+        @Override public boolean isEnabled(RecyclerView.ViewHolder h){int p=h.getAdapterPosition();return p==enableRow||p==directRow||p==refreshRow||p==tokenRow;}
         @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h,int p,boolean partial){
             if(p==enableRow||p==directRow){((TextCheckCell)h.itemView).setTextAndCheck(tr(p==enableRow?R.string.HmsaEnable:R.string.HmsaDirectOption),p==enableRow?MeeroWhisper.isEnabled():MeeroWhisper.isDirect(),true);return;}
             if(p==problemRow){((TextDetailSettingsCell)h.itemView).setTextAndValue(tr(R.string.HmsaProblemTitle),MeeroWhisper.displayProblem(currentAccount),true);return;}
             if(p==noteRow){((TextInfoPrivacyCell)h.itemView).setText(tr(R.string.HmsaPageNote));return;}
             TextSettingsCell c=(TextSettingsCell)h.itemView;
-            if(p==commandRow)c.setTextAndValue(tr(R.string.HmsaCommandName),MeeroWhisper.commandName(),true);
+            if(p==commandRow)c.setTextAndValue(tr(R.string.HmsaCommandName),"/همسه  ·  /hmsa",true);
             else if(p==nameRow)c.setTextAndValue(tr(R.string.HmsaName),MeeroWhisper.savedBotName(),true);
             else if(p==botRow)c.setTextAndValue(tr(R.string.HmsaBot),MeeroWhisper.savedBotUser(),true);
             else if(p==statusRow)c.setTextAndValue(tr(R.string.HmsaStatus),checking?tr(R.string.HmsaChecking):MeeroWhisper.displayStatus(currentAccount),true);

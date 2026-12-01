@@ -357,20 +357,13 @@ public final class MeeroGlassSupport {
         private int max = -1;
 
         public void run(View v, int position, boolean glass) {
-            if (!glass || position <= max) {
-                v.animate().cancel();
-                v.setAlpha(1f);
-                v.setTranslationY(0f);
-                return;
-            }
-            max = position;
-            v.setAlpha(0f);
-            v.setTranslationY(AndroidUtilities.dp(uic(10, 10)));
-            v.animate().alpha(1f).translationY(0f)
-                    .setDuration((long) uic(11, 450))
-                    .setInterpolator(EASE)
-                    .setStartDelay((long) Math.min(position * uic(12, 45), uic(13, 315)))
-                    .start();
+            // These rows share one rounded background. Per-row translation and
+            // staggered alpha split the card at entry until a scroll rebind.
+            // Cancel recycled animations as well as avoiding new ones.
+            v.animate().cancel();
+            v.setAlpha(1f);
+            v.setTranslationY(0f);
+            max = Math.max(max, position);
         }
 
         public void reset() {
