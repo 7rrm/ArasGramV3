@@ -900,6 +900,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return actionBar != null ? actionBar : parentFragment != null ? parentFragment.getActionBar() : null;
     }
 
+    private int iosHeaderSize(float value) {
+        return iosHeaderBar() != null ? iosHeaderBar().getIosHeaderSize(value) : dp(value);
+    }
+
     // Coordinates are local to this container, not to the asymmetric free zone.
     private int iosHeaderCenterX() {
         int barWidth = iosHeaderBar() != null ? iosHeaderBar().getMeasuredWidth() : 0;
@@ -918,14 +922,14 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             int center = iosHeaderCenterX();
             int origin = getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams
                     ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : 0;
-            int safeLeft = dp(58) + backGrowth - origin;
-            int safeRight = width - leftPadding - dp(44) - 1 - dp(12);
-            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - dp(44));
+            int safeLeft = iosHeaderSize(44) + dp(14) + backGrowth - origin;
+            int safeRight = width - leftPadding - iosHeaderSize(44) - 1 - dp(12);
+            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - iosHeaderSize(32));
             padding = 0;
         }
-        int avatarSize = glassMode && isCentered() ? dp(40) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
+        int avatarSize = glassMode && isCentered() ? iosHeaderSize(40) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
-        if (glassMode && isCentered()) avatarImageView.setRoundRadius(dp(20));
+        if (glassMode && isCentered()) avatarImageView.setRoundRadius(avatarSize / 2);
         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
             subtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
@@ -1047,7 +1051,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (isCentered()) {
             // Keep the 44dp outer circle; inset the 40dp image by 2dp.
             avatarLeft = getWidth() - leftPadding - avatarImageView.getMeasuredWidth() - 1
-                    - (glassMode ? dp(2) : 0);
+                    - (glassMode ? iosHeaderSize(2) : 0);
         }
         avatarImageView.layout(avatarLeft, 1 + viewTop, avatarLeft + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
 

@@ -290,9 +290,20 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return glassMode && chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
     }
 
+    // Normalize the iPhone reference proportions to this bar's logical width.
+    public float getIosHeaderScale() {
+        int width = getMeasuredWidth();
+        if (width <= 0) width = AndroidUtilities.displaySize.x;
+        return Math.max(0.75f, Math.min(1f, width / (float) dp(440)));
+    }
+
+    public int getIosHeaderSize(float value) {
+        return Math.round(dp(value) * getIosHeaderScale());
+    }
+
     public int getBackPillGrowth() {
         return iosChatHeaderTrial() && backButtonImageView != null && NekoConfig.unreadBadgeOnBackButton.Bool()
-                ? backButtonImageView.iosBadgeGrowth() : 0;
+                ? Math.round(backButtonImageView.iosBadgeGrowth() * getIosHeaderScale()) : 0;
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
@@ -2528,7 +2539,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // menu-dependent "default" rect could shrink the capsule under the
             // text on chats with several menu icons; the pill's position now
             // follows the text, so the only real bound is the bar edges.
-            int targetWidth = iosChatHeaderTrial() ? textWidth + dp(44) : Math.max(dp(100), textWidth + dp(40)) + dp(15);
+            int targetWidth = iosChatHeaderTrial() ? textWidth + getIosHeaderSize(32) : Math.max(dp(100), textWidth + dp(40)) + dp(15);
             targetWidth = Math.min(getWidth() - dp(12), targetWidth);
 
             if (animated) {
@@ -2647,9 +2658,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
 
         if (iosChatHeaderTrial()) {
-            s = dp(44); sBack = dp(44);
-            if (glassDrawable != null) glassDrawable.setRadius(dp(22));
-            if (glassDrawableBack != null) glassDrawableBack.setRadius(dp(22));
+            s = getIosHeaderSize(44); sBack = getIosHeaderSize(44);
+            if (glassDrawable != null) glassDrawable.setRadius(s / 2f);
+            if (glassDrawableBack != null) glassDrawableBack.setRadius(sBack / 2f);
         }
 
         final float actionModeFactor = getActionModeFactor();
@@ -2706,7 +2717,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     if (chatAvatarContainer2.getSubtitleTextView() instanceof SimpleTextView) {
                         subtitleWidth = (int) ((SimpleTextView) chatAvatarContainer2.getSubtitleTextView()).getExactWidthIncludeDrawables();
                     }
-                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + dp(44)
+                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + getIosHeaderSize(32)
                             : Math.max(dp(100), Math.max(titleWidth, subtitleWidth) + dp(40)) + dp(15);
                     animatorAdaptiveWidth.forceFactor(width);
                 }
@@ -2805,7 +2816,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 if (avatar != null && avatar.getVisibility() == View.VISIBLE && avatar.getWidth() > 0) {
                     // Follow the actual image rather than the old 46dp menu slot.
                     // Drawable padding is shadow space: 40dp image + 2dp ring = 44dp.
-                    int inset = p + dp(2);
+                    int inset = p + getIosHeaderSize(2);
                     int x = Math.round(chatAvatarContainer2.getX() + avatar.getX());
                     int y = Math.round(chatAvatarContainer2.getY() + avatar.getY());
                     float tools = Math.max(searchFactor, actionModeFactor);
@@ -2928,6 +2939,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         public void onDraw(Canvas canvas) {
             if (iosChatHeaderTrial() && getActionModeFactor() == 0f) {
                 float cy = getHeight() / 2f;
+                canvas.save();
+                float scale = getIosHeaderScale();
+                // Align the scaled control inside the existing padded touch target.
+                canvas.translate(dp(6) * (1f - scale), 0);
+                canvas.scale(scale, scale, 0, cy);
                 int color = getItemsColor();
                 iosArrowPaint.setColor(color);
                 iosArrowPaint.setStyle(Paint.Style.STROKE);
@@ -2950,6 +2966,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     Paint.FontMetrics fm = iosBadgeText.getFontMetrics();
                     canvas.drawText(iosCount(), rect.centerX(), cy - (fm.ascent + fm.descent) / 2f, iosBadgeText);
                 }
+                canvas.restore();
                 return;
             }
             super.onDraw(canvas);
