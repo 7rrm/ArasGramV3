@@ -688,6 +688,17 @@ public class ChatActivityEnterView extends FrameLayout implements
     // pill layout. Reparenting is queued out of onDraw (view-tree edits are
     // illegal during a draw) and mirrored by the attach button's own
     // setAlpha/setScale/setVisibility overrides below.
+    private float meeroCompactComposerScale() {
+        if (!meeroIosComposer() || !tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()) return 1f;
+        int width = getMeasuredWidth();
+        if (width <= 0) width = AndroidUtilities.displaySize.x;
+        return Math.max(.75f, Math.min(1f, width / (float) dp(440)));
+    }
+
+    private int meeroComposerSize(float value) {
+        return Math.round(dp(value) * meeroCompactComposerScale());
+    }
+
     private FrameLayout meeroAttachWrap;
     private boolean meeroAttachSyncPosted;
     private android.graphics.Paint meeroPillStrokePaint;
@@ -3724,7 +3735,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
 
                     final boolean meeroIos234 = meeroIosComposer();
-                    final float r = meeroIos234 ? dpf2(22) : dpf2(19);
+                    final float r = meeroIos234 ? meeroComposerSize(22) : dpf2(19);
                     // MeeroX v133 (iOS composer): the mic/video disc becomes a
                     // neutral glass circle, matching the attach circle on the
                     // far side - iOS never paints the accent behind the mic.
@@ -3740,7 +3751,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     // the attach circle's exact twin; stock and non-iOS
                     // keep the old inset 38dp disc untouched.
                     final float margin = meeroIos ? 0 : dpf2(3);
-                    final float height = meeroIos ? dpf2(44) : dpf2(38);
+                    final float height = meeroIos ? meeroComposerSize(44) : dpf2(38);
                     final float width = height;
                     backgroundRect.set(
                             getMeasuredWidth() - width - margin,
@@ -16473,6 +16484,35 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (meeroIosComposer()) {
+            float scale = meeroCompactComposerScale();
+            if (messageEditText != null) {
+                messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18 * scale);
+                messageEditText.setPadding(0, Math.round(dp(7) * scale),
+                        messageEditText.getPaddingRight(), Math.round(dp(8) * scale));
+            }
+            if (meeroAttachWrap != null) {
+                ViewGroup.LayoutParams lp = meeroAttachWrap.getLayoutParams();
+                if (lp != null) lp.width = lp.height = meeroComposerSize(44);
+                meeroAttachWrap.setClipChildren(false);
+            }
+            if (attachButton != null) {
+                attachButton.setScaleX(scale);
+                attachButton.setScaleY(scale);
+            }
+            if (audioVideoSendButton != null) {
+                audioVideoSendButton.setPivotY(audioVideoSendButton.getHeight());
+                audioVideoSendButton.setPivotX(audioVideoSendButton.getWidth() - meeroComposerSize(22));
+                audioVideoSendButton.setScaleX(scale);
+                audioVideoSendButton.setScaleY(scale);
+            }
+            if (emojiButton != null) {
+                emojiButton.setPivotY(emojiButton.getHeight());
+                emojiButton.setScaleX(scale);
+                emojiButton.setScaleY(scale);
+            }
+            if (sendButton != null) sendButton.setCircleSize(meeroComposerSize(44));
+        }
         int wasHeight = textFieldContainer.getMeasuredHeight();
         if (botCommandsMenuButton != null && botCommandsMenuButton.getTag() != null) {
             botCommandsMenuButton.measure(widthMeasureSpec, heightMeasureSpec);
@@ -17908,7 +17948,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     messageEditText.getY() + messageEditText.getMeasuredHeight() + dp(4));
         } else if (meeroIos) {
             bottom = container.getMeasuredHeight();
-            top = Math.max(0, bottom - Math.max(dp(44), messageEditText.getMeasuredHeight() + dp(10)));
+            top = Math.max(0, bottom - Math.max(meeroComposerSize(44), messageEditText.getMeasuredHeight() + meeroComposerSize(10)));
         } else {
             top = Math.max(0, messageEditText.getY() - dp(4));
             bottom = Math.min(container.getMeasuredHeight(),

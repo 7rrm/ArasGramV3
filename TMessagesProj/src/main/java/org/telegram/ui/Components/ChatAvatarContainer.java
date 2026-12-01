@@ -205,7 +205,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     titleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.titleDp()));
                 }
                 if (subtitleTextView != null) {
-                    subtitleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.statusDp()));
+                    subtitleTextView.setTextSizePx(dp(meeroHeaderStatusDp()));
                 }
                 SimpleTextView largerTitle = titleTextLargerCopyView == null ? null : titleTextLargerCopyView.get();
                 if (largerTitle != null) {
@@ -213,7 +213,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 }
                 SimpleTextView largerSubtitle = subtitleTextLargerCopyView == null ? null : subtitleTextLargerCopyView.get();
                 if (largerSubtitle != null) {
-                    largerSubtitle.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.statusDp()));
+                    largerSubtitle.setTextSizePx(dp(meeroHeaderStatusDp()));
                 }
             }
             avatarImageView.setRoundRadius(dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp() / 2f));
@@ -900,6 +900,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return actionBar != null ? actionBar : parentFragment != null ? parentFragment.getActionBar() : null;
     }
 
+    private float meeroHeaderStatusDp() {
+        float size = tw.nekomimi.nekogram.MeeroTopBar.statusDp();
+        return glassMode && isCentered() && tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()
+                ? size - 1f : size;
+    }
+
     private int iosHeaderSize(float value) {
         return iosHeaderBar() != null ? iosHeaderBar().getIosHeaderSize(value) : dp(value);
     }
@@ -997,7 +1003,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         this.subtitleTextLargerCopyView.set(subtitleTextLargerCopyView);
         subtitleTextLargerCopyView.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubtitle));
         subtitleTextLargerCopyView.setTag(Theme.key_actionBarDefaultSubtitle);
-        subtitleTextLargerCopyView.setTextSizePx(dp(glassMode ? tw.nekomimi.nekogram.MeeroTopBar.statusDp() : 14));
+        subtitleTextLargerCopyView.setTextSizePx(dp(glassMode ? meeroHeaderStatusDp() : 14));
         subtitleTextLargerCopyView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
         if (subtitleTextView != null) {
             subtitleTextLargerCopyView.setText(subtitleTextView.getText());
@@ -1033,7 +1039,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             titleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.titleDp()));
         }
         if (subtitleTextView != null) {
-            subtitleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.statusDp()));
+            subtitleTextView.setTextSizePx(dp(meeroHeaderStatusDp()));
         }
         if (titleTextView != null && isCentered()) {
             titleTextView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
@@ -1131,7 +1137,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             int statusHeight = !hasStatus ? 0 : subtitleTextView != null
                     ? subtitleTextView.getTextHeight() : animatedSubtitleTextView.getTextHeight();
             int centerY = (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0) + actionBarHeight / 2;
-            int titleY = centerY - (titleHeight + statusHeight) / 2;
+            int titleY = centerY - (titleHeight + statusHeight) / 2 + dp(1);
             titleTextView.layout(l, titleY - titleTextView.getPaddingTop(),
                     l + titleTextView.getMeasuredWidth(), titleY + titleHeight + titleTextView.getPaddingBottom());
             if (hasStatus) {

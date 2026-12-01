@@ -41,7 +41,7 @@ public class MeeroGlareLayer {
         final float bandW = w * 0.65f;
         final float cx = l - bandW / 2f + phase * (w + bandW);
         clip.set(l, t, r, b);
-        band.set(cx - bandW / 2f, t - h, cx + bandW / 2f, b + h);
+        band.set(cx - bandW / 2f, t - w - h, cx + bandW / 2f, b + w + h);
         canvas.save();
         canvas.clipRect(clip);
         canvas.translate((l + r) / 2f, (t + b) / 2f);
