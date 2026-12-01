@@ -11570,6 +11570,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 } else {
                     int count = 0;
+                    // Match iOS: a pair shows both names; larger groups show
+                    // one name followed by the number of remaining typers.
+                    final int nameLimit = arr.size() > 2 ? 1 : 2;
                     StringBuilder label = new StringBuilder();
                     for (PrintingUser pu : arr) {
                         TLRPC.User user = getUser(pu.userId);
@@ -11580,24 +11583,23 @@ public class MessagesController extends BaseController implements NotificationCe
                             label.append(getUserNameForTyping(user));
                             count++;
                         }
-                        if (count == 2) {
+                        if (count == nameLimit) {
                             break;
                         }
                     }
                     if (label.length() != 0) {
-                        if (count == 1) {
+                        if (arr.size() > 2) {
+                            int remaining = arr.size() - count;
+                            String plural = LocaleController.getPluralString("AndMoreTypingGroup", remaining);
+                            try {
+                                text = String.format(plural, label.toString(), remaining);
+                            } catch (Exception e) {
+                                text = "LOC_ERR: AndMoreTypingGroup";
+                            }
+                        } else if (count == 1) {
                             text = LocaleController.formatString("IsTypingGroup", R.string.IsTypingGroup, label.toString());
                         } else {
-                            if (arr.size() > 2) {
-                                String plural = LocaleController.getPluralString("AndMoreTypingGroup", arr.size() - 2);
-                                try {
-                                    text = String.format(plural, label.toString(), arr.size() - 2);
-                                } catch (Exception e) {
-                                    text = "LOC_ERR: AndMoreTypingGroup";
-                                }
-                            } else {
-                                text = LocaleController.formatString("AreTypingGroup", R.string.AreTypingGroup, label.toString());
-                            }
+                            text = LocaleController.formatString("AreTypingGroup", R.string.AreTypingGroup, label.toString());
                         }
                         type = 0;
                     }
