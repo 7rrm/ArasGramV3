@@ -923,9 +923,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - dp(44));
             padding = 0;
         }
-        int avatarSize = glassMode && isCentered() ? dp(42) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
+        int avatarSize = glassMode && isCentered() ? dp(40) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
-        if (glassMode && isCentered()) avatarImageView.setRoundRadius(dp(21));
+        if (glassMode && isCentered()) avatarImageView.setRoundRadius(dp(20));
         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
             subtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
@@ -1045,9 +1045,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
         int avatarLeft = 1 + leftPadding;
         if (isCentered()) {
-            // Match the 44dp title pill: 42dp image plus a thin 1dp ring.
+            // Keep the 44dp outer circle; inset the 40dp image by 2dp.
             avatarLeft = getWidth() - leftPadding - avatarImageView.getMeasuredWidth() - 1
-                    - (glassMode ? dp(1) : 0);
+                    - (glassMode ? dp(2) : 0);
         }
         avatarImageView.layout(avatarLeft, 1 + viewTop, avatarLeft + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
 
