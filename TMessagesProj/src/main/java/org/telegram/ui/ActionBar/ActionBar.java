@@ -292,9 +292,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     // Normalize the iPhone reference proportions to this bar's logical width.
     public float getIosHeaderScale() {
+        if (!NekoConfig.meeroCompactChatCapsules.Bool()) return 1f;
         int width = getMeasuredWidth();
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         return Math.max(0.75f, Math.min(1f, width / (float) dp(440)));
+    }
+
+    public int getIosHeaderTextPadding() {
+        return NekoConfig.meeroCompactChatCapsules.Bool() ? getIosHeaderSize(40) : dp(44);
     }
 
     public int getIosHeaderSize(float value) {
@@ -2539,7 +2544,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // menu-dependent "default" rect could shrink the capsule under the
             // text on chats with several menu icons; the pill's position now
             // follows the text, so the only real bound is the bar edges.
-            int targetWidth = iosChatHeaderTrial() ? textWidth + getIosHeaderSize(32) : Math.max(dp(100), textWidth + dp(40)) + dp(15);
+            int targetWidth = iosChatHeaderTrial() ? textWidth + getIosHeaderTextPadding() : Math.max(dp(100), textWidth + dp(40)) + dp(15);
             targetWidth = Math.min(getWidth() - dp(12), targetWidth);
 
             if (animated) {
@@ -2717,7 +2722,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     if (chatAvatarContainer2.getSubtitleTextView() instanceof SimpleTextView) {
                         subtitleWidth = (int) ((SimpleTextView) chatAvatarContainer2.getSubtitleTextView()).getExactWidthIncludeDrawables();
                     }
-                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + getIosHeaderSize(32)
+                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + getIosHeaderTextPadding()
                             : Math.max(dp(100), Math.max(titleWidth, subtitleWidth) + dp(40)) + dp(15);
                     animatorAdaptiveWidth.forceFactor(width);
                 }

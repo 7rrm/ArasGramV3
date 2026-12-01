@@ -924,7 +924,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : 0;
             int safeLeft = iosHeaderSize(44) + dp(14) + backGrowth - origin;
             int safeRight = width - leftPadding - iosHeaderSize(44) - 1 - dp(12);
-            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - iosHeaderSize(32));
+            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - (iosHeaderBar() != null ? iosHeaderBar().getIosHeaderTextPadding() : dp(44)));
             padding = 0;
         }
         int avatarSize = glassMode && isCentered() ? iosHeaderSize(40) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
@@ -1121,6 +1121,24 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     ? l + (titleTextView.getMeasuredWidth() - animatedSubtitleTextView.getMeasuredWidth()) / 2
                     : l;
             animatedSubtitleTextView.layout(subtitleL, subtitleTop, subtitleL + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
+        }
+        // Compact chrome has less height, but font sizes remain user-controlled.
+        // Center the actual two-line block, not offsets measured from the avatar.
+        if (glassMode && isCentered() && tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()) {
+            View status = getSubtitleTextView();
+            boolean hasStatus = status != null && status.getVisibility() != GONE;
+            int titleHeight = titleTextView.getTextHeight();
+            int statusHeight = !hasStatus ? 0 : subtitleTextView != null
+                    ? subtitleTextView.getTextHeight() : animatedSubtitleTextView.getTextHeight();
+            int centerY = (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0) + actionBarHeight / 2;
+            int titleY = centerY - (titleHeight + statusHeight) / 2;
+            titleTextView.layout(l, titleY - titleTextView.getPaddingTop(),
+                    l + titleTextView.getMeasuredWidth(), titleY + titleHeight + titleTextView.getPaddingBottom());
+            if (hasStatus) {
+                int statusX = iosHeaderCenterX() - status.getMeasuredWidth() / 2;
+                status.layout(statusX, titleY + titleHeight, statusX + status.getMeasuredWidth(),
+                        titleY + titleHeight + statusHeight);
+            }
         }
         SimpleTextView subtitleTextLargerCopyView = this.subtitleTextLargerCopyView.get();
         if (subtitleTextLargerCopyView != null) {

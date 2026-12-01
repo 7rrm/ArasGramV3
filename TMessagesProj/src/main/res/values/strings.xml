@@ -11823,4 +11823,6 @@
     <string name="MeeroIconViolet">Violet</string>
     <string name="MeeroIconMidnight">Midnight</string>
     <string name="MeeroBlurBarsOnly">Blur chat bars only</string>
+    <string name="MeeroCompactCapsulesTitle">Compact chat capsules</string>
+    <string name="MeeroCompactCapsulesDesc">Off: previous larger size. On: smaller capsules and avatar, with centered name and status.</string>
 </resources>

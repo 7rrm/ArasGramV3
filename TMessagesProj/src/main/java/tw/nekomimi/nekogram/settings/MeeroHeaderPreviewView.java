@@ -68,6 +68,7 @@ public class MeeroHeaderPreviewView extends FrameLayout {
 
     private boolean lastCentered;
     private boolean lastAdaptive;
+    private boolean lastCompact;
 
     public MeeroHeaderPreviewView(Context context, BaseFragment fragment, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -83,6 +84,7 @@ public class MeeroHeaderPreviewView extends FrameLayout {
         removeAllViews();
         lastCentered = meeroEffectiveCentered();
         lastAdaptive = meeroEffectiveAdaptive();
+        lastCompact = NekoConfig.meeroCompactChatCapsules.Bool();
 
         actionBar = new ActionBar(getContext());
         actionBar.setOccupyStatusBar(false);
@@ -258,7 +260,7 @@ public class MeeroHeaderPreviewView extends FrameLayout {
         public void run() {
             boolean centered = meeroEffectiveCentered();
             boolean adaptive = meeroEffectiveAdaptive();
-            if (centered != lastCentered || adaptive != lastAdaptive) {
+            if (centered != lastCentered || adaptive != lastAdaptive || lastCompact != NekoConfig.meeroCompactChatCapsules.Bool()) {
                 meeroBuild(); // pristine rebirth, reference-rebuild style
             } else {
                 meeroRefreshCapsule();

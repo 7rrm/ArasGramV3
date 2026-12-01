@@ -1468,4 +1468,6 @@
     <string name="MeeroIconViolet">بنفسجي</string>
     <string name="MeeroIconMidnight">أسود ليلي</string>
     <string name="MeeroBlurBarsOnly">الضبابية لأشرطة المحادثة فقط</string>
+    <string name="MeeroCompactCapsulesTitle">مقاس الكبسولات المصغّر</string>
+    <string name="MeeroCompactCapsulesDesc">مطفأ: المقاس السابق الأكبر. مفعّل: كبسولات وصورة أصغر، مع توسيط الاسم والحالة.</string>
 </resources>
