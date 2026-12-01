@@ -916,7 +916,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : 0;
             int safeLeft = dp(58) + backGrowth - origin;
             int safeRight = width - leftPadding - dp(44) - 1 - dp(12);
-            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - dp(24));
+            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - dp(44));
             padding = 0;
         }
         int avatarSize = glassMode && isCentered() ? dp(38) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;

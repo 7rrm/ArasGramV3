@@ -2528,7 +2528,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             // menu-dependent "default" rect could shrink the capsule under the
             // text on chats with several menu icons; the pill's position now
             // follows the text, so the only real bound is the bar edges.
-            int targetWidth = iosChatHeaderTrial() ? textWidth + dp(24) : Math.max(dp(100), textWidth + dp(40)) + dp(15);
+            int targetWidth = iosChatHeaderTrial() ? textWidth + dp(44) : Math.max(dp(100), textWidth + dp(40)) + dp(15);
             targetWidth = Math.min(getWidth() - dp(12), targetWidth);
 
             if (animated) {
@@ -2706,7 +2706,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     if (chatAvatarContainer2.getSubtitleTextView() instanceof SimpleTextView) {
                         subtitleWidth = (int) ((SimpleTextView) chatAvatarContainer2.getSubtitleTextView()).getExactWidthIncludeDrawables();
                     }
-                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + dp(24)
+                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + dp(44)
                             : Math.max(dp(100), Math.max(titleWidth, subtitleWidth) + dp(40)) + dp(15);
                     animatorAdaptiveWidth.forceFactor(width);
                 }
@@ -2793,7 +2793,24 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         // the selection tools. Restored in every mode; the ⋮ glyph stays
         // hidden in the centered header (v265) - only the glass returns.
         if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu) {
-            glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
+            int menuLeft = getWidth() - Math.max(s, menuWidth) - p * 2;
+            int menuTop = t, menuRight = getWidth(), menuBottom = b;
+            if (iosChatHeaderTrial()) {
+                View avatar = chatAvatarContainer2.getAvatarImageView();
+                if (avatar != null && avatar.getVisibility() == View.VISIBLE && avatar.getWidth() > 0) {
+                    // Follow the actual image rather than the old 46dp menu slot.
+                    // Drawable padding is shadow space: visible ring is only 2dp.
+                    int inset = p + dp(2);
+                    int x = Math.round(chatAvatarContainer2.getX() + avatar.getX());
+                    int y = Math.round(chatAvatarContainer2.getY() + avatar.getY());
+                    float tools = Math.max(searchFactor, actionModeFactor);
+                    menuLeft = Math.round(lerp(x - inset, menuLeft, tools));
+                    menuTop = Math.round(lerp(y - inset, menuTop, tools));
+                    menuRight = Math.round(lerp(x + avatar.getWidth() + inset, menuRight, tools));
+                    menuBottom = Math.round(lerp(y + avatar.getHeight() + inset, menuBottom, tools));
+                }
+            }
+            glassDrawableMenu.setBounds(menuLeft, menuTop, menuRight, menuBottom);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);
         }
