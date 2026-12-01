@@ -286,8 +286,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return dp(46) + dp(6) * 2;
     }
 
+    private boolean iosChatHeaderTrial() {
+        return glassMode && chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
+    }
+
     public int getBackPillGrowth() {
-        return 0; // MeeroX v254: normal unread-chip only (iOS counter pill intentionally not ported - his pick)
+        return iosChatHeaderTrial() && backButtonImageView != null && NekoConfig.unreadBadgeOnBackButton.Bool()
+                ? backButtonImageView.iosBadgeGrowth() : 0;
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
@@ -1515,7 +1520,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
-            backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54), MeasureSpec.EXACTLY), actionBarHeightSpec);
+            backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54) + getBackPillGrowth(), MeasureSpec.EXACTLY), actionBarHeightSpec);
             textLeft = dp(AndroidUtilities.isTablet() ? 80 : 72);
         } else {
             textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
@@ -2514,14 +2519,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             if (chatAvatarContainer2.getSubtitleTextView() instanceof SimpleTextView) {
                 subtitleWidth = (int) ((SimpleTextView) chatAvatarContainer2.getSubtitleTextView()).getExactWidthIncludeDrawables();
             }
+            if (iosChatHeaderTrial() && chatAvatarContainer2.getSubtitleTextView() instanceof org.telegram.ui.Components.AnimatedTextView) {
+                subtitleWidth = ((org.telegram.ui.Components.AnimatedTextView) chatAvatarContainer2.getSubtitleTextView()).width();
+            }
             int textWidth = Math.max(titleWidth, subtitleWidth);
 
             // MeeroX v262: clamp to the bar itself only. The v254 clamp to the
             // menu-dependent "default" rect could shrink the capsule under the
             // text on chats with several menu icons; the pill's position now
             // follows the text, so the only real bound is the bar edges.
-            int targetWidth = Math.max(dp(100), textWidth + dp(40));
-            targetWidth += dp(15);
+            int targetWidth = iosChatHeaderTrial() ? textWidth + dp(24) : Math.max(dp(100), textWidth + dp(40)) + dp(15);
             targetWidth = Math.min(getWidth() - dp(12), targetWidth);
 
             if (animated) {
@@ -2639,6 +2646,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
 
+        if (iosChatHeaderTrial()) {
+            s = dp(44); sBack = dp(44);
+            if (glassDrawable != null) glassDrawable.setRadius(dp(22));
+            if (glassDrawableBack != null) glassDrawableBack.setRadius(dp(22));
+        }
+
         final float actionModeFactor = getActionModeFactor();
         final int menuWidthA = hasForcedMenuWidth ? forcedMenuWidth : (int) animatorMenuItemsWidth.getFactor();
         final int menuWidth = hasForcedMenuMinWidth ? Math.max((int) (forcedMenuMinWidth * (1f - searchFactor)), menuWidthA) : menuWidthA;
@@ -2663,7 +2676,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     // (the drawable's own 6dp padding separates the two pills
                     // visually, matching the reference's touching-capsules look)
                     ? meeroPreviewBackZoneEndPx - p
-                    : lerp(hasBackButton ? sBack + p : 0, sBack + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
+                    : lerp(hasBackButton ? sBack + p : 0, sBack + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue()) + getBackPillGrowth();
             final int rightDefault = getWidth() - rightOffset;
             final int widthDefault = rightDefault - leftDefault;
             final int left, right;
@@ -2693,8 +2706,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     if (chatAvatarContainer2.getSubtitleTextView() instanceof SimpleTextView) {
                         subtitleWidth = (int) ((SimpleTextView) chatAvatarContainer2.getSubtitleTextView()).getExactWidthIncludeDrawables();
                     }
-                    width = Math.max(dp(100), Math.max(titleWidth, subtitleWidth) + dp(40));
-                    width += dp(15);
+                    width = iosChatHeaderTrial() ? Math.max(titleWidth, subtitleWidth) + dp(24)
+                            : Math.max(dp(100), Math.max(titleWidth, subtitleWidth) + dp(40)) + dp(15);
                     animatorAdaptiveWidth.forceFactor(width);
                 }
                 // MeeroX v279 (his report: long chat names merge the title
@@ -2761,7 +2774,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         if (glassDrawableBack != null && hasBackButton) {
-            glassDrawableBack.setBounds(0, tBack, sBack + p * 2, bBack);
+            glassDrawableBack.setBounds(0, tBack, sBack + p * 2 + getBackPillGrowth(), bBack);
             glassDrawableBack.draw(canvas);
         }
         // MeeroX v272 (his order, «كان موجود افتراضي كان»): v263 wrongly
@@ -2872,8 +2885,44 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         // list, folders, etc.) and must keep the accent blue.
         private final Paint meeroBadgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+        private final Paint iosBadgeText = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint iosArrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path iosArrow = new Path();
+        private String iosCount() { return unreadCount > 99 ? "99+" : Integer.toString(unreadCount); }
+        int iosBadgeGrowth() {
+            if (unreadCount <= 0) return 0;
+            iosBadgeText.setTextSize(dp(13));
+            iosBadgeText.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            return Math.max(dp(18), (int) Math.ceil(iosBadgeText.measureText(iosCount())) + dp(10)) - dp(3);
+        }
+
         @Override
         public void onDraw(Canvas canvas) {
+            if (iosChatHeaderTrial() && searchFactor == 0f && getActionModeFactor() == 0f) {
+                float cy = getHeight() / 2f;
+                int color = getItemsColor();
+                iosArrowPaint.setColor(color);
+                iosArrowPaint.setStyle(Paint.Style.STROKE);
+                iosArrowPaint.setStrokeWidth(dp(2));
+                iosArrowPaint.setStrokeCap(Paint.Cap.ROUND);
+                iosArrowPaint.setStrokeJoin(Paint.Join.ROUND);
+                iosArrow.reset();
+                iosArrow.moveTo(dp(24.6f), cy - dp(8));
+                iosArrow.lineTo(dp(17), cy);
+                iosArrow.lineTo(dp(24.6f), cy + dp(8));
+                canvas.drawPath(iosArrow, iosArrowPaint);
+                if (unreadCount > 0 && NekoConfig.unreadBadgeOnBackButton.Bool()) {
+                    int width = iosBadgeGrowth() + dp(3);
+                    rect.set(dp(30), cy - dp(10), dp(30) + width, cy + dp(10));
+                    meeroBadgePaint.setColor(color);
+                    canvas.drawRoundRect(rect, dp(10), dp(10), meeroBadgePaint);
+                    iosBadgeText.setColor(Color.WHITE);
+                    iosBadgeText.setTextAlign(Paint.Align.CENTER);
+                    Paint.FontMetrics fm = iosBadgeText.getFontMetrics();
+                    canvas.drawText(iosCount(), rect.centerX(), cy - (fm.ascent + fm.descent) / 2f, iosBadgeText);
+                }
+                return;
+            }
             super.onDraw(canvas);
             if (countLayout == null || unreadCount == 0)
                 return;
@@ -2903,6 +2952,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 String countString = count > 99 ? "99+" : Integer.toString(count);
                 int countWidth = count == 0 ? 0 : Math.max(AndroidUtilities.dp(12), (int) Math.ceil(Theme.dialogs_countTextPaint.measureText(countString)));
                 countLayout = new StaticLayout(countString, Theme.dialogs_countTextPaint, countWidth, Layout.Alignment.ALIGN_CENTER, 1.0f, 0.0f, false);
+                if (iosChatHeaderTrial()) { ActionBar.this.requestLayout(); ActionBar.this.invalidate(); }
                 invalidate();
             }
         }

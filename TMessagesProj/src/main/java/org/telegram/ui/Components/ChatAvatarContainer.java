@@ -900,8 +900,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int padding = isCentered() ? dp(isPreviewMode() ? 35 : 10) : 0;
         final int width = MeasureSpec.getSize(widthMeasureSpec);
-        final int availableWidth = width - dp(((avatarImageView.getVisibility() == VISIBLE || isCentered()) ? 54 : 0) + 16);
-        avatarImageView.measure(MeasureSpec.makeMeasureSpec(dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2, MeasureSpec.EXACTLY));
+        final int backGrowth = glassMode && isCentered() && parentFragment != null ? parentFragment.getActionBar().getBackPillGrowth() : 0;
+        final int availableWidth = Math.max(dp(24), width - dp(((avatarImageView.getVisibility() == VISIBLE || isCentered()) ? 54 : 0) + 16) - backGrowth);
+        int avatarSize = glassMode && isCentered() ? dp(44) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
+        avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
+        if (glassMode && isCentered()) avatarImageView.setRoundRadius(dp(22));
         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
             subtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
@@ -1007,6 +1010,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (subtitleTextView != null) {
             subtitleTextView.setTextSizePx(dp(tw.nekomimi.nekogram.MeeroTopBar.statusDp()));
         }
+        if (titleTextView != null && isCentered()) {
+            titleTextView.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        }
         glassMode = true;
     }
 
@@ -1034,6 +1040,11 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             // fall back too far right. dp(9) is the measured truth.
             final int centerX = getWidth() / 2 - dp(9);
             l = Math.max(leftPadding, Math.min(centerX - titleTextView.getMeasuredWidth() / 2, avatarLeft - dp(16) - titleTextView.getMeasuredWidth()));
+        } else if (isCentered() && glassMode) {
+            int growth = parentFragment != null ? parentFragment.getActionBar().getBackPillGrowth() : 0;
+            int zoneLeft = leftPadding + dp(6) + growth;
+            int zoneRight = avatarLeft - dp(12);
+            l = Math.max(zoneLeft, (zoneLeft + zoneRight - titleTextView.getMeasuredWidth()) / 2);
         } else if (isCentered()) {
             l = leftPadding + (isPreviewMode() ? dp(AndroidUtilities.isTablet() ? 80 : 72) / 2 : dp(6));
         } else {
@@ -1077,12 +1088,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (subtitleTextView != null) {
             // preview centering: subtitle sits exactly under the title
             // (widths differ, so they cannot share one left edge)
-            final int subtitleL = isCentered() && meeroPreviewTitleCenter
+            final int subtitleL = isCentered() && (meeroPreviewTitleCenter || glassMode)
                     ? l + (titleTextView.getMeasuredWidth() - subtitleTextView.getMeasuredWidth()) / 2
                     : l;
             subtitleTextView.layout(subtitleL, subtitleTop, subtitleL + subtitleTextView.getMeasuredWidth(), subtitleTop + subtitleTextView.getTextHeight());
         } else if (animatedSubtitleTextView != null) {
-            final int subtitleL = isCentered() && meeroPreviewTitleCenter
+            final int subtitleL = isCentered() && (meeroPreviewTitleCenter || glassMode)
                     ? l + (titleTextView.getMeasuredWidth() - animatedSubtitleTextView.getMeasuredWidth()) / 2
                     : l;
             animatedSubtitleTextView.layout(subtitleL, subtitleTop, subtitleL + animatedSubtitleTextView.getMeasuredWidth(), subtitleTop + animatedSubtitleTextView.getTextHeight());
