@@ -445,7 +445,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             addView(animatedSubtitleTextView);
         } else {
             subtitleTextView = new SimpleTextConnectedView(context, subtitleTextLargerCopyView);
-            subtitleTextView.setEllipsizeByGradient(true);
+            subtitleTextView.setEllipsizeByGradient(!isCentered());
             subtitleTextView.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubtitle));
             subtitleTextView.setTag(Theme.key_actionBarDefaultSubtitle);
             subtitleTextView.setTextSize(14);
@@ -1431,9 +1431,49 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     }
 
     public void onDestroy() {
+        if (iosActivityTransition != null) iosActivityTransition.cancel();
         if (sharedMediaPreloader != null) {
             sharedMediaPreloader.onDestroy(parentFragment);
         }
+    }
+
+    private int iosActivityKind = -1;
+    private android.animation.ValueAnimator iosActivityTransition;
+
+    // iOS ChatTitleActivityContentNode: whole-line fade/slide by 4pt, not word morphing.
+    private void transitionIosActivity(int kind, boolean animated) {
+        if (!glassMode || !isCentered() || subtitleTextView == null) return;
+        boolean change = iosActivityKind >= 0 && iosActivityKind != kind;
+        iosActivityKind = kind;
+        if (!change || !animated || subtitleTextView.getWidth() <= 0 || subtitleTextView.getHeight() <= 0) return;
+        if (iosActivityTransition != null) iosActivityTransition.cancel();
+        final SimpleTextView view = subtitleTextView;
+        final android.graphics.Bitmap snapshot = android.graphics.Bitmap.createBitmap(
+                view.getWidth(), view.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(snapshot));
+        final android.graphics.drawable.BitmapDrawable outgoing = new android.graphics.drawable.BitmapDrawable(getResources(), snapshot);
+        final int x = view.getLeft(), y = view.getTop();
+        outgoing.setBounds(x, y, x + view.getWidth(), y + view.getHeight());
+        getOverlay().add(outgoing);
+        iosActivityTransition = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        iosActivityTransition.setDuration(200);
+        iosActivityTransition.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            outgoing.setAlpha(Math.round(255 * (1f - f)));
+            int dy = Math.round(dp(4) * f);
+            outgoing.setBounds(x, y + dy, x + view.getWidth(), y + view.getHeight() + dy);
+            view.setAlpha(f);
+            view.setTranslationY(-dp(4) * (1f - f));
+        });
+        iosActivityTransition.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                getOverlay().remove(outgoing);
+                view.setAlpha(1f);
+                view.setTranslationY(0f);
+                iosActivityTransition = null;
+            }
+        });
+        iosActivityTransition.start();
     }
 
     private void setTypingAnimation(boolean start) {
@@ -1688,6 +1728,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             useOnlineColor = true;
             setTypingAnimation(true);
         }
+        Integer iosPrintingType = TextUtils.isEmpty(printString) ? null : MessagesController.getInstance(currentAccount)
+                .getPrintingStringType(parentFragment.getDialogId(), parentFragment.getThreadId());
+        transitionIosActivity(iosPrintingType == null ? 0 : iosPrintingType + 1, animated);
         lastSubtitleColorKey = useOnlineColor ? Theme.key_chat_status : Theme.key_actionBarDefaultSubtitle;
         if (lastSubtitle == null) {
             if (subtitleTextView != null) {
