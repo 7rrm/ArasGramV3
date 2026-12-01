@@ -896,15 +896,32 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         subtitleTextView.setTag(subtitle);
     }
 
+    // Coordinates are local to this container, not to the asymmetric free zone.
+    private int iosHeaderCenterX() {
+        int barWidth = parentFragment != null ? parentFragment.getActionBar().getMeasuredWidth() : 0;
+        int origin = getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams
+                ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : getLeft();
+        return barWidth > 0 ? barWidth / 2 - origin : getMeasuredWidth() / 2;
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int padding = isCentered() ? dp(isPreviewMode() ? 35 : 10) : 0;
         final int width = MeasureSpec.getSize(widthMeasureSpec);
         final int backGrowth = glassMode && isCentered() && parentFragment != null ? parentFragment.getActionBar().getBackPillGrowth() : 0;
-        final int availableWidth = Math.max(dp(24), width - dp(((avatarImageView.getVisibility() == VISIBLE || isCentered()) ? 54 : 0) + 16) - backGrowth);
-        int avatarSize = glassMode && isCentered() ? dp(44) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
+        int availableWidth = Math.max(dp(24), width - dp(((avatarImageView.getVisibility() == VISIBLE || isCentered()) ? 54 : 0) + 16) - backGrowth);
+        if (glassMode && isCentered()) {
+            int center = iosHeaderCenterX();
+            int origin = getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams
+                    ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : 0;
+            int safeLeft = dp(58) + backGrowth - origin;
+            int safeRight = width - leftPadding - dp(44) - 1 - dp(12);
+            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - dp(24));
+            padding = 0;
+        }
+        int avatarSize = glassMode && isCentered() ? dp(38) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
         avatarImageView.measure(MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(avatarSize, MeasureSpec.EXACTLY));
-        if (glassMode && isCentered()) avatarImageView.setRoundRadius(dp(22));
+        if (glassMode && isCentered()) avatarImageView.setRoundRadius(dp(19));
         titleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(24 + 8), MeasureSpec.AT_MOST));
         if (subtitleTextView != null) {
             subtitleTextView.measure(MeasureSpec.makeMeasureSpec(availableWidth - padding, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.AT_MOST));
@@ -1024,7 +1041,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
 
         int avatarLeft = 1 + leftPadding;
         if (isCentered()) {
-            avatarLeft = getWidth() - leftPadding - avatarImageView.getMeasuredWidth() - 1;
+            // iOS has a 44pt navigation slot with a 3pt inset image (38pt).
+            avatarLeft = getWidth() - leftPadding - avatarImageView.getMeasuredWidth() - 1
+                    - (glassMode ? dp(3) : 0);
         }
         avatarImageView.layout(avatarLeft, 1 + viewTop, avatarLeft + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
 
@@ -1041,10 +1060,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             final int centerX = getWidth() / 2 - dp(9);
             l = Math.max(leftPadding, Math.min(centerX - titleTextView.getMeasuredWidth() / 2, avatarLeft - dp(16) - titleTextView.getMeasuredWidth()));
         } else if (isCentered() && glassMode) {
-            int growth = parentFragment != null ? parentFragment.getActionBar().getBackPillGrowth() : 0;
-            int zoneLeft = leftPadding + dp(6) + growth;
-            int zoneRight = avatarLeft - dp(12);
-            l = Math.max(zoneLeft, (zoneLeft + zoneRight - titleTextView.getMeasuredWidth()) / 2);
+            l = iosHeaderCenterX() - titleTextView.getMeasuredWidth() / 2;
         } else if (isCentered()) {
             l = leftPadding + (isPreviewMode() ? dp(AndroidUtilities.isTablet() ? 80 : 72) / 2 : dp(6));
         } else {

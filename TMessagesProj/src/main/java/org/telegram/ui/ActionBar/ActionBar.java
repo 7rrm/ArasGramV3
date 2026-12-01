@@ -2725,8 +2725,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 // ours is fixed 58dp with the chip inside it by design, so
                 // that step has no case to catch here.)
                 width = Math.min(width, widthDefault);
-                final float textCenter = chatAvatarContainer2.getX() + chatAvatarContainer2.meeroGetTitleTextCenterX();
-                final int adaptiveLeft = Math.max(leftDefault, Math.min(Math.round(textCenter - width / 2f), rightDefault - width));
+                final float textCenter = iosChatHeaderTrial() ? getWidth() / 2f
+                        : chatAvatarContainer2.getX() + chatAvatarContainer2.meeroGetTitleTextCenterX();
+                if (iosChatHeaderTrial()) {
+                    int symmetricWidth = Math.max(0, 2 * Math.min(getWidth() / 2 - leftDefault, rightDefault - getWidth() / 2));
+                    width = Math.min(width, symmetricWidth);
+                }
+                final int adaptiveLeft = iosChatHeaderTrial() ? Math.round(textCenter - width / 2f)
+                        : Math.max(leftDefault, Math.min(Math.round(textCenter - width / 2f), rightDefault - width));
                 final int adaptiveRight = adaptiveLeft + width;
                 // MeeroX v274 (his order: take the official Telegram design):
                 // in official Telegram the selection bar reads as flush
@@ -2916,7 +2922,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     rect.set(dp(30), cy - dp(10), dp(30) + width, cy + dp(10));
                     meeroBadgePaint.setColor(color);
                     canvas.drawRoundRect(rect, dp(10), dp(10), meeroBadgePaint);
-                    iosBadgeText.setColor(Color.WHITE);
+                    // Choose contrast against the actual badge fill (the themed icon color).
+                    iosBadgeText.setColor(ColorUtils.calculateLuminance(color) > 0.5 ? Color.BLACK : Color.WHITE);
                     iosBadgeText.setTextAlign(Paint.Align.CENTER);
                     Paint.FontMetrics fm = iosBadgeText.getFontMetrics();
                     canvas.drawText(iosCount(), rect.centerX(), cy - (fm.ascent + fm.descent) / 2f, iosBadgeText);
