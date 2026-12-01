@@ -693,7 +693,8 @@ public class ChatActivityEnterView extends FrameLayout implements
     private int meeroFieldPaddingTop, meeroFieldPaddingBottom;
 
     private float meeroCompactComposerScale() {
-        if (!meeroIosComposer() || !tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()) return 1f;
+        if (!meeroIosComposer() || editingMessageObject != null
+                || !tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()) return 1f;
         int width = getMeasuredWidth();
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         return Math.max(.75f, Math.min(1f, width / (float) dp(440)));
@@ -16529,11 +16530,13 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (lp != null) lp.width = lp.height = meeroComposerSize(44);
                 meeroAttachWrap.setClipChildren(false);
             }
-            if (attachButton != null) {
-                attachButton.setScaleX(scale);
-                attachButton.setScaleY(scale);
+            // The wrapper already has the target diameter. Scaling attachButton
+            // forwards to its wrapper, shrinking the same circle a second time.
+            // Leave animation-owned scale properties untouched.
+            if (sendButton != null) {
+                sendButton.setCircleSize(meeroComposerSize(44));
+                sendButton.setMeeroGlyphScale(editingMessageObject == null ? .82f * scale : .82f);
             }
-            if (sendButton != null) sendButton.setCircleSize(meeroComposerSize(44));
         }
         int wasHeight = textFieldContainer.getMeasuredHeight();
         if (botCommandsMenuButton != null && botCommandsMenuButton.getTag() != null) {

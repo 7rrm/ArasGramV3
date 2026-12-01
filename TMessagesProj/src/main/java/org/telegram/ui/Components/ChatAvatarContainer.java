@@ -903,7 +903,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private float meeroHeaderStatusDp() {
         float size = tw.nekomimi.nekogram.MeeroTopBar.statusDp();
         return glassMode && isCentered() && tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()
-                ? size - 1f : size;
+                ? size - 2f : size;
     }
 
     private int iosHeaderSize(float value) {
