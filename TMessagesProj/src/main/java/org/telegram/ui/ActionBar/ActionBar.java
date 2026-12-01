@@ -2804,8 +2804,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 View avatar = chatAvatarContainer2.getAvatarImageView();
                 if (avatar != null && avatar.getVisibility() == View.VISIBLE && avatar.getWidth() > 0) {
                     // Follow the actual image rather than the old 46dp menu slot.
-                    // Drawable padding is shadow space: visible ring is only 2dp.
-                    int inset = p + dp(2);
+                    // Drawable padding is shadow space: 42dp image + 1dp ring = 44dp.
+                    int inset = p + dp(1);
                     int x = Math.round(chatAvatarContainer2.getX() + avatar.getX());
                     int y = Math.round(chatAvatarContainer2.getY() + avatar.getY());
                     float tools = Math.max(searchFactor, actionModeFactor);

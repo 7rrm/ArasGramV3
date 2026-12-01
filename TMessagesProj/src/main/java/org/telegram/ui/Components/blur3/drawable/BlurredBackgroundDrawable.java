@@ -741,9 +741,17 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         return liquidGlassEffectAllowed && getGlassSettings().isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33;
     }
 
+    private boolean chatBarBlur;
+    public BlurredBackgroundDrawable setChatBarBlur() {
+        chatBarBlur = true;
+        implInvalidated = true;
+        invalidateSelf();
+        return this;
+    }
+
     private GlassSource pickSource() {
         if (!isLiquidGlassEffectEnabled() && org.telegram.messenger.LiteMode.isBlurBarsOnly()
-                && (colorProvider == null || !colorProvider.isChatBarBlur())) {
+                && !chatBarBlur && (colorProvider == null || !colorProvider.isChatBarBlur())) {
             return staticSource;
         }
         if (!getGlassSettings().isBlurEnabled) {
