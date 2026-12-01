@@ -121,8 +121,8 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
             getString(R.string.MeeroProfileGlareDesc), getString(R.string.MeeroProfileGlareTitle));
     private final ConfigCellTextCheck cherryProfileRow = new ConfigCellTextCheck(NekoConfig.meeroCherryProfile,
             getString(R.string.MeeroCherryProfileDesc), getString(R.string.MeeroCherryProfileTitle));
-    private final ConfigCellTextCheck hdrCompactCapsulesRow = new ConfigCellTextCheck(NekoConfig.meeroCompactChatCapsules,
-            getString(R.string.MeeroCompactCapsulesDesc), getString(R.string.MeeroCompactCapsulesTitle));
+    private final ConfigCellTextCheck hdrLegacyBackRow = new ConfigCellTextCheck(NekoConfig.meeroLegacyBackButton,
+            getString(R.string.MeeroLegacyBackDesc), getString(R.string.MeeroLegacyBackTitle));
     private final ConfigCellTextCheck hdrGlareRow = new ConfigCellTextCheck(NekoConfig.meeroGlare,
             getString(R.string.MeeroHdrGlareDesc), getString(R.string.MeeroHdrGlareTitle));
     private final ConfigCellTextCheck hdrBadgeRow = new ConfigCellTextCheck(NekoConfig.unreadBadgeOnBackButton,
@@ -155,7 +155,7 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
         meeroHdrSubRows.add(hdrAdaptiveRow);
         meeroHdrSubRows.add(hdrProfileGlareRow);
         meeroHdrSubRows.add(cherryProfileRow);
-        meeroHdrSubRows.add(hdrCompactCapsulesRow);
+        meeroHdrSubRows.add(hdrLegacyBackRow);
         meeroHdrSubRows.add(hdrGlareRow);
         meeroHdrSubRows.add(hdrBadgeRow);
         meeroHdrSubRows.add(hdrCommunityRow);

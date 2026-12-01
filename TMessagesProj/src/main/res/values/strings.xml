@@ -11823,6 +11823,6 @@
     <string name="MeeroIconViolet">Violet</string>
     <string name="MeeroIconMidnight">Midnight</string>
     <string name="MeeroBlurBarsOnly">Blur chat bars only</string>
-    <string name="MeeroCompactCapsulesTitle">Compact chat capsules</string>
-    <string name="MeeroCompactCapsulesDesc">Off: previous larger size. On: smaller capsules and avatar, with centered name and status.</string>
+    <string name="MeeroLegacyBackTitle">Classic back button</string>
+    <string name="MeeroLegacyBackDesc">Use the previous back arrow with a red unread badge instead of the counter inside the capsule.</string>
 </resources>

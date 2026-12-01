@@ -688,22 +688,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     // pill layout. Reparenting is queued out of onDraw (view-tree edits are
     // illegal during a draw) and mirrored by the attach button's own
     // setAlpha/setScale/setVisibility overrides below.
-    private boolean meeroCompactFieldApplied;
-    private float meeroFieldTextSize;
-    private int meeroFieldPaddingTop, meeroFieldPaddingBottom;
-
-    private float meeroCompactComposerScale() {
-        if (!meeroIosComposer() || editingMessageObject != null
-                || !tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()) return 1f;
-        int width = getMeasuredWidth();
-        if (width <= 0) width = AndroidUtilities.displaySize.x;
-        return Math.max(.75f, Math.min(1f, width / (float) dp(440)));
-    }
-
-    private int meeroComposerSize(float value) {
-        return Math.round(dp(value) * meeroCompactComposerScale());
-    }
-
     private FrameLayout meeroAttachWrap;
     private boolean meeroAttachSyncPosted;
     private android.graphics.Paint meeroPillStrokePaint;
@@ -3119,15 +3103,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (shouldDrawRecordedAudioPanelInParent && child == recordedAudioPanel) {
                     return true;
                 }
-                if (child == emojiButton && meeroCompactComposerScale() < 1f) {
-                    canvas.save();
-                    float compactScale = meeroCompactComposerScale();
-                    canvas.scale(compactScale, compactScale,
-                            child.getX() + child.getWidth() / 2f, child.getY() + child.getHeight());
-                    boolean drawn = super.drawChild(canvas, child, drawingTime);
-                    canvas.restore();
-                    return drawn;
-                }
                 return super.drawChild(canvas, child, drawingTime);
             }
         };
@@ -3749,7 +3724,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
 
                     final boolean meeroIos234 = meeroIosComposer();
-                    final float r = meeroIos234 ? meeroComposerSize(22) : dpf2(19);
+                    final float r = meeroIos234 ? dpf2(22) : dpf2(19);
                     // MeeroX v133 (iOS composer): the mic/video disc becomes a
                     // neutral glass circle, matching the attach circle on the
                     // far side - iOS never paints the accent behind the mic.
@@ -3765,7 +3740,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     // the attach circle's exact twin; stock and non-iOS
                     // keep the old inset 38dp disc untouched.
                     final float margin = meeroIos ? 0 : dpf2(3);
-                    final float height = meeroIos ? meeroComposerSize(44) : dpf2(38);
+                    final float height = meeroIos ? dpf2(44) : dpf2(38);
                     final float width = height;
                     backgroundRect.set(
                             getMeasuredWidth() - width - margin,
@@ -3790,7 +3765,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     canvas.save();
                     canvas.scale(s, s, backgroundRect.centerX(), backgroundRect.centerY());
                     if (meeroMicGlass != null) {
-                        meeroMicGlass.setRadius(r);
+                        meeroMicGlass.setRadius(dpf2(22));
                         meeroMicGlass.setBounds(
                                 Math.round(backgroundRect.left), Math.round(backgroundRect.top),
                                 Math.round(backgroundRect.right), Math.round(backgroundRect.bottom));
@@ -3809,11 +3784,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     canvas.restore();
                 }
-                float compactScale = meeroCompactComposerScale();
-                canvas.save();
-                canvas.scale(compactScale, compactScale, getMeasuredWidth(), getMeasuredHeight());
                 super.dispatchDraw(canvas);
-                canvas.restore();
             }
         };
         if (NekoConfig.useChatAttachMediaMenu.Bool() && !isStories) {
@@ -16502,42 +16473,6 @@ public class ChatActivityEnterView extends FrameLayout implements
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        if (meeroIosComposer()) {
-            float scale = meeroCompactComposerScale();
-            if (messageEditText != null) {
-                if (scale < 1f) {
-                    if (!meeroCompactFieldApplied) {
-                        meeroFieldTextSize = messageEditText.getTextSize();
-                        meeroFieldPaddingTop = messageEditText.getPaddingTop();
-                        meeroFieldPaddingBottom = messageEditText.getPaddingBottom();
-                        meeroCompactFieldApplied = true;
-                    }
-                    messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_PX, meeroFieldTextSize * scale);
-                    int verticalBudget = Math.max(0, meeroComposerSize(44) - meeroComposerSize(10)
-                            - messageEditText.getLineHeight());
-                    int padTop = Math.min(Math.round(meeroFieldPaddingTop * scale), verticalBudget / 2);
-                    int padBottom = Math.min(Math.round(meeroFieldPaddingBottom * scale), verticalBudget - padTop);
-                    messageEditText.setPadding(0, padTop, messageEditText.getPaddingRight(), padBottom);
-                } else if (meeroCompactFieldApplied) {
-                    messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_PX, meeroFieldTextSize);
-                    messageEditText.setPadding(0, meeroFieldPaddingTop,
-                            messageEditText.getPaddingRight(), meeroFieldPaddingBottom);
-                    meeroCompactFieldApplied = false;
-                }
-            }
-            if (meeroAttachWrap != null) {
-                ViewGroup.LayoutParams lp = meeroAttachWrap.getLayoutParams();
-                if (lp != null) lp.width = lp.height = meeroComposerSize(44);
-                meeroAttachWrap.setClipChildren(false);
-            }
-            // The wrapper already has the target diameter. Scaling attachButton
-            // forwards to its wrapper, shrinking the same circle a second time.
-            // Leave animation-owned scale properties untouched.
-            if (sendButton != null) {
-                sendButton.setCircleSize(meeroComposerSize(44));
-                sendButton.setMeeroGlyphScale(editingMessageObject == null ? .82f * scale : .82f);
-            }
-        }
         int wasHeight = textFieldContainer.getMeasuredHeight();
         if (botCommandsMenuButton != null && botCommandsMenuButton.getTag() != null) {
             botCommandsMenuButton.measure(widthMeasureSpec, heightMeasureSpec);
@@ -17973,7 +17908,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     messageEditText.getY() + messageEditText.getMeasuredHeight() + dp(4));
         } else if (meeroIos) {
             bottom = container.getMeasuredHeight();
-            top = Math.max(0, bottom - Math.max(meeroComposerSize(44), messageEditText.getMeasuredHeight() + meeroComposerSize(10)));
+            top = Math.max(0, bottom - Math.max(dp(44), messageEditText.getMeasuredHeight() + dp(10)));
         } else {
             top = Math.max(0, messageEditText.getY() - dp(4));
             bottom = Math.min(container.getMeasuredHeight(),
