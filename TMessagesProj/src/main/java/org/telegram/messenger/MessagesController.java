@@ -11562,7 +11562,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         type = 5;
                     } else {
                         if (isGroup) {
-                            text = LocaleController.formatString("IsTypingGroup", R.string.IsTypingGroup, getUserNameForTyping(user));
+                            text = getUserNameForTyping(user);
                         } else {
                             text = LocaleController.getString(R.string.Typing);
                         }
@@ -11590,16 +11590,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (label.length() != 0) {
                         if (arr.size() > 2) {
                             int remaining = arr.size() - count;
-                            String plural = LocaleController.getPluralString("AndMoreTypingGroup", remaining);
-                            try {
-                                text = String.format(plural, label.toString(), remaining);
-                            } catch (Exception e) {
-                                text = "LOC_ERR: AndMoreTypingGroup";
-                            }
+                            text = LocaleController.formatString("MeeroTypingNamesMore", R.string.MeeroTypingNamesMore,
+                                    label.toString(), remaining);
                         } else if (count == 1) {
-                            text = LocaleController.formatString("IsTypingGroup", R.string.IsTypingGroup, label.toString());
+                            text = label.toString();
                         } else {
-                            text = LocaleController.formatString("AreTypingGroup", R.string.AreTypingGroup, label.toString());
+                            text = label.toString();
                         }
                         type = 0;
                     }

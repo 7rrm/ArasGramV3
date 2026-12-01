@@ -1470,4 +1470,5 @@
     <string name="MeeroBlurBarsOnly">الضبابية لأشرطة المحادثة فقط</string>
     <string name="MeeroLegacyBackTitle">زر الرجوع القديم</string>
     <string name="MeeroLegacyBackDesc">استخدام سهم الرجوع السابق مع عدّاد أحمر بدل العدّاد داخل الكبسولة.</string>
+    <string name="MeeroTypingNamesMore">%1$s و%2$d آخرون</string>
 </resources>
