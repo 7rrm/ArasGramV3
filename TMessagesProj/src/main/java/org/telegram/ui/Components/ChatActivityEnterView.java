@@ -688,6 +688,10 @@ public class ChatActivityEnterView extends FrameLayout implements
     // pill layout. Reparenting is queued out of onDraw (view-tree edits are
     // illegal during a draw) and mirrored by the attach button's own
     // setAlpha/setScale/setVisibility overrides below.
+    private boolean meeroCompactFieldApplied;
+    private float meeroFieldTextSize;
+    private int meeroFieldPaddingTop, meeroFieldPaddingBottom;
+
     private float meeroCompactComposerScale() {
         if (!meeroIosComposer() || !tw.nekomimi.nekogram.NekoConfig.meeroCompactChatCapsules.Bool()) return 1f;
         int width = getMeasuredWidth();
@@ -3114,6 +3118,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (shouldDrawRecordedAudioPanelInParent && child == recordedAudioPanel) {
                     return true;
                 }
+                if (child == emojiButton && meeroCompactComposerScale() < 1f) {
+                    canvas.save();
+                    float compactScale = meeroCompactComposerScale();
+                    canvas.scale(compactScale, compactScale,
+                            child.getX() + child.getWidth() / 2f, child.getY() + child.getHeight());
+                    boolean drawn = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return drawn;
+                }
                 return super.drawChild(canvas, child, drawingTime);
             }
         };
@@ -3776,7 +3789,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     canvas.save();
                     canvas.scale(s, s, backgroundRect.centerX(), backgroundRect.centerY());
                     if (meeroMicGlass != null) {
-                        meeroMicGlass.setRadius(dpf2(22));
+                        meeroMicGlass.setRadius(r);
                         meeroMicGlass.setBounds(
                                 Math.round(backgroundRect.left), Math.round(backgroundRect.top),
                                 Math.round(backgroundRect.right), Math.round(backgroundRect.bottom));
@@ -3795,7 +3808,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                     }
                     canvas.restore();
                 }
+                float compactScale = meeroCompactComposerScale();
+                canvas.save();
+                canvas.scale(compactScale, compactScale, getMeasuredWidth(), getMeasuredHeight());
                 super.dispatchDraw(canvas);
+                canvas.restore();
             }
         };
         if (NekoConfig.useChatAttachMediaMenu.Bool() && !isStories) {
@@ -16487,9 +16504,25 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (meeroIosComposer()) {
             float scale = meeroCompactComposerScale();
             if (messageEditText != null) {
-                messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18 * scale);
-                messageEditText.setPadding(0, Math.round(dp(7) * scale),
-                        messageEditText.getPaddingRight(), Math.round(dp(8) * scale));
+                if (scale < 1f) {
+                    if (!meeroCompactFieldApplied) {
+                        meeroFieldTextSize = messageEditText.getTextSize();
+                        meeroFieldPaddingTop = messageEditText.getPaddingTop();
+                        meeroFieldPaddingBottom = messageEditText.getPaddingBottom();
+                        meeroCompactFieldApplied = true;
+                    }
+                    messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_PX, meeroFieldTextSize * scale);
+                    int verticalBudget = Math.max(0, meeroComposerSize(44) - meeroComposerSize(10)
+                            - messageEditText.getLineHeight());
+                    int padTop = Math.min(Math.round(meeroFieldPaddingTop * scale), verticalBudget / 2);
+                    int padBottom = Math.min(Math.round(meeroFieldPaddingBottom * scale), verticalBudget - padTop);
+                    messageEditText.setPadding(0, padTop, messageEditText.getPaddingRight(), padBottom);
+                } else if (meeroCompactFieldApplied) {
+                    messageEditText.setTextSize(TypedValue.COMPLEX_UNIT_PX, meeroFieldTextSize);
+                    messageEditText.setPadding(0, meeroFieldPaddingTop,
+                            messageEditText.getPaddingRight(), meeroFieldPaddingBottom);
+                    meeroCompactFieldApplied = false;
+                }
             }
             if (meeroAttachWrap != null) {
                 ViewGroup.LayoutParams lp = meeroAttachWrap.getLayoutParams();
@@ -16499,17 +16532,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (attachButton != null) {
                 attachButton.setScaleX(scale);
                 attachButton.setScaleY(scale);
-            }
-            if (audioVideoSendButton != null) {
-                audioVideoSendButton.setPivotY(audioVideoSendButton.getHeight());
-                audioVideoSendButton.setPivotX(audioVideoSendButton.getWidth() - meeroComposerSize(22));
-                audioVideoSendButton.setScaleX(scale);
-                audioVideoSendButton.setScaleY(scale);
-            }
-            if (emojiButton != null) {
-                emojiButton.setPivotY(emojiButton.getHeight());
-                emojiButton.setScaleX(scale);
-                emojiButton.setScaleY(scale);
             }
             if (sendButton != null) sendButton.setCircleSize(meeroComposerSize(44));
         }
