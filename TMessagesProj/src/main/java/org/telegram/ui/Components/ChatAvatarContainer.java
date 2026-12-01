@@ -413,7 +413,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
 
         titleTextView = new SimpleTextConnectedView(context, titleTextLargerCopyView);
-        titleTextView.setEllipsizeByGradient(true);
+        titleTextView.setEllipsizeByGradient(!isCentered());
         titleTextView.setTextColor(getThemedColor(Theme.key_actionBarDefaultTitle));
         titleTextView.setTextSize(18);
         titleTextView.setGravity(isCentered() ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
@@ -428,7 +428,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         // titleTextView.setCanHideRightDrawable(false);
         // titleTextView.setRightDrawableOutside(true);
         titleTextView.setRightDrawableOutside(!isCentered());
-        titleTextView.setScrollNonFitText(isCentered());
+        titleTextView.setScrollNonFitText(false);
         titleTextView.setPadding(0, dp(6), 0, dp(12));
         addView(titleTextView);
 
@@ -915,12 +915,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final int backGrowth = glassMode && isCentered() && iosHeaderBar() != null ? iosHeaderBar().getBackPillGrowth() : 0;
         int availableWidth = Math.max(dp(24), width - dp(((avatarImageView.getVisibility() == VISIBLE || isCentered()) ? 54 : 0) + 16) - backGrowth);
         if (glassMode && isCentered()) {
-            int center = iosHeaderCenterX();
-            int origin = getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams
-                    ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : 0;
-            int safeLeft = dp(58) + backGrowth - origin;
-            int safeRight = width - leftPadding - dp(44) - 1 - dp(12);
-            availableWidth = Math.max(0, 2 * Math.min(center - safeLeft, safeRight - center) - dp(44));
+            // Use the same outer width as ActionBar's glass clamp. The 44dp
+            // includes drawable shadow padding and the inner text margins.
+            int outerWidth = iosHeaderBar() != null ? iosHeaderBar().getCenteredChatTitleMaxWidth() : width;
+            availableWidth = Math.max(0, outerWidth - dp(44));
             padding = 0;
         }
         int avatarSize = glassMode && isCentered() ? dp(40) : dp(tw.nekomimi.nekogram.MeeroTopBar.avatarDp()) - 2;
@@ -1278,7 +1276,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
 
         titleTextView.setText(value);
-        titleTextView.setScrollNonFitText(scrollable || isCentered());
+        titleTextView.setScrollNonFitText(scrollable && !isCentered());
         titleTextView.setRightDrawableOutside(!isCentered());
         titleTextView.setRightDrawableAtTextEnd(false);
         titleTextView.setRightDrawable2AtTextStart(false);

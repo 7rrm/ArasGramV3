@@ -290,6 +290,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return glassMode && chatAvatarContainer2 != null && chatAvatarContainer2.isCentered();
     }
 
+    /** Outer title-capsule limit, shared by text measurement and glass drawing. */
+    public int getCenteredChatTitleMaxWidth() {
+        int width = getMeasuredWidth();
+        int center = width / 2;
+        int left = dp(58) + getBackPillGrowth();
+        int right = width - dp(56);
+        return Math.max(0, 2 * Math.min(center - left, right - center));
+    }
+
     public int getBackPillGrowth() {
         return iosChatHeaderTrial() && !NekoConfig.meeroLegacyBackButton.Bool() && backButtonImageView != null && NekoConfig.unreadBadgeOnBackButton.Bool()
                 ? backButtonImageView.iosBadgeGrowth() : 0;
@@ -2728,7 +2737,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final float textCenter = iosChatHeaderTrial() ? getWidth() / 2f
                         : chatAvatarContainer2.getX() + chatAvatarContainer2.meeroGetTitleTextCenterX();
                 if (iosChatHeaderTrial()) {
-                    int symmetricWidth = Math.max(0, 2 * Math.min(getWidth() / 2 - leftDefault, rightDefault - getWidth() / 2));
+                    int symmetricWidth = Math.min(getCenteredChatTitleMaxWidth(),
+                            Math.max(0, 2 * Math.min(getWidth() / 2 - leftDefault, rightDefault - getWidth() / 2)));
                     width = Math.min(width, symmetricWidth);
                 }
                 final int adaptiveLeft = iosChatHeaderTrial() ? Math.round(textCenter - width / 2f)
