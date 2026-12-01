@@ -165,6 +165,7 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider bottomPanelChatActivity(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
+                .allowChatBarBlur()
                 .setBackgroundColor((r, isDark) -> {
                     if (!checkBlurEnabled(resourcesProvider)) {
                         return ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_chat_messagePanelBackground, r), 255);
@@ -225,6 +226,7 @@ public class BlurredBackgroundProviderImpl {
                     return dpf2(0.6f);
                 }
             }
+                .allowChatBarBlur()
                 .setBackgroundColor((r, isDark) -> {
                     if (!checkBlurEnabled(resourcesProvider)) {
                         return ColorUtils.setAlphaComponent(Theme.getColor(isDark ?
@@ -301,7 +303,8 @@ public class BlurredBackgroundProviderImpl {
 
     public static BlurredBackgroundProvider topPanelChatActivityTags(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
-            .setBackgroundColor((r, isDark) -> {
+            .allowChatBarBlur()
+                .setBackgroundColor((r, isDark) -> {
                 if (!checkBlurEnabled(resourcesProvider)) {
                     return ColorUtils.setAlphaComponent(Theme.getColor(isDark ?
                             Theme.key_actionBarDefault : Theme.key_chat_topPanelBackground, r), 255);
@@ -485,7 +488,11 @@ public class BlurredBackgroundProviderImpl {
 
     /** ArasGram (MeeroX): glass provider used by the attachment capsule / popup header buttons. */
     public static BlurredBackgroundProvider headerButton(Theme.ResourcesProvider resourcesProvider) {
-        return mainTabs(resourcesProvider);
+        BlurredBackgroundProvider provider = mainTabs(resourcesProvider);
+        if (provider instanceof BlurredBackgroundProviderBuilder) {
+            ((BlurredBackgroundProviderBuilder) provider).allowChatBarBlur();
+        }
+        return provider;
     }
 
 }

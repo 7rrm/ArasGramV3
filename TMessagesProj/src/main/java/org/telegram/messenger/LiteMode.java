@@ -209,6 +209,10 @@ public class LiteMode {
      * hides the feature on anything it classes as low-performance, which
      * rules out plenty of capable phones.
      */
+    public static boolean isBlurBarsOnly() {
+        return MessagesController.getGlobalMainSettings().getBoolean("meero_blur_bars_only", false);
+    }
+
     public static boolean isLiquidGlassSupported() {
         return Build.VERSION.SDK_INT >= 33;
     }

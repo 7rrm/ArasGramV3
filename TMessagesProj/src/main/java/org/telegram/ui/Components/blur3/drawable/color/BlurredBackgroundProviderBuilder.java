@@ -9,6 +9,10 @@ import org.telegram.ui.Stories.DarkThemeResourceProvider;
 
 public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvider {
     private final Theme.ResourcesProvider resourcesProvider;
+    private boolean chatBarBlur;
+    public BlurredBackgroundProviderBuilder allowChatBarBlur() { chatBarBlur = true; return this; }
+    @Override public boolean isChatBarBlur() { return chatBarBlur; }
+
 
     public BlurredBackgroundProviderBuilder(Theme.ResourcesProvider resourcesProvider) {
         this.resourcesProvider = resourcesProvider;

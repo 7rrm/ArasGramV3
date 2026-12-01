@@ -1467,4 +1467,5 @@
     <string name="MeeroIconEmerald">أخضر زمردي</string>
     <string name="MeeroIconViolet">بنفسجي</string>
     <string name="MeeroIconMidnight">أسود ليلي</string>
+    <string name="MeeroBlurBarsOnly">الضبابية لأشرطة المحادثة فقط</string>
 </resources>

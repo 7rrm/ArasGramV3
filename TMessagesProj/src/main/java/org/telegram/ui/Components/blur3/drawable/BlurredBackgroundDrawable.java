@@ -742,6 +742,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     }
 
     private GlassSource pickSource() {
+        if (!isLiquidGlassEffectEnabled() && org.telegram.messenger.LiteMode.isBlurBarsOnly()
+                && (colorProvider == null || !colorProvider.isChatBarBlur())) {
+            return staticSource;
+        }
         if (!getGlassSettings().isBlurEnabled) {
             return staticSource;
         }
@@ -852,6 +856,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
      * without blur), the liquid glass may be switched on or off.
      */
     private Impl resolveImpl() {
+        if (source != pickSource()) implInvalidated = true;
         if (implInvalidated) {
             final GlassSource picked = pickSource();
             if (source != picked) {

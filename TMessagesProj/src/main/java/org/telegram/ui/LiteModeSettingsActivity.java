@@ -150,6 +150,11 @@ public class LiteModeSettingsActivity extends BaseFragment {
                 LiteMode.toggleFlag(item.flags, !value);
                 updateValues();
             } else if (item.viewType == VIEW_TYPE_SWITCH2) {
+                if (item.type == SWITCH_TYPE_BLUR_BARS) {
+                    boolean enabled = !LiteMode.isBlurBarsOnly();
+                    MessagesController.getGlobalMainSettings().edit().putBoolean("meero_blur_bars_only", enabled).apply();
+                    ((TextCell) view).setChecked(enabled);
+                }
                 if (item.type == SWITCH_TYPE_SMOOTH_TRANSITIONS) {
                     SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                     boolean animations = preferences.getBoolean("view_animations", true);
@@ -281,6 +286,7 @@ public class LiteModeSettingsActivity extends BaseFragment {
             if (SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE || BuildVars.DEBUG_PRIVATE_VERSION) {
                 items.add(Item.asCheckbox(LocaleController.getString("LiteOptionsBlur2"), LiteMode.FLAG_CHAT_BLUR));
             }
+            items.add(Item.asSwitch(LocaleController.getString(R.string.MeeroBlurBarsOnly), SWITCH_TYPE_BLUR_BARS));
             if (LiteMode.isLiquidGlassSupported()) { // MeeroX: gate on API only
                 items.add(Item.asCheckbox(LocaleController.getString("LiteOptionsLiquidGlass"), LiteMode.FLAG_LIQUID_GLASS));
             }
@@ -355,6 +361,7 @@ public class LiteModeSettingsActivity extends BaseFragment {
     private static final int VIEW_TYPE_SWITCH2 = 5;
 
     public static final int SWITCH_TYPE_SMOOTH_TRANSITIONS = 1;
+    public static final int SWITCH_TYPE_BLUR_BARS = 2;
 
     private class Adapter extends AdapterWithDiffUtils {
 
@@ -424,6 +431,9 @@ public class LiteModeSettingsActivity extends BaseFragment {
                 switchCell.set(item, divider);
             } else if (viewType == VIEW_TYPE_SWITCH2) {
                 TextCell textCell = (TextCell) holder.itemView;
+                if (item.type == SWITCH_TYPE_BLUR_BARS) {
+                    textCell.setTextAndCheck(item.text, LiteMode.isBlurBarsOnly(), false);
+                }
                 if (item.type == SWITCH_TYPE_SMOOTH_TRANSITIONS) {
                     SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                     boolean animations = preferences.getBoolean("view_animations", true);

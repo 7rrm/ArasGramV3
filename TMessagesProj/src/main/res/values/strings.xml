@@ -11822,4 +11822,5 @@
     <string name="MeeroIconEmerald">Emerald Green</string>
     <string name="MeeroIconViolet">Violet</string>
     <string name="MeeroIconMidnight">Midnight</string>
+    <string name="MeeroBlurBarsOnly">Blur chat bars only</string>
 </resources>

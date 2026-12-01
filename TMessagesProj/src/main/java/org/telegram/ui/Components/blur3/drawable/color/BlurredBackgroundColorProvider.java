@@ -4,6 +4,7 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.Px;
 
 public interface BlurredBackgroundColorProvider {
+    default boolean isChatBarBlur() { return false; }
     @ColorInt int getShadowColor();
     @ColorInt int getBackgroundColor();
     @ColorInt int getStrokeColorTop();
