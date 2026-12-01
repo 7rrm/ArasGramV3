@@ -152,11 +152,8 @@ public class MeeroHeaderPreviewView extends FrameLayout {
         avatarContainer.bringToFront();
         actionBar.setChatAvatarContainer2(avatarContainer);
 
-        backCapsule = new MeeroBackCapsule(getContext(),
-                Theme.getColor(Theme.key_actionBarDefault, resourcesProvider),
-                Theme.getColor(Theme.key_actionBarDefaultIcon, resourcesProvider));
-        addView(backCapsule, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
-                Gravity.START | Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
+        // Use the real control so preview geometry, colors and count match chat.
+        actionBar.backButtonImageView.setUnread(10);
 
         actionBar.setForceAdaptiveWidth(lastAdaptive);
         // v261: (re)compute the adaptive pill target against THIS title -
@@ -200,24 +197,17 @@ public class MeeroHeaderPreviewView extends FrameLayout {
 
     /** Reference parity: capsule visible only in pill mode; chip per switch. */
     private void meeroRefreshCapsule() {
-        backCapsule.setState(lastCentered, meeroBadgeOn());
-        // MeeroX v275 (his report «الكبسولة تندمج مع كبسولة الرجوع» with the
-        // adaptive switch OFF): our hand-made back capsule sits at
-        // [8dp .. 8dp + 63/38dp] while the real button stays INVISIBLE, so
-        // the bar's stock pill math started the name capsule at x=0 and the
-        // two merged. Report the capsule's right edge - the name capsule
-        // now starts exactly after it (separate pills, natural full length,
-        // reference OFF behaviour). Lives here, not in meeroBuild, because
-        // the badge switch flips the capsule width without a rebuild.
-        actionBar.setMeeroPreviewBackZoneEnd(
-                lastCentered ? dp(8) + dp(meeroBadgeOn() ? 63 : 38) : -1);
+        actionBar.setMeeroPreviewBackZoneEnd(-1);
+        actionBar.backButtonImageView.setUnread(10);
+        actionBar.requestLayout();
+
     }
 
     /** While the capsule is up, the stock back button must not draw under it
      *  (v257's double-chevron ghost). INVISIBLE keeps its layout metrics. */
     private void meeroRefreshBackVisuals() {
         if (actionBar.backButtonImageView != null) {
-            actionBar.backButtonImageView.setVisibility(lastCentered ? INVISIBLE : VISIBLE);
+            actionBar.backButtonImageView.setVisibility(VISIBLE);
         }
     }
 

@@ -2766,6 +2766,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 final float meeroMorphFactor = Math.max(searchFactor, actionModeFactor);
                 left = Math.round(lerp(adaptiveLeft, leftDefault, meeroMorphFactor));
                 right = Math.round(lerp(adaptiveRight, rightDefault, meeroMorphFactor));
+            } else if (iosChatHeaderTrial()) {
+                int half = Math.max(0, Math.min(getWidth() / 2 - leftDefault, rightDefault - getWidth() / 2));
+                float morph = Math.max(searchFactor, actionModeFactor);
+                left = Math.round(lerp(getWidth() / 2 - half, leftDefault, morph));
+                right = Math.round(lerp(getWidth() / 2 + half, rightDefault, morph));
             } else {
                 left = leftDefault;
                 right = rightDefault;
@@ -2921,7 +2926,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         @Override
         public void onDraw(Canvas canvas) {
-            if (iosChatHeaderTrial() && searchFactor == 0f && getActionModeFactor() == 0f) {
+            if (iosChatHeaderTrial() && getActionModeFactor() == 0f) {
                 float cy = getHeight() / 2f;
                 int color = getItemsColor();
                 iosArrowPaint.setColor(color);

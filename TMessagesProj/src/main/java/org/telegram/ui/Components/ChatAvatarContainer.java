@@ -896,9 +896,13 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         subtitleTextView.setTag(subtitle);
     }
 
+    private ActionBar iosHeaderBar() {
+        return actionBar != null ? actionBar : parentFragment != null ? parentFragment.getActionBar() : null;
+    }
+
     // Coordinates are local to this container, not to the asymmetric free zone.
     private int iosHeaderCenterX() {
-        int barWidth = parentFragment != null ? parentFragment.getActionBar().getMeasuredWidth() : 0;
+        int barWidth = iosHeaderBar() != null ? iosHeaderBar().getMeasuredWidth() : 0;
         int origin = getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams
                 ? ((android.view.ViewGroup.MarginLayoutParams) getLayoutParams()).leftMargin : getLeft();
         return barWidth > 0 ? barWidth / 2 - origin : getMeasuredWidth() / 2;
@@ -908,7 +912,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int padding = isCentered() ? dp(isPreviewMode() ? 35 : 10) : 0;
         final int width = MeasureSpec.getSize(widthMeasureSpec);
-        final int backGrowth = glassMode && isCentered() && parentFragment != null ? parentFragment.getActionBar().getBackPillGrowth() : 0;
+        final int backGrowth = glassMode && isCentered() && iosHeaderBar() != null ? iosHeaderBar().getBackPillGrowth() : 0;
         int availableWidth = Math.max(dp(24), width - dp(((avatarImageView.getVisibility() == VISIBLE || isCentered()) ? 54 : 0) + 16) - backGrowth);
         if (glassMode && isCentered()) {
             int center = iosHeaderCenterX();
@@ -1048,7 +1052,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         avatarImageView.layout(avatarLeft, 1 + viewTop, avatarLeft + avatarImageView.getMeasuredWidth(), 1 + viewTop + avatarImageView.getMeasuredHeight());
 
         final int l;
-        if (isCentered() && meeroPreviewTitleCenter) {
+        if (isCentered() && meeroPreviewTitleCenter && !glassMode) {
             // MeeroX v261 settings-preview geometry (PIXEL-EXACT, see note):
             // The glass pill is bar-centered (baseCenter = bar middle, drawn by
             // ActionBar's adaptive machinery). The container itself spans
