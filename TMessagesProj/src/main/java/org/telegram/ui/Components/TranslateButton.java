@@ -136,7 +136,9 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
 
     @Override
     public void updateColors() {
-        final int addContact = Theme.getColor(Theme.key_chat_messagePanelIcons, resourcesProvider);
+        // Default iOS panelControlColor: white at night, black by day.
+        final boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
+        final int addContact = dark ? 0xFFFFFFFF : 0xFF000000;
         final int selector = Theme.getColor(Theme.key_listSelector, resourcesProvider);
         final int close = Theme.getColor(Theme.key_chat_topPanelClose, resourcesProvider);
         if (colorsApplied && addContact == appliedAddContactColor && selector == appliedSelectorColor && close == appliedCloseColor) {
@@ -151,7 +153,7 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         menuView.setBackground(Theme.createCircleSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), 0, 0));
         menuView.setColorFilter(new PorterDuffColorFilter(addContact, PorterDuff.Mode.SRC_IN));
         translationIconView.setColorFilter(new PorterDuffColorFilter(addContact, PorterDuff.Mode.SRC_IN));
-        translateDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_addContact, resourcesProvider), PorterDuff.Mode.MULTIPLY));
+        translateDrawable.setColorFilter(new PorterDuffColorFilter(addContact, PorterDuff.Mode.SRC_IN));
     }
     public void addColorKeys(HashSet<Integer> colors) {
         colors.add(Theme.key_chat_addContact);
