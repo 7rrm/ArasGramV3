@@ -1500,4 +1500,8 @@
     <string name="MeeroPurgePermission">تغيّرت الصلاحيات، أو الهدف غير متاح، أو تم تسجيل الخروج.</string>
     <string name="MeeroPurgeLegacy">الحظر الدائم يتطلب مجموعة خارقة. هذه المجموعة الأساسية تدعم الطرد فقط.</string>
     <string name="MeeroPurgeBusy">أوقف العملية الحالية قبل تغيير الهدف أو نوع العملية.</string>
+    <string name="MeeroPurgeTiming">الفاصل بين الأعضاء</string>
+    <string name="MeeroPurgeInstant">فوري — بدون انتظار إضافي</string>
+    <string name="MeeroPurgeWait">انتظار ثانية ونصف</string>
+    <string name="MeeroPurgeTimingNote">الفوري ينتظر اكتمال عملية كل عضو قبل البدء بالتالي، لكنه يلغي الفاصل الإضافي فقط. كلا الخيارين يتوقفان عند أخطاء تيليجرام أو قيود الانتظار.</string>
 </resources>

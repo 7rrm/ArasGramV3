@@ -23,14 +23,16 @@ public final class MeeroMemberRemoval {
     private final int account;
     private final long owner;
     private final boolean ban;
+    private final int memberDelayMs;
     private boolean running = true, stopRequested;
     private final ArrayList<Long> members = new ArrayList<>();
     private final HashSet<Long> seen = new HashSet<>();
     private int offset, index;
     private String status;
 
-    private MeeroMemberRemoval(int account, TLRPC.Chat chat, boolean ban) {
+    private MeeroMemberRemoval(int account, TLRPC.Chat chat, boolean ban, boolean instant) {
         this.account = account; this.chatId = chat.id; this.ban = ban;
+        memberDelayMs = instant ? 0 : 1500;
         this.channel = ChatObject.isChannelAndNotMegaGroup(chat);
         owner = UserConfig.getInstance(account).getClientUserId();
         status = text(R.string.MeeroPurgeCollecting);
@@ -46,11 +48,14 @@ public final class MeeroMemberRemoval {
                 && !chat.gigagroup && ChatObject.canBlockUsers(chat);
     }
     public static String start(int account, long chatId, boolean channel, boolean ban) {
+        return start(account, chatId, channel, ban, false);
+    }
+    public static String start(int account, long chatId, boolean channel, boolean ban, boolean instant) {
         if (active[account] != null) return text(R.string.MeeroPurgeBusy);
         TLRPC.Chat chat = MessagesController.getInstance(account).getChat(chatId);
         if (!UserConfig.getInstance(account).isClientActivated() || !eligible(chat, channel)) return text(R.string.MeeroPurgePermission);
         if (ban && !ChatObject.isChannel(chat)) return text(R.string.MeeroPurgeLegacy);
-        MeeroMemberRemoval task = new MeeroMemberRemoval(account, chat, ban);
+        MeeroMemberRemoval task = new MeeroMemberRemoval(account, chat, ban, instant);
         active[account] = task;
         task.collect();
         return null;
@@ -157,5 +162,5 @@ public final class MeeroMemberRemoval {
         req.banned_rights.view_messages = blocked;
         return req;
     }
-    private void completed() { index++; AndroidUtilities.runOnUIThread(this::next, 1500); }
+    private void completed() { index++; AndroidUtilities.runOnUIThread(this::next, memberDelayMs); }
 }

@@ -11855,4 +11855,8 @@
     <string name="MeeroPurgePermission">Permissions changed, target unavailable, or account signed out.</string>
     <string name="MeeroPurgeLegacy">Permanent bans require a supergroup. This basic group supports removal only.</string>
     <string name="MeeroPurgeBusy">Stop the current operation before changing the target or method.</string>
+    <string name="MeeroPurgeTiming">Interval between members</string>
+    <string name="MeeroPurgeInstant">Instant — no extra delay</string>
+    <string name="MeeroPurgeWait">Wait 1.5 seconds</string>
+    <string name="MeeroPurgeTimingNote">Instant still waits for each operation to finish before starting the next. Both modes stop on Telegram errors or wait limits.</string>
 </resources>
