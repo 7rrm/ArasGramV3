@@ -6966,7 +6966,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                     .start();
 
             actionBar.getTitleTextView().animate()
-                    .translationY(show ? 0.0f : dp(23))
+                    .translationY(show ? dp(3) : dp(26))
                     .setDuration(300)
                     .setInterpolator(CubicBezierInterpolator.DEFAULT)
                     .start();
@@ -6975,14 +6975,14 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 subtitleYAnimator.removeAllListeners();
                 subtitleYAnimator.cancel();
             }
-            subtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getSubtitleTextView(), View.TRANSLATION_Y, actionBar.getSubtitleTextView().getTranslationY(), show ? 0.0f : dp(20));
+            subtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getSubtitleTextView(), View.TRANSLATION_Y, actionBar.getSubtitleTextView().getTranslationY(), show ? dp(3) : dp(23));
             subtitleYAnimator.setDuration(300);
             subtitleYAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
             subtitleYAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     subtitleYAnimator = null;
-                    actionBar.getSubtitleTextView().setTranslationY(show ? 0.0f : dp(20));
+                    actionBar.getSubtitleTextView().setTranslationY(show ? dp(3) : dp(23));
                 }
             });
             subtitleYAnimator.start();
@@ -6990,7 +6990,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             if (additionalSubtitleYAnimator != null) {
                 additionalSubtitleYAnimator.cancel();
             }
-            additionalSubtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getAdditionalSubtitleTextView(), View.TRANSLATION_Y, show ? 0.0f : dp(20));
+            additionalSubtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getAdditionalSubtitleTextView(), View.TRANSLATION_Y, show ? dp(3) : dp(23));
             additionalSubtitleYAnimator.setDuration(300);
             additionalSubtitleYAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
             additionalSubtitleYAnimator.start();
