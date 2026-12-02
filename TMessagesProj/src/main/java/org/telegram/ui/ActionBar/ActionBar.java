@@ -301,7 +301,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public int getBackPillGrowth() {
         return iosChatHeaderTrial() && !NekoConfig.meeroLegacyBackButton.Bool() && backButtonImageView != null && NekoConfig.unreadBadgeOnBackButton.Bool()
-                ? backButtonImageView.iosBadgeGrowth() : 0;
+                ? Math.max(0, backButtonImageView.iosBadgeGrowth() - dp(8)) : 0;
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
@@ -2945,13 +2945,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 iosArrowPaint.setStrokeCap(Paint.Cap.ROUND);
                 iosArrowPaint.setStrokeJoin(Paint.Join.ROUND);
                 iosArrow.reset();
-                iosArrow.moveTo(dp(24.6f), cy - dp(8));
-                iosArrow.lineTo(dp(17), cy);
-                iosArrow.lineTo(dp(24.6f), cy + dp(8));
+                iosArrow.moveTo(dp(22.6f), cy - dp(8));
+                iosArrow.lineTo(dp(15), cy);
+                iosArrow.lineTo(dp(22.6f), cy + dp(8));
                 canvas.drawPath(iosArrow, iosArrowPaint);
                 if (unreadCount > 0 && NekoConfig.unreadBadgeOnBackButton.Bool()) {
                     int width = iosBadgeGrowth() + dp(3);
-                    rect.set(dp(30), cy - dp(10), dp(30) + width, cy + dp(10));
+                    rect.set(dp(26), cy - dp(10), dp(26) + width, cy + dp(10));
                     meeroBadgePaint.setColor(color);
                     canvas.drawRoundRect(rect, dp(10), dp(10), meeroBadgePaint);
                     // Choose contrast against the actual badge fill (the themed icon color).
