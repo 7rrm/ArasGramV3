@@ -362,9 +362,7 @@ public class FilterTabsView extends FrameLayout {
                 // MeeroX: with the capsule filled the label sits on the accent
                 // colour. A fixed colour key washed out on some themes, so
                 // pick black or white from the capsule's own luminance.
-                if (meeroDialogsStyleEnabled()) {
-                    meeroForceActiveTextColor = true;
-                }
+
             } else {
                 key = unactiveTextColorKey;
                 animateToKey = aUnactiveTextColorKey;
@@ -390,16 +388,9 @@ public class FilterTabsView extends FrameLayout {
                     textPaint.setColor(ColorUtils.blendARGB(color1, color2, animationValue));
                 }
             }
-            // MeeroX: override with whichever of black/white reads on the
-            // filled capsule. Computed from the capsule colour so it stays
-            // correct on any theme the user picks.
-            if (meeroForceActiveTextColor) {
-                meeroForceActiveTextColor = false;
-                final int capsule = Theme.getColor(tabLineColorKey, resourcesProvider);
-                final double lum = (0.299 * Color.red(capsule)
-                        + 0.587 * Color.green(capsule)
-                        + 0.114 * Color.blue(capsule)) / 255.0;
-                textPaint.setColor(lum > 0.6 ? 0xFF000000 : 0xFFFFFFFF);
+            if (meeroDialogsStyleEnabled()) {
+                // iOS uses panel-control foreground for both selected and idle titles.
+                textPaint.setColor(Theme.getColor(Theme.key_chat_messagePanelIcons, resourcesProvider));
             }
             emojiColorFilter = new PorterDuffColorFilter(textPaint.getColor(), PorterDuff.Mode.SRC_IN);
 
@@ -554,6 +545,12 @@ public class FilterTabsView extends FrameLayout {
                     }
                 } else {
                     counterPaint.setColor(textPaint.getColor());
+                }
+
+                if (meeroDialogsStyleEnabled()) {
+                    // Keep each unread badge legible independently of the selection fill.
+                    textCounterPaint.setColor(ColorUtils.calculateLuminance(counterPaint.getColor()) > .5
+                            ? Color.BLACK : Color.WHITE);
                 }
 
                 float x;
@@ -1035,10 +1032,11 @@ public class FilterTabsView extends FrameLayout {
     public FilterTabsView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
         this.resourcesProvider = resourcesProvider;
-        textCounterPaint.setTextSize(dpf2(11f));
-        textCounterPaint.setTypeface(AndroidUtilities.bold());
+        textCounterPaint.setTextSize(dpf2(meeroDialogsStyleEnabled() ? 14f : 11f));
+        textCounterPaint.setTypeface(meeroDialogsStyleEnabled() ? android.graphics.Typeface.DEFAULT : AndroidUtilities.bold());
         textPaint.setTextSize(dpf2(14f));
-        textPaint.setTypeface(AndroidUtilities.bold());
+        textPaint.setTypeface(meeroDialogsStyleEnabled()
+                ? android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL) : AndroidUtilities.bold());
         deletePaint.setStyle(Paint.Style.STROKE);
         deletePaint.setStrokeCap(Paint.Cap.ROUND);
         deletePaint.setStrokeWidth(dp(1.5f));
@@ -1537,8 +1535,12 @@ public class FilterTabsView extends FrameLayout {
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
+        boolean iosFolders = meeroDialogsStyleEnabled();
+        if (child == listView && iosFolders) {
+            drawSelector(canvas);
+        }
         boolean result = super.drawChild(canvas, child, drawingTime);
-        if (child == listView) {
+        if (child == listView && !iosFolders) {
             drawSelector(canvas);
         }
         long newTime = SystemClock.elapsedRealtime();
@@ -1665,8 +1667,20 @@ public class FilterTabsView extends FrameLayout {
             // MeeroX: a fully opaque capsule swallowed the folder names on
             // tinted themes. Keep it clearly visible but let a little of the
             // page through, the way iOS does.
-            selectorDrawable.setAlpha(meeroDialogsStyleEnabled() ? 200 : 31);
+            if (meeroDialogsStyleEnabled()) {
+                selectorDrawable.setColor(Theme.getColor(Theme.key_listSelector, resourcesProvider));
+                selectorDrawable.setAlpha(255);
+            } else {
+                selectorDrawable.setAlpha(31);
+            }
             selectorDrawable.draw(canvas);
+            if (meeroDialogsStyleEnabled()) {
+                int color = Theme.getColor(tabLineColorKey, resourcesProvider);
+                if (aTabLineColorKey >= 0) {
+                    color = ColorUtils.blendARGB(color, Theme.getColor(aTabLineColorKey, resourcesProvider), animationValue);
+                }
+                selectorDrawable.setColor(color);
+            }
             canvas.restore();
         }
     }
@@ -1846,9 +1860,6 @@ public class FilterTabsView extends FrameLayout {
     public boolean isEditing() {
         return isEditing;
     }
-
-    /** MeeroX: set while drawing the selected tab on a filled capsule. */
-    private boolean meeroForceActiveTextColor;
 
     /** MeeroX: master switch for the iOS-style dialogs header. */
     public static boolean meeroDialogsStyleEnabled() {
