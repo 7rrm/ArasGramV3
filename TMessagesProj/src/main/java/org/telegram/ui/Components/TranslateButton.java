@@ -75,6 +75,8 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
     public final SpannableString translateIcon;
 
     private ImageView menuView;
+    private ImageView translationIconView;
+    private float panelLeftInset;
 
     private boolean[] accusative = new boolean[1];
 
@@ -90,20 +92,12 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         this.fragment = fragment;
         this.resourcesProvider = resourcesProvider;
 
-        textView = new AnimatedTextView(context, true, true, false) {
-            @Override
-            protected void onDraw(Canvas canvas) {
-                canvas.save();
-                canvas.translate(dp(17), 0);
-                super.onDraw(canvas);
-                canvas.restore();
-            }
-        };
+        textView = new AnimatedTextView(context, true, true, false);
         textView.setAnimationProperties(.3f, 0, 450, CubicBezierInterpolator.EASE_OUT_QUINT);
 
-        textView.setTextSize(dp(tw.nekomimi.nekogram.MeeroTopBar.translateDp())); // MeeroX v233: follows the chat-name line (14dp original)
-        textView.setTypeface(AndroidUtilities.bold());
-        textView.setPadding(dp(4), 0, dp(4), 0);
+        textView.setTextSize(dp(17)); // MeeroX v233: follows the chat-name line (14dp original)
+        textView.setTypeface(android.graphics.Typeface.DEFAULT);
+        textView.setPadding(0, 0, 0, 0);
         textView.setGravity(Gravity.CENTER_HORIZONTAL);
         textView.setIgnoreRTL(!LocaleController.isRTL);
         textView.adaptWidth = false;
@@ -114,6 +108,12 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         translateDrawable.setBounds(0, dp(-6), dp(20), dp(20 - 6));
         translateIcon = new SpannableString("x");
         translateIcon.setSpan(new ImageSpan(translateDrawable, DynamicDrawableSpan.ALIGN_BOTTOM), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        translationIconView = new ImageView(context);
+        translationIconView.setImageResource(R.drawable.msg_translate);
+        translationIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        translationIconView.setOnClickListener(v -> onButtonClick());
+        addView(translationIconView, LayoutHelper.createFrame(20, 20, Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         menuView = new ImageView(context);
         menuView.setScaleType(ImageView.ScaleType.CENTER);
@@ -136,7 +136,7 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
 
     @Override
     public void updateColors() {
-        final int addContact = Theme.getColor(Theme.key_chat_addContact, resourcesProvider);
+        final int addContact = Theme.getColor(Theme.key_chat_messagePanelIcons, resourcesProvider);
         final int selector = Theme.getColor(Theme.key_listSelector, resourcesProvider);
         final int close = Theme.getColor(Theme.key_chat_topPanelClose, resourcesProvider);
         if (colorsApplied && addContact == appliedAddContactColor && selector == appliedSelectorColor && close == appliedCloseColor) {
@@ -146,10 +146,11 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         appliedAddContactColor = addContact;
         appliedSelectorColor = selector;
         appliedCloseColor = close;
-        textView.setTextColor(Theme.getColor(Theme.key_chat_addContact, resourcesProvider));
-        textView.setBackground(Theme.createInsetRoundRectDrawable(Theme.getColor(Theme.key_chat_addContact, resourcesProvider) & 0x19ffffff, dp(15), dp(3)));
+        textView.setTextColor(addContact);
+        textView.setBackground(Theme.createInsetRoundRectDrawable(selector, dp(15), dp(3)));
         menuView.setBackground(Theme.createCircleSelectorDrawable(Theme.getColor(Theme.key_listSelector, resourcesProvider), 0, 0));
-        menuView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_topPanelClose, resourcesProvider), PorterDuff.Mode.SRC_IN));
+        menuView.setColorFilter(new PorterDuffColorFilter(addContact, PorterDuff.Mode.SRC_IN));
+        translationIconView.setColorFilter(new PorterDuffColorFilter(addContact, PorterDuff.Mode.SRC_IN));
         translateDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_addContact, resourcesProvider), PorterDuff.Mode.MULTIPLY));
     }
     public void addColorKeys(HashSet<Integer> colors) {
@@ -158,7 +159,22 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
     }
 
     public void setLeftMargin(float leftMargin) {
-        textView.setTranslationX(leftMargin / 2f);
+        panelLeftInset = leftMargin;
+        requestLayout();
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        int height = bottom - top;
+        int width = right - left;
+        int icon = dp(20), spacing = dp(10);
+        int textWidth = Math.min((int) Math.ceil(textView.width()),
+                Math.max(0, width - (int) panelLeftInset - dp(100)));
+        int groupWidth = icon + spacing + textWidth;
+        int start = (int) panelLeftInset + (width - (int) panelLeftInset - groupWidth) / 2;
+        translationIconView.layout(start, (height - icon) / 2, start + icon, (height + icon) / 2);
+        textView.layout(start + icon + spacing, 0, start + groupWidth, height);
     }
 
     protected void onButtonClick() {
@@ -437,13 +453,7 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         final TranslateController translateController = MessagesController.getInstance(currentAccount).getTranslateController();
         final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
         if (translateController.isTranslatingDialog(dialogId)) {
-            String detectedLanguage = translateController.getDialogDetectedLanguage(dialogId);
-            detectedLanguage = TranslateAlert2.languageName(detectedLanguage);
-            if (!TextUtils.isEmpty(detectedLanguage)) {
-                textView.setText(TextUtils.concat(translateIcon, " ", LocaleController.formatString(R.string.ShowOriginalButtonLanguage, detectedLanguage)));
-            } else {
-                textView.setText(TextUtils.concat(translateIcon, " ", getString(R.string.ShowOriginalButton)));
-            }
+            textView.setText(getString(R.string.MeeroTranslationOriginal));
         } else {
             String lng = translateController.getDialogTranslateTo(dialogId);
             if (lng == null) {
@@ -462,8 +472,9 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
             } else {
                 text = LocaleController.formatString(R.string.TranslateToButtonOther, lang);
             }
-            textView.setText(TextUtils.concat(translateIcon, " ", text));
+            textView.setText(text);
         }
+        requestLayout();
         menuView.setImageResource(true || UserConfig.getInstance(currentAccount).isPremium() || chat != null && chat.autotranslation ? R.drawable.ios_chat_more : R.drawable.msg_close);
     }
 

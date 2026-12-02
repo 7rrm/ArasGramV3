@@ -11826,4 +11826,5 @@
     <string name="MeeroLegacyBackTitle">Classic back button</string>
     <string name="MeeroLegacyBackDesc">Use the previous back arrow with a red unread badge instead of the counter inside the capsule.</string>
     <string name="MeeroTypingNamesMore">%1$s and %2$d others</string>
+    <string name="MeeroTranslationOriginal">Show Original</string>
 </resources>

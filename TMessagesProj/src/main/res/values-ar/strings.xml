@@ -1471,4 +1471,5 @@
     <string name="MeeroLegacyBackTitle">زر الرجوع القديم</string>
     <string name="MeeroLegacyBackDesc">استخدام سهم الرجوع السابق مع عدّاد أحمر بدل العدّاد داخل الكبسولة.</string>
     <string name="MeeroTypingNamesMore">%1$s و%2$d آخرون</string>
+    <string name="MeeroTranslationOriginal">إظهار الأصل</string>
 </resources>
