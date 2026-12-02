@@ -95,7 +95,7 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         textView = new AnimatedTextView(context, true, true, false);
         textView.setAnimationProperties(.3f, 0, 450, CubicBezierInterpolator.EASE_OUT_QUINT);
 
-        textView.setTextSize(dp(17)); // MeeroX v233: follows the chat-name line (14dp original)
+        textView.setTextSize(dp(14)); // MeeroX v233: follows the chat-name line (14dp original)
         textView.setTypeface(android.graphics.Typeface.DEFAULT);
         textView.setPadding(0, 0, 0, 0);
         textView.setGravity(Gravity.CENTER_HORIZONTAL);
