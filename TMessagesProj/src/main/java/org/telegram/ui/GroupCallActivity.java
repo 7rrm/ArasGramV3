@@ -4785,9 +4785,10 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         actionBar.getBackButton().setScaleY(0.9f);
         actionBar.getBackButton().setTranslationX(0);
 
-        actionBar.getTitleTextView().setTranslationY(dp(23));
-        actionBar.getSubtitleTextView().setTranslationY(dp(20));
-        actionBar.getAdditionalSubtitleTextView().setTranslationY(dp(20));
+        // Lower the call heading as a unit without moving controls or changing type sizes.
+        actionBar.getTitleTextView().setTranslationY(dp(26));
+        actionBar.getSubtitleTextView().setTranslationY(dp(23));
+        actionBar.getAdditionalSubtitleTextView().setTranslationY(dp(23));
 
         otherItem = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_voipgroup_actionBarItems));
         otherItem.setLongClickEnabled(false);

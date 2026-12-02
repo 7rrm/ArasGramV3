@@ -16,36 +16,6 @@ public final class CherryProfileBeat {
     /* renamed from: Х, reason: contains not printable characters */
     public int f2501;
 
-    // Independent vocal-range onset detector. The original bass path is untouched.
-    private float[] voicePrevious, voiceHigh, voiceLow;
-    private float voiceHighCoefficient, voiceLowCoefficient;
-    private double voiceEnergy;
-    private float voiceEnvelope, voiceAverage, voicePeak, voicePulse;
-    private int voiceCooldown;
-    private boolean voiceArmed;
-
-    private float vocalOnset() {
-        float rms = (float) Math.sqrt(voiceEnergy / f2511);
-        voiceEnergy = 0;
-        float previous = voiceEnvelope;
-        voiceEnvelope += (rms - voiceEnvelope) * 0.5f;
-        voiceAverage += (voiceEnvelope - voiceAverage) * 0.025f;
-        voicePeak = Math.max(voiceEnvelope, voicePeak * 0.995f);
-        voicePulse *= 0.85f;
-        if (voicePulse < 0.001f) voicePulse = 0;
-        if (voiceCooldown > 0) voiceCooldown--;
-        if (voiceEnvelope < Math.max(0.004f, voiceAverage * 1.1f)) voiceArmed = true;
-        if (voiceArmed && voiceCooldown == 0
-                && voiceEnvelope > Math.max(0.008f, voiceAverage * 1.6f)
-                && voiceEnvelope - previous > Math.max(0.0015f, voicePeak * 0.04f)) {
-            voicePulse = Math.min(0.85f, 0.5f + (voiceEnvelope - voiceAverage) / Math.max(0.04f, voicePeak));
-            voiceCooldown = 22; // Limit chatter: at least 220ms between vocal onsets.
-            voiceArmed = false;
-        }
-        return voicePulse;
-    }
-
-
     /* renamed from: Ц, reason: contains not printable characters */
     public float f2502;
 
@@ -159,16 +129,6 @@ public final class CherryProfileBeat {
         f2505 = 0; f2504 = 0; f2514 = 0d;
         f2508 = 0f; f2503 = 0f; f2512 = 0f; f2507 = 0.03f;
         f2509 = true;
-        voicePrevious = new float[f2510];
-        voiceHigh = new float[f2510];
-        voiceLow = new float[f2510];
-        voiceHighCoefficient = (float) Math.exp(-1570.7963267948965d / rate);
-        voiceLowCoefficient = 1f - (float) Math.exp(-15707.963267948966d / rate);
-        voiceEnergy = 0;
-        voiceEnvelope = voiceAverage = voicePulse = 0;
-        voicePeak = 0.04f;
-        voiceCooldown = 0;
-        voiceArmed = true;
     }
 
     /* renamed from: 㞰, reason: contains not printable characters */
@@ -242,17 +202,13 @@ public final class CherryProfileBeat {
                 float f12 = fArr6[i4];
                 fArr6[i4] = f12 + (f6 * (f11 - f12));
                 d += fArr6[i4] * fArr6[i4];
-                voiceHigh[i4] = voiceHighCoefficient * (voiceHigh[i4] + fMax2 - voicePrevious[i4]);
-                voicePrevious[i4] = fMax2;
-                voiceLow[i4] += voiceLowCoefficient * (voiceHigh[i4] - voiceLow[i4]);
-                voiceEnergy += voiceLow[i4] * voiceLow[i4] / this.f2510;
                 i4++;
             }
             this.f2514 += d / i;
             int i8 = this.f2504 + 1;
             this.f2504 = i8;
             if (i8 == this.f2511) {
-                fMax = Math.max(fMax, Math.max(m2877(), vocalOnset()));
+                fMax = Math.max(fMax, m2877());
                 this.f2514 = 0.0d;
                 this.f2504 = 0;
             }
