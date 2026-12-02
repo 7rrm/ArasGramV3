@@ -169,7 +169,7 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         int height = bottom - top;
         int width = right - left;
         int icon = dp(20), spacing = dp(10);
-        int textWidth = Math.min((int) Math.ceil(textView.width()),
+        int textWidth = Math.min((int) Math.ceil(textView.finalWidth()),
                 Math.max(0, width - (int) panelLeftInset - dp(100)));
         int groupWidth = icon + spacing + textWidth;
         int start = (int) panelLeftInset + (width - (int) panelLeftInset - groupWidth) / 2;
