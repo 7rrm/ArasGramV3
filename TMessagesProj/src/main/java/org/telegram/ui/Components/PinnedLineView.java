@@ -72,9 +72,19 @@ public class PinnedLineView extends View {
         updateColors();
     }
 
+    private boolean useIosPanelColors;
+
+    public void setUseIosPanelColors(boolean enabled) {
+        useIosPanelColors = enabled;
+        updateColors();
+        invalidate();
+    }
+
     public void updateColors() {
-        color = getThemedColor(Theme.key_chat_topPanelLine);
-        paint.setColor(ColorUtils.setAlphaComponent(color, (int) ((Color.alpha(color) / 255f) * 112)));
+        color = useIosPanelColors
+                ? ((resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()) ? Color.WHITE : Color.BLACK)
+                : getThemedColor(Theme.key_chat_topPanelLine);
+        paint.setColor(ColorUtils.setAlphaComponent(color, (int) ((Color.alpha(color) / 255f) * (useIosPanelColors ? 128 : 112))));
         selectedPaint.setColor(color);
     }
 

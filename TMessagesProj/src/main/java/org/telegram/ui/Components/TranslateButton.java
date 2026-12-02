@@ -438,7 +438,8 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
         final TranslateController translateController = MessagesController.getInstance(currentAccount).getTranslateController();
         final TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
         if (translateController.isTranslatingDialog(dialogId)) {
-            textView.setText(TextUtils.concat(translateIcon, " ", getString(R.string.MeeroTranslationOriginal)));
+            textView.cancelAnimation();
+            textView.setText(TextUtils.concat(translateIcon, " ", getString(R.string.MeeroTranslationOriginal)), false);
         } else {
             String lng = translateController.getDialogTranslateTo(dialogId);
             if (lng == null) {
@@ -457,7 +458,8 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
             } else {
                 text = LocaleController.formatString(R.string.TranslateToButtonOther, lang);
             }
-            textView.setText(TextUtils.concat(translateIcon, " ", text));
+            textView.cancelAnimation();
+            textView.setText(TextUtils.concat(translateIcon, " ", text), false);
         }
         menuView.setImageResource(true || UserConfig.getInstance(currentAccount).isPremium() || chat != null && chat.autotranslation ? R.drawable.ios_chat_more : R.drawable.msg_close);
     }

@@ -753,6 +753,20 @@ public class ChatActivity extends BaseFragment implements
     private View emojiButtonRed;
     private FrameLayout pinnedMessageView;
     private BluredView blurredView;
+    private int meeroPinnedPanelColor() {
+        return (themeDelegate != null ? themeDelegate.isDark() : Theme.isCurrentThemeDark()) ? Color.WHITE : Color.BLACK;
+    }
+
+    private void meeroUpdatePinnedPanelColors() {
+        int color = meeroPinnedPanelColor();
+        if (pinnedCounterTextView != null) pinnedCounterTextView.setTextColor(color);
+        for (int i = 0; i < 2; i++) {
+            if (pinnedNameTextView[i] != null) pinnedNameTextView[i].setTextColor(color);
+        }
+        if (pinnedListButton != null) pinnedListButton.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        if (closePinned != null) closePinned.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+    }
+
     private PinnedLineView pinnedLineView;
     private boolean setPinnedTextTranslationX;
     private BackupImageView[] pinnedMessageImageView = new BackupImageView[2];
@@ -12658,20 +12672,21 @@ public class ChatActivity extends BaseFragment implements
         pinnedMessageView.setBackground(Theme.getSelectorDrawable(false));
 
         pinnedLineView = new PinnedLineView(getContext(), themeDelegate);
+        pinnedLineView.setUseIosPanelColors(true);
         pinnedMessageView.addView(pinnedLineView, LayoutHelper.createFrame(3, 48, Gravity.LEFT | Gravity.TOP, 13, 0, 0, 0));
         pinnedMessageView.setClipChildren(false);
 
         pinnedCounterTextView = new NumberTextView(getContext());
         pinnedCounterTextView.setAddNumber();
         pinnedCounterTextView.setTextSize(12);
-        pinnedCounterTextView.setTextColor(getThemedColor(Theme.key_chat_topPanelTitle));
+        pinnedCounterTextView.setTextColor(meeroPinnedPanelColor());
         pinnedCounterTextView.setTypeface(AndroidUtilities.bold());
         pinnedMessageView.addView(pinnedCounterTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 18, Gravity.TOP | Gravity.LEFT, 23, 7, 44 + possibleLeftMarginDp, 0));
 
         for (int a = 0; a < 2; a++) {
             pinnedNameTextView[a] = new TrackingWidthSimpleTextView(getContext());
             pinnedNameTextView[a].setTextSizePx(dp(12.5f));
-            pinnedNameTextView[a].setTextColor(getThemedColor(Theme.key_chat_topPanelTitle));
+            pinnedNameTextView[a].setTextColor(meeroPinnedPanelColor());
             pinnedNameTextView[a].setTypeface(AndroidUtilities.bold());
             pinnedMessageView.addView(pinnedNameTextView[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 18, Gravity.TOP | Gravity.LEFT, 23, 7.3f, 44 + possibleLeftMarginDp, 0));
 
@@ -12745,7 +12760,7 @@ public class ChatActivity extends BaseFragment implements
 
         pinnedListButton = new ImageView(getContext());
         pinnedListButton.setImageResource(R.drawable.msg_pinnedlist);
-        pinnedListButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_topPanelClose), PorterDuff.Mode.MULTIPLY));
+        pinnedListButton.setColorFilter(new PorterDuffColorFilter(meeroPinnedPanelColor(), PorterDuff.Mode.SRC_IN));
         pinnedListButton.setScaleType(ImageView.ScaleType.CENTER);
         pinnedListButton.setContentDescription(LocaleController.getString(R.string.AccPinnedMessagesList));
         pinnedListButton.setVisibility(View.INVISIBLE);
@@ -12758,7 +12773,7 @@ public class ChatActivity extends BaseFragment implements
 
         closePinned = new ImageView(getContext());
         closePinned.setImageResource(R.drawable.miniplayer_close);
-        closePinned.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_chat_topPanelClose), PorterDuff.Mode.MULTIPLY));
+        closePinned.setColorFilter(new PorterDuffColorFilter(meeroPinnedPanelColor(), PorterDuff.Mode.SRC_IN));
         closePinned.setScaleType(ImageView.ScaleType.CENTER);
         closePinned.setVisibility(View.GONE);
         closePinned.setContentDescription(LocaleController.getString(R.string.Close));
@@ -46257,6 +46272,7 @@ public class ChatActivity extends BaseFragment implements
             if (pinnedLineView != null) {
                 pinnedLineView.updateColors();
             }
+            meeroUpdatePinnedPanelColors();
             if (chatActivityEnterTopView != null && chatActivityEnterTopView.getEditView() != null) {
                 chatActivityEnterTopView.getEditView().updateColors();
             }
