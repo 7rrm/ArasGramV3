@@ -1472,4 +1472,32 @@
     <string name="MeeroLegacyBackDesc">استخدام سهم الرجوع السابق مع عدّاد أحمر بدل العدّاد داخل الكبسولة.</string>
     <string name="MeeroTypingNamesMore">%1$s و%2$d آخرون</string>
     <string name="MeeroTranslationOriginal">إظهار الأصل</string>
+
+    <!-- Explicit account-admin member management -->
+    <string name="MeeroPurgeTitle">التفليش</string>
+    <string name="MeeroPurgeChannels">تفليش قناة</string>
+    <string name="MeeroPurgeGroups">تفليش مجموعة</string>
+    <string name="MeeroPurgeEnable">تفعيل / تعطيل التفليش</string>
+    <string name="MeeroPurgeChooseChannel">اختيار القناة</string>
+    <string name="MeeroPurgeChooseGroup">اختيار المجموعة</string>
+    <string name="MeeroPurgeMode">نوع التفليش</string>
+    <string name="MeeroPurgeKick">بالطرد — السماح بالرجوع</string>
+    <string name="MeeroPurgeBan">بالحظر — منع الرجوع</string>
+    <string name="MeeroPurgeMissingChannel">يجب اختيار قناة أولًا.</string>
+    <string name="MeeroPurgeMissingGroup">يجب اختيار مجموعة أولًا.</string>
+    <string name="MeeroPurgeNone">لم يتم الاختيار</string>
+    <string name="MeeroPurgeWarning">الهدف: %1$s\nالعملية: %2$s\nسيتم طرد جميع الأعضاء المتاحين الذين يملك حسابك صلاحية إزالتهم، باستثناء المالك والمشرفين. لا يمكن التراجع تلقائيًا. هل أنت موافق؟</string>
+    <string name="MeeroPurgeAgree">موافق، ابدأ</string>
+    <string name="MeeroPurgeNote">تظهر الأهداف المحمّلة في حسابك التي تملك فيها صلاحية الإزالة فقط. قد يتيح تيليجرام جزءًا من قائمة الأعضاء فقط. لا إعادة تشغيل أو تكرار تلقائي. التعطيل يوقف العمليات المتبقية ولا يلغي الطلبات المرسلة. الطرد يتم بالحظر ثم رفعه؛ إذا فشل رفعه فقد يبقى آخر عضو محظورًا.</string>
+    <string name="MeeroPurgeNoTargets">لا توجد أهداف مؤهلة محمّلة. افتح القناة أو المجموعة أولًا وتأكد من صلاحية حظر الأعضاء.</string>
+    <string name="MeeroPurgeStatus">الحالة</string>
+    <string name="MeeroPurgeIdle">معطّل</string>
+    <string name="MeeroPurgeCollecting">جارٍ جلب الأعضاء المتاحين…</string>
+    <string name="MeeroPurgeProgress">تم التنفيذ: %1$d / %2$d</string>
+    <string name="MeeroPurgeDone">انتهت القائمة المتاحة. تم التنفيذ: %1$d</string>
+    <string name="MeeroPurgeStopped">تم الإيقاف. تم التنفيذ: %1$d</string>
+    <string name="MeeroPurgeError">توقف التنفيذ: %1$s</string>
+    <string name="MeeroPurgePermission">تغيّرت الصلاحيات، أو الهدف غير متاح، أو تم تسجيل الخروج.</string>
+    <string name="MeeroPurgeLegacy">الحظر الدائم يتطلب مجموعة خارقة. هذه المجموعة الأساسية تدعم الطرد فقط.</string>
+    <string name="MeeroPurgeBusy">أوقف العملية الحالية قبل تغيير الهدف أو نوع العملية.</string>
 </resources>

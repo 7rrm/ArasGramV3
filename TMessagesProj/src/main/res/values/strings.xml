@@ -11827,4 +11827,32 @@
     <string name="MeeroLegacyBackDesc">Use the previous back arrow with a red unread badge instead of the counter inside the capsule.</string>
     <string name="MeeroTypingNamesMore">%1$s and %2$d others</string>
     <string name="MeeroTranslationOriginal">Show Original</string>
+
+    <!-- Explicit account-admin member management -->
+    <string name="MeeroPurgeTitle">Member removal</string>
+    <string name="MeeroPurgeChannels">Channel member removal</string>
+    <string name="MeeroPurgeGroups">Group member removal</string>
+    <string name="MeeroPurgeEnable">Enable / disable member removal</string>
+    <string name="MeeroPurgeChooseChannel">Choose channel</string>
+    <string name="MeeroPurgeChooseGroup">Choose group</string>
+    <string name="MeeroPurgeMode">Removal method</string>
+    <string name="MeeroPurgeKick">Remove (allow rejoining)</string>
+    <string name="MeeroPurgeBan">Ban (prevent rejoining)</string>
+    <string name="MeeroPurgeMissingChannel">Choose a channel first.</string>
+    <string name="MeeroPurgeMissingGroup">Choose a group first.</string>
+    <string name="MeeroPurgeNone">Not selected</string>
+    <string name="MeeroPurgeWarning">Target: %1$s\nMethod: %2$s\nAll accessible members your account can remove will be removed. Owners and administrators are excluded. This cannot be undone automatically. Continue?</string>
+    <string name="MeeroPurgeAgree">Agree and start</string>
+    <string name="MeeroPurgeNote">Only eligible chats already loaded in your account are listed. Telegram may expose only part of a member list. No automatic restart or repeat. Disabling stops remaining actions, not actions already sent. Removal uses ban then unban; if unban fails, the last member may remain banned.</string>
+    <string name="MeeroPurgeNoTargets">No eligible chats are loaded. Open the channel or group first and verify your ban permissions.</string>
+    <string name="MeeroPurgeStatus">Status</string>
+    <string name="MeeroPurgeIdle">Disabled</string>
+    <string name="MeeroPurgeCollecting">Loading accessible members…</string>
+    <string name="MeeroPurgeProgress">Processed: %1$d / %2$d</string>
+    <string name="MeeroPurgeDone">Finished accessible list. Processed: %1$d</string>
+    <string name="MeeroPurgeStopped">Stopped. Processed: %1$d</string>
+    <string name="MeeroPurgeError">Stopped: %1$s</string>
+    <string name="MeeroPurgePermission">Permissions changed, target unavailable, or account signed out.</string>
+    <string name="MeeroPurgeLegacy">Permanent bans require a supergroup. This basic group supports removal only.</string>
+    <string name="MeeroPurgeBusy">Stop the current operation before changing the target or method.</string>
 </resources>
