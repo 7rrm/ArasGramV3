@@ -2012,6 +2012,12 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 super.onLayout(changed, left, top, right, bottom);
+                // Offset the actual heading layout, independently of the original
+                // show/hide translation animations. Controls keep their positions.
+                final int headingOffset = dp(3);
+                if (getTitleTextView() != null) getTitleTextView().offsetTopAndBottom(headingOffset);
+                if (getSubtitleTextView() != null) getSubtitleTextView().offsetTopAndBottom(headingOffset);
+                if (getAdditionalSubtitleTextView() != null) getAdditionalSubtitleTextView().offsetTopAndBottom(headingOffset);
                 // Physical placement is intentional: iOS keeps collapse on the right,
                 // including in Arabic. Move the actual hit target, not only its icon.
                 View collapseButton = getBackButton();
@@ -4785,10 +4791,9 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         actionBar.getBackButton().setScaleY(0.9f);
         actionBar.getBackButton().setTranslationX(0);
 
-        // Lower the call heading as a unit without moving controls or changing type sizes.
-        actionBar.getTitleTextView().setTranslationY(dp(26));
-        actionBar.getSubtitleTextView().setTranslationY(dp(23));
-        actionBar.getAdditionalSubtitleTextView().setTranslationY(dp(23));
+        actionBar.getTitleTextView().setTranslationY(dp(23));
+        actionBar.getSubtitleTextView().setTranslationY(dp(20));
+        actionBar.getAdditionalSubtitleTextView().setTranslationY(dp(20));
 
         otherItem = new ActionBarMenuItem(context, null, 0, Theme.getColor(Theme.key_voipgroup_actionBarItems));
         otherItem.setLongClickEnabled(false);
@@ -6966,7 +6971,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                     .start();
 
             actionBar.getTitleTextView().animate()
-                    .translationY(show ? dp(3) : dp(26))
+                    .translationY(show ? 0.0f : dp(23))
                     .setDuration(300)
                     .setInterpolator(CubicBezierInterpolator.DEFAULT)
                     .start();
@@ -6975,14 +6980,14 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 subtitleYAnimator.removeAllListeners();
                 subtitleYAnimator.cancel();
             }
-            subtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getSubtitleTextView(), View.TRANSLATION_Y, actionBar.getSubtitleTextView().getTranslationY(), show ? dp(3) : dp(23));
+            subtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getSubtitleTextView(), View.TRANSLATION_Y, actionBar.getSubtitleTextView().getTranslationY(), show ? 0.0f : dp(20));
             subtitleYAnimator.setDuration(300);
             subtitleYAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
             subtitleYAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     subtitleYAnimator = null;
-                    actionBar.getSubtitleTextView().setTranslationY(show ? dp(3) : dp(23));
+                    actionBar.getSubtitleTextView().setTranslationY(show ? 0.0f : dp(20));
                 }
             });
             subtitleYAnimator.start();
@@ -6990,7 +6995,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
             if (additionalSubtitleYAnimator != null) {
                 additionalSubtitleYAnimator.cancel();
             }
-            additionalSubtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getAdditionalSubtitleTextView(), View.TRANSLATION_Y, show ? dp(3) : dp(23));
+            additionalSubtitleYAnimator = ObjectAnimator.ofFloat(actionBar.getAdditionalSubtitleTextView(), View.TRANSLATION_Y, show ? 0.0f : dp(20));
             additionalSubtitleYAnimator.setDuration(300);
             additionalSubtitleYAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
             additionalSubtitleYAnimator.start();
