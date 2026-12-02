@@ -164,13 +164,26 @@ public class TranslateButton extends FrameLayout implements Theme.Colorable {
     }
 
     @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        CharSequence text = textView.getText();
+        int naturalWidth = text == null ? 0 : (int) Math.ceil(
+                android.text.Layout.getDesiredWidth(text, textView.getPaint())) + dp(2);
+        int textWidth = Math.min(naturalWidth,
+                Math.max(0, getMeasuredWidth() - (int) panelLeftInset - dp(100)));
+        // AnimatedTextView caches its drawable width in onMeasure. Measuring
+        // full-width then only laying it out narrower leaves stale RTL offsets.
+        textView.measure(MeasureSpec.makeMeasureSpec(textWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(getMeasuredHeight(), MeasureSpec.EXACTLY));
+    }
+
+    @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         int height = bottom - top;
         int width = right - left;
         int icon = dp(20), spacing = dp(10);
-        int textWidth = Math.min((int) Math.ceil(textView.finalWidth()),
-                Math.max(0, width - (int) panelLeftInset - dp(100)));
+        int textWidth = textView.getMeasuredWidth();
         int groupWidth = icon + spacing + textWidth;
         int start = (int) panelLeftInset + (width - (int) panelLeftInset - groupWidth) / 2;
         translationIconView.layout(start, (height - icon) / 2, start + icon, (height + icon) / 2);
