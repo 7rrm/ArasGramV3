@@ -122,10 +122,7 @@ public final class CherryProfileBeat {
         int rate = Math.max(1, sampleRate);
         f2511 = Math.max(1, rate / 100);
         f2520 = (float) Math.exp(-188.49555921538757d / rate);
-        // Keep the original onset detector and bass response, but widen its
-        // analysis band into the mids (30 Hz high-pass, cascaded 2 kHz low-pass).
-        // Pulses still trigger on sudden energy rises and decay, not loudness.
-        f2502 = 1f - (float) Math.exp(-12566.370614359172d / rate);
+        f2502 = 1f - (float) Math.exp(-1005.3096491487338d / rate);
         f2513 = new float[f2510]; f2506 = new float[f2510];
         f2515 = new float[f2510]; f2517 = new float[f2510];
         f2518 = new float[f2510]; f2516 = new float[f2510];
