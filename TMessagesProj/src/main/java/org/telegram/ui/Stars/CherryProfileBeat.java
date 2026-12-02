@@ -122,7 +122,10 @@ public final class CherryProfileBeat {
         int rate = Math.max(1, sampleRate);
         f2511 = Math.max(1, rate / 100);
         f2520 = (float) Math.exp(-188.49555921538757d / rate);
-        f2502 = 1f - (float) Math.exp(-1005.3096491487338d / rate);
+        // Keep the original onset detector and bass response, but widen its
+        // analysis band into the mids (30 Hz high-pass, cascaded 2 kHz low-pass).
+        // Pulses still trigger on sudden energy rises and decay, not loudness.
+        f2502 = 1f - (float) Math.exp(-12566.370614359172d / rate);
         f2513 = new float[f2510]; f2506 = new float[f2510];
         f2515 = new float[f2510]; f2517 = new float[f2510];
         f2518 = new float[f2510]; f2516 = new float[f2510];
@@ -201,8 +204,7 @@ public final class CherryProfileBeat {
                 float[] fArr6 = this.f2516;
                 float f12 = fArr6[i4];
                 fArr6[i4] = f12 + (f6 * (f11 - f12));
-                // Full-band energy: vocals and instruments count too, not only bass.
-                d += fMax2 * fMax2;
+                d += fArr6[i4] * fArr6[i4];
                 i4++;
             }
             this.f2514 += d / i;
@@ -219,17 +221,30 @@ public final class CherryProfileBeat {
 
     /* renamed from: 㦘, reason: contains not printable characters */
     public final float m2877() {
-        // Continuous audio envelope rather than a bass-onset trigger.
-        // Work on 10ms windows, suppress silence, and normalize slowly so
-        // quiet acoustic passages still move without amplifying digital noise.
-        float rms = (float) Math.sqrt(this.f2514 / this.f2511);
-        this.f2507 = Math.max(rms, this.f2507 * 0.999f);
-        float target = rms <= 0.003f ? 0f
-                : Math.min(1f, (rms - 0.003f) / Math.max(0.04f, this.f2507));
-        target = (float) Math.sqrt(target);
-        float smoothing = target > this.f2508 ? 0.25f : 0.08f;
-        this.f2508 += (target - this.f2508) * smoothing;
-        if (this.f2508 < 0.001f) this.f2508 = 0f;
+        float fSqrt = (float) Math.sqrt(this.f2514 / this.f2511);
+        float f = this.f2512;
+        float f2 = ((fSqrt - f) * 0.5f) + f;
+        this.f2512 = f2;
+        float f3 = this.f2503;
+        this.f2503 = f3 + ((f2 - f3) * 0.04f);
+        this.f2507 = Math.max(f2, this.f2507 * 0.995f);
+        float f4 = this.f2508 * 0.9f;
+        this.f2508 = f4;
+        if (f4 < 0.001f) {
+            this.f2508 = 0.0f;
+        }
+        int i = this.f2505;
+        if (i > 0) {
+            this.f2505 = i - 1;
+        }
+        if (this.f2512 < Math.max(0.003f, this.f2503 * 1.1f)) {
+            this.f2509 = true;
+        }
+        if (this.f2509 && this.f2505 == 0 && this.f2512 > Math.max(0.0045f, this.f2503 * 1.5f) && this.f2512 - f > Math.max(8.0E-4f, this.f2507 * 0.025f)) {
+            this.f2508 = Math.min(1.0f, ((this.f2512 - this.f2503) / Math.max(0.02f, this.f2507)) + 0.65f);
+            this.f2505 = 13;
+            this.f2509 = false;
+        }
         return this.f2508;
     }
 }
