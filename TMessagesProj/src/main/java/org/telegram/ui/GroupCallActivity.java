@@ -2014,7 +2014,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 super.onLayout(changed, left, top, right, bottom);
                 // Offset the actual heading layout, independently of the original
                 // show/hide translation animations. Controls keep their positions.
-                final int headingOffset = dp(3);
+                final int headingOffset = dp(6);
                 if (getTitleTextView() != null) getTitleTextView().offsetTopAndBottom(headingOffset);
                 if (getSubtitleTextView() != null) getSubtitleTextView().offsetTopAndBottom(headingOffset);
                 if (getAdditionalSubtitleTextView() != null) getAdditionalSubtitleTextView().offsetTopAndBottom(headingOffset);

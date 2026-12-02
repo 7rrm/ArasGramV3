@@ -142,7 +142,7 @@ public class PlayerBarView extends FrameLayout implements NotificationCenter.Not
         artistView.setTextColor(ColorUtils.setAlphaComponent(secondary, 0xbf));
         nextIcon.setColor(icons);
         speedButton.setTextColor(icons);
-        closeIcon.setColor(icons);
+        closeIcon.setColor(PlayerColors.isDark(resourcesProvider) ? android.graphics.Color.WHITE : android.graphics.Color.BLACK);
         int ripple = icons & 0x19ffffff;
         nextButton.setBackground(Theme.createSelectorDrawable(ripple, Theme.RIPPLE_MASK_CIRCLE_20DP));
         closeButton.setBackground(Theme.createSelectorDrawable(ripple, Theme.RIPPLE_MASK_CIRCLE_20DP));

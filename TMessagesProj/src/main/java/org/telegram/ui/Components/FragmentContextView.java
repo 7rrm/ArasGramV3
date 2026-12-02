@@ -548,7 +548,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         silentButton = new FrameLayout(context);
         silentButtonImage = new ImageView(context);
         silentButtonImage.setImageResource(R.drawable.msg_mute);
-        silentButtonImage.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_inappPlayerClose), PorterDuff.Mode.MULTIPLY));
+        silentButtonImage.setColorFilter(new PorterDuffColorFilter(meeroPlayerCloseColor(), PorterDuff.Mode.MULTIPLY));
         silentButton.addView(silentButtonImage, LayoutHelper.createFrame(20, 20, Gravity.CENTER));
         silentButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_inappPlayerClose) & 0x19ffffff, 1, dp(14)));
         silentButton.setContentDescription(getString(R.string.Unmute));
@@ -705,7 +705,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
 
         closeButton = new ImageView(context);
         closeButton.setImageResource(R.drawable.miniplayer_close);
-        closeButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_inappPlayerClose), PorterDuff.Mode.MULTIPLY));
+        closeButton.setColorFilter(new PorterDuffColorFilter(meeroPlayerCloseColor(), PorterDuff.Mode.MULTIPLY));
         closeButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_inappPlayerClose) & 0x19ffffff, 1, dp(14)));
         closeButton.setScaleType(ImageView.ScaleType.CENTER);
         addView(closeButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.TOP, 0, 0, 4, 0));
@@ -1011,6 +1011,14 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
         speedSlider.setSpeed(currentPlaybackSpeed, animated);
     }
 
+    private int meeroPlayerCloseColor() {
+        if (currentStyle == STYLE_AUDIO_PLAYER) {
+            return (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark())
+                    ? android.graphics.Color.WHITE : android.graphics.Color.BLACK;
+        }
+        return getThemedColor(Theme.key_inappPlayerClose);
+    }
+
     public void updateColors() {
         if (md3Bar != null) md3Bar.updateColors();
         float currentPlaybackSpeed = MediaController.getInstance().getPlaybackSpeed(isMusic);
@@ -1026,7 +1034,7 @@ public class FragmentContextView extends FrameLayout implements NotificationCent
             playButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_inappPlayerPlayPause), PorterDuff.Mode.MULTIPLY));
         }
         if (closeButton != null) {
-            closeButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_inappPlayerClose), PorterDuff.Mode.MULTIPLY));
+            closeButton.setColorFilter(new PorterDuffColorFilter(meeroPlayerCloseColor(), PorterDuff.Mode.MULTIPLY));
         }
         if (subtitleTextView != null) {
             for (int i = 0; i < 2; i++) {
