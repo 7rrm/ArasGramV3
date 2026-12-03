@@ -1,19 +1,5 @@
-// MeeroX liquid glass shader (iOS 26 style)
-// Based on Telegram's liquid_glass_shader.agsl, extended with:
-//   - specular edge sheen (the bright rim that defines Apple's Liquid Glass)
-//   - chromatic dispersion (R/G/B refract at slightly different indices)
-//   - chroma lift so colours behind the glass stay vivid
-//
-// Structure rebased on the 13.2.1 shader: the lens continues past the edge
-// (sdRaw -> sd) and every sample is clamped to the shape, because the glass
-// node is downsampled - without it the refraction samples outside the node
-// and the glass renders black.
-//
-// Hardening (ArasGram): every intermediate that could go NaN or out of range
-// is clamped, and any non-finite sample falls back to the plain official
-// sample. A NaN pixel is drawn as black, so one bad division used to paint
-// the whole glass node black (visible in day mode, invisible at night).
-
+// Bottom-tab-only trial: blurred input, shallow edge refraction and subtle rim.
+// The original global shader remains unchanged.
 uniform shader img;
 
 uniform float2 center;
@@ -78,7 +64,7 @@ half4 main(in float2 fragCoord) {
   // Preserve a stable flat centre instead of magnifying the whole capsule.
   half band = 1.0 - smoothstep(0.0, max(th, 1.0), -sd);
   half2 gradient = dot(grad, grad) > 0.00001 ? normalize(grad) : half2(0.0);
-  half displacement = band * band * min(th * 1.8, 7.0) * refract_intensity;
+  half displacement = band * band * min(th * 1.8, 7.0) * refract_intensity * clamp(refract_index - 0.5, 0.5, 1.5);
   half2 samplePoint = clamp(fragCoord - gradient * displacement, lo, hi);
   half4 base = img.eval(samplePoint);
   if (!ok4(base)) base = img.eval(clamp(fragCoord, lo, hi));
@@ -86,7 +72,7 @@ half4 main(in float2 fragCoord) {
   half4 outColor = srcOver(half4(foreground_color_premultiplied), base);
   half directional = max(dot(gradient, normalize(half2(-0.45, -0.75))), 0.0);
   half rim = exp(-max(-sd, 0.0) * 2.0);
-  half sheen = rim * (0.012 + directional * 0.055);
+  half sheen = rim * (0.018 + directional * 0.065);
   outColor.rgb = clamp(outColor.rgb + sheen * outColor.a, 0.0, outColor.a);
   return outColor;
 }

@@ -4,6 +4,7 @@ import android.graphics.Color;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
+import android.graphics.Shader;
 
 import androidx.annotation.RequiresApi;
 
@@ -16,6 +17,7 @@ import java.util.Arrays;
 public class LiquidGlassEffect {
 
     private final RenderNode node;
+    private final boolean barTrial;
     // the arrow costs the shader a lot: a shape without it keeps the plain one
     private final RuntimeShader plainShader;
     private RuntimeShader arrowShader;
@@ -33,9 +35,19 @@ public class LiquidGlassEffect {
 
     public LiquidGlassEffect(RenderNode node, boolean barTrial) {
         this.node = node;
+        this.barTrial = barTrial;
         final String code = AndroidUtilities.readRes(barTrial ? R.raw.meero_bar_glass_trial : R.raw.liquid_glass_shader);
         shader = plainShader = new RuntimeShader(code);
-        node.setRenderEffect(effect = RenderEffect.createRuntimeShaderEffect(shader, "img"));
+        node.setRenderEffect(effect = createEffect(1));
+    }
+
+    private RenderEffect createEffect(int scale) {
+        RenderEffect refraction = RenderEffect.createRuntimeShaderEffect(shader, "img");
+        if (!barTrial) return refraction;
+        // Blur sampled content BEFORE refraction; tab labels remain sharp.
+        float radius = Math.max(1f, AndroidUtilities.dpf2(9f) / Math.max(1, scale));
+        RenderEffect frost = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
+        return RenderEffect.createChainEffect(refraction, frost);
     }
 
     private int downsample;
@@ -177,7 +189,7 @@ public class LiquidGlassEffect {
         RenderEffect phaseEffect = effectPool[effectIndex];
         if (phaseEffect == null || effectPoolCenterX[effectIndex] != centerX || effectPoolCenterY[effectIndex] != centerY) {
             shader.setFloatUniform("center", centerX, centerY);
-            phaseEffect = RenderEffect.createRuntimeShaderEffect(shader, "img");
+            phaseEffect = createEffect(downsample);
             effectPool[effectIndex] = phaseEffect;
             effectPoolCenterX[effectIndex] = centerX;
             effectPoolCenterY[effectIndex] = centerY;
