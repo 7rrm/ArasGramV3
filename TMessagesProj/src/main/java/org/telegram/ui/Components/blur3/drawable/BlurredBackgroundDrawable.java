@@ -336,14 +336,14 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         } else if (defaultShadowRadius >= 0) {
             setShadowParams(defaultShadowRadius, defaultShadowDx, defaultShadowDy);
         }
-        // Global-lens branch: let the same refractive sheen remain visible on
-        // every liquid-enabled surface, not only the bottom tabs. Preserve tint
-        // hue (including semantic colors) and intentionally transparent fills.
-        // Blur-only/disabled/API<33 surfaces retain their original appearance.
+        // Separate global-lens branch: mirror the public iOS tint choices,
+        // not Apple's closed material renderer. Bottom tabs/search are untinted;
+        // other existing liquid surfaces use the panel's white 2.5%/10% tint.
+        // Color is 8-bit here, so panel alpha is rounded to the nearest byte.
         if (isLiquidGlassEffectEnabled()) {
-            backgroundColor = (backgroundColor & 0x00FFFFFF)
-                    | (Math.min(Color.alpha(backgroundColor), 20) << 24);
             final boolean dark = Theme.isCurrentThemeDark();
+            backgroundColor = meeroBarGlassTrial ? Color.TRANSPARENT
+                    : Color.argb(Math.round(255f * (dark ? 0.025f : 0.10f)), 255, 255, 255);
             strokeColorTop = dark ? 0x18FFFFFF : 0x18000000;
             strokeColorBottom = dark ? 0x0CFFFFFF : 0x10000000;
             shadowColor = dark ? 0x04000000 : 0x18000000;
@@ -744,6 +744,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     public void setMeeroBarGlassTrial() {
         meeroBarGlassTrial = true;
         implInvalidated = true;
+        updateColors();
         invalidateSelf();
     }
     private int glassSettingsGeneration = GlassEngine.getGlassSettingsGenerationId();
