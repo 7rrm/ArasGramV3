@@ -32,7 +32,7 @@ float sdArrowEdge(float u, float v) {
   float2 p = float2(u, v);
 
   float2 ab = b - a;
-  float t = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+  float t = clamp(dot(p - a, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
   float d = length(p - a - ab * t);
   float2 qt = p - ct;
   if (qt.y >= qt.x) {
@@ -64,35 +64,37 @@ half sdShape(float2 p) {
   return sdfRect(p, size, radius);
 }
 
-half4 srcOver(half4 src, half4 dst) {
-    half3 outRGB = (src.rgb + dst.rgb * (1.0 - src.a));
-    float outA = src.a + (1.0 - src.a) * dst.a;
-    return half4(outRGB, outA);
-}
-
-half4 main(in float2 fragCoord) {
-  float2 p = fragCoord - center;
-  half sdRaw = sdShape(p);
-  float2 uv = fragCoord;
-  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
-  half sd = min(sdRaw, 0.0);
-  half sdX = sdShape(p + float2(1.0, 0.0));
-  half sdY = sdShape(p + float2(0.0, 1.0));
-
-  half n_cos = max(thickness + sd, 0.0) / thickness;
-  half n_cos2 = n_cos * n_cos;
-  half n_sin = sqrt(1.0 - n_cos2);
-  half3 normal = normalize(half3((sdX - sdRaw) * n_cos, (sdY - sdRaw) * n_cos, n_sin));
-
-  half3 refract_vec = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
-  half h = sd < -thickness ? thickness : sqrt(sd * (-2.0 * thickness - sd));
-  half refract_length = (h + 8.0 * thickness) / -refract_vec.z;
-
-  uv += refract_vec.xy * refract_length * refract_intensity;
-  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
-  // and the arrow
-  float2 tip = arrow_axis.zw * arrow.x;
-  uv = clamp(uv, center - size + 0.5 + min(tip, 0.0), center + size - 0.5 + max(tip, 0.0));
-
-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
+half4 main(float2 coord) {
+    float2 p = coord - center;
+    float d = sdShape(p);
+    float depth = max(-d, 0.0);
+    // Scale edge curvature with capsule height, including source downsampling.
+    float edgeWidth = max(min(size.y * 0.72, max(thickness, size.y * 0.42)), 0.5);
+    float t = clamp(depth / edgeWidth, 0.0, 1.0);
+    float2 gradient = float2(sdShape(p + float2(0.25, 0.0)) - sdShape(p - float2(0.25, 0.0)),
+                             sdShape(p + float2(0.0, 0.25)) - sdShape(p - float2(0.0, 0.25)));
+    float2 outward = gradient / max(length(gradient), 0.0001);
+    // Rounded cross section: steep normal at edge, flat at interior.
+    float normalXY = (1.0 - t) * 0.92;
+    float3 normal = float3(outward * normalXY, sqrt(max(1.0 - normalXY * normalXY, 0.001)));
+    float eta = 1.0 / clamp(refract_index, 1.15, 1.65);
+    float cosI = normal.z;
+    float cosT = sqrt(max(1.0 - eta * eta * (1.0 - cosI * cosI), 0.001));
+    float2 ray = (eta * cosI - cosT) * normal.xy;
+    float travel = edgeWidth * 1.5 * clamp(refract_intensity, 0.65, 1.5);
+    // Subtle central magnification, stronger non-linear refraction at rim.
+    float2 sourcePoint = center + p / 1.035 + ray * travel;
+    float2 extension = abs(arrow_axis.zw) * max(arrow.x, 0.0);
+    float2 lo = center - size - extension + float2(0.5);
+    float2 hi = max(lo, center + size + extension - float2(0.5));
+    half4 base = img.eval(clamp(sourcePoint, lo, hi));
+    half4 tint = half4(foreground_color_premultiplied);
+    half4 color = tint + base * (1.0 - tint.a);
+    float facingLight = dot(outward, float2(-0.6, -0.8));
+    float rimWidth = max(size.y * 0.045, 0.35);
+    float rim = exp(-depth / rimWidth);
+    float inner = exp(-abs(depth - edgeWidth * 0.7) / max(edgeWidth * 0.18, 0.35));
+    float light = rim * (0.025 + 0.20 * max(facingLight, 0.0)) + inner * 0.018 * max(-facingLight, 0.0);
+    color.rgb = clamp(color.rgb * (1.0 - rim * 0.045) + light * color.a, 0.0, color.a);
+    return color;
 }

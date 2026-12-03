@@ -1,21 +1,5 @@
-// MeeroX liquid glass shader (iOS 26 style)
-// Based on Telegram's liquid_glass_shader.agsl, extended with:
-//   - specular edge sheen (the bright rim that defines Apple's Liquid Glass)
-//   - chromatic dispersion (R/G/B refract at slightly different indices)
-//   - chroma lift so colours behind the glass stay vivid
-//
-// Structure rebased on the 13.2.1 shader: the lens continues past the edge
-// (sdRaw -> sd) and every sample is clamped to the shape, because the glass
-// node is downsampled - without it the refraction samples outside the node
-// and the glass renders black.
-//
-// Hardening (ArasGram): every intermediate that could go NaN or out of range
-// is clamped, and any non-finite sample falls back to the plain official
-// sample. A NaN pixel is drawn as black, so one bad division used to paint
-// the whole glass node black (visible in day mode, invisible at night).
-
+// Separate global-lens branch: clear rounded lens for all existing glass users.
 uniform shader img;
-
 uniform float2 center;
 uniform float2 size;
 uniform float4 radius;
@@ -24,127 +8,43 @@ uniform float refract_index;
 uniform float refract_intensity;
 uniform float4 foreground_color_premultiplied;
 
-half sdfRect(half2 p, half4 r) {
-  r.xy = (p.x > 0.0) ? r.xy : r.zw;
-  r.x  = (p.y > 0.0) ? r.x  : r.y;
-  half2 q = abs(p) - size + r.x;
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r.x;
+float distanceToLens(float2 p) {
+    float4 r = p.x > 0.0 ? radius : radius.zwxy;
+    float corner = p.y > 0.0 ? r.x : r.y;
+    float2 q = abs(p) - size + corner;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
 }
 
-half4 srcOver(half4 src, half4 dst) {
-    half3 outRGB = (src.rgb + dst.rgb * (1.0 - src.a));
-    float outA = src.a + (1.0 - src.a) * dst.a;
-    return half4(outRGB, outA);
-}
-
-// NaN and Inf fail every comparison, so this catches both.
-bool ok(half v) {
-    return v >= 0.0 && v <= 1.0;
-}
-
-bool ok4(half4 c) {
-    return ok(c.r) && ok(c.g) && ok(c.b) && ok(c.a);
-}
-
-half4 main(in float2 fragCoord) {
-  half2 p = fragCoord - center;
-  half sdRaw = sdfRect(p, radius);
-  half2 uv = fragCoord;
-  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
-  half sd = min(sdRaw, 0.0);
-  half sdX = sdfRect(p + half2(1.0, 0.0), radius);
-  half sdY = sdfRect(p + half2(0.0, 1.0), radius);
-
-  // guard: thickness may still be 0 before the first layout
-  half th = max(thickness, 0.001);
-  half n_cos = max(thickness + sd, 0.0) / th;
-  half n_cos2 = n_cos * n_cos;
-  // guard: rounding can push n_cos2 just above 1 and make the sqrt NaN
-  half n_sin = sqrt(max(1.0 - n_cos2, 0.0));
-  half2 grad = half2(sdX - sdRaw, sdY - sdRaw);
-  half3 nv = half3(grad * n_cos, n_sin);
-  // guard: normalizing a zero vector is NaN
-  half3 normal = dot(nv, nv) > 0.0 ? normalize(nv) : half3(0.0, 0.0, 1.0);
-
-  // guard: sqrt of a negative number is NaN
-  half hArg = sd * (-2.0 * th - sd);
-  half h = sd < -thickness ? thickness : sqrt(max(hArg, 0.0));
-
-  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
-  half2 lo = min(center - size + 0.5, center + size - 0.5);
-  half2 hi = max(center - size + 0.5, center + size - 0.5);
-
-  // ---- plain official 13.2.1 sample: always finite, never black ----
-  half3 rv0 = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / refract_index);
-  half len0 = (h + 8.0 * th) / -rv0.z;
-  half2 uv0 = clamp(fragCoord + rv0.xy * len0 * refract_intensity, lo, hi);
-  half4 plain = img.eval(uv0);
-  if (!ok4(plain)) {
-      plain = img.eval(clamp(fragCoord, lo, hi));
-  }
-  if (!ok4(plain)) {
-      plain = half4(0.0);
-  }
-
-  // ---- MeeroX extras ----
-
-  // chromatic dispersion: each channel bends by a slightly different amount
-  half3 idx = half3(refract_index * 0.985, refract_index, refract_index * 1.015);
-
-  half3 rv_r = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / idx.r);
-  half3 rv_g = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / idx.g);
-  half3 rv_b = refract(half3(0.0, 0.0, -1.0), normal, 1.0 / idx.b);
-
-  half len_r = (h + 8.0 * th) / -rv_r.z;
-  half len_g = (h + 8.0 * th) / -rv_g.z;
-  half len_b = (h + 8.0 * th) / -rv_b.z;
-
-  half2 uv_r = clamp(fragCoord + rv_r.xy * len_r * refract_intensity, lo, hi);
-  half2 uv_g = clamp(fragCoord + rv_g.xy * len_g * refract_intensity, lo, hi);
-  half2 uv_b = clamp(fragCoord + rv_b.xy * len_b * refract_intensity, lo, hi);
-
-  half s_r = img.eval(uv_r).r;
-  half s_g = img.eval(uv_g).g;
-  half s_b = img.eval(uv_b).b;
-  half s_a = img.eval(uv_g).a;
-
-  // any channel that came back non-finite falls back to the official sample
-  half3 sampled = half3(
-      ok(s_r) ? s_r : plain.r,
-      ok(s_g) ? s_g : plain.g,
-      ok(s_b) ? s_b : plain.b
-  );
-  half4 base = half4(sampled, ok(s_a) ? s_a : plain.a);
-  uv = uv_g;
-
-  // specular edge sheen, lit from the top-left like Apple's Liquid Glass
-  half3 lightDir = normalize(half3(-0.45, -0.75, 0.49));
-  half spec = max(dot(normal, lightDir), 0.0);
-  spec = pow(spec, 26.0);
-
-  // keep the sheen inside the refraction band near the edge
-  half edgeBand = 1.0 - clamp(-sd / max(thickness, 1.0), 0.0, 1.0);
-  half sheen = spec * edgeBand * 0.55;
-
-  // faint rim highlight all the way around
-  half rim = smoothstep(0.0, 1.0, edgeBand);
-  sheen += rim * rim * 0.06;
-  if (!(sheen >= 0.0)) {
-      sheen = 0.0;
-  }
-
-  // chroma lift: stop content behind the glass from going flat
-  half luma = dot(base.rgb, half3(0.2126, 0.7152, 0.0722));
-  if (!(luma >= 0.0)) {
-      base = plain;
-  } else {
-      base.rgb = mix(half3(luma), base.rgb, 1.12);
-  }
-
-  half4 outColor = srcOver(half4(foreground_color_premultiplied), base);
-  if (!ok4(outColor)) {
-      outColor = srcOver(half4(foreground_color_premultiplied), plain);
-  }
-  outColor.rgb = clamp(outColor.rgb + sheen, 0.0, 1.0);
-  return outColor;
+half4 main(float2 coord) {
+    float2 p = coord - center;
+    float d = distanceToLens(p);
+    float depth = max(-d, 0.0);
+    // Scale edge curvature with capsule height, including source downsampling.
+    float edgeWidth = max(min(size.y * 0.72, max(thickness, size.y * 0.42)), 0.5);
+    float t = clamp(depth / edgeWidth, 0.0, 1.0);
+    float2 gradient = float2(distanceToLens(p + float2(0.25, 0.0)) - distanceToLens(p - float2(0.25, 0.0)),
+                             distanceToLens(p + float2(0.0, 0.25)) - distanceToLens(p - float2(0.0, 0.25)));
+    float2 outward = gradient / max(length(gradient), 0.0001);
+    // Rounded cross section: steep normal at edge, flat at interior.
+    float normalXY = (1.0 - t) * 0.92;
+    float3 normal = float3(outward * normalXY, sqrt(max(1.0 - normalXY * normalXY, 0.001)));
+    float eta = 1.0 / clamp(refract_index, 1.15, 1.65);
+    float cosI = normal.z;
+    float cosT = sqrt(max(1.0 - eta * eta * (1.0 - cosI * cosI), 0.001));
+    float2 ray = (eta * cosI - cosT) * normal.xy;
+    float travel = edgeWidth * 1.5 * clamp(refract_intensity, 0.65, 1.5);
+    // Subtle central magnification, stronger non-linear refraction at rim.
+    float2 sourcePoint = center + p / 1.035 + ray * travel;
+    float2 lo = center - size + float2(0.5);
+    float2 hi = max(lo, center + size - float2(0.5));
+    half4 base = img.eval(clamp(sourcePoint, lo, hi));
+    half4 tint = half4(foreground_color_premultiplied);
+    half4 color = tint + base * (1.0 - tint.a);
+    float facingLight = dot(outward, float2(-0.6, -0.8));
+    float rimWidth = max(size.y * 0.045, 0.35);
+    float rim = exp(-depth / rimWidth);
+    float inner = exp(-abs(depth - edgeWidth * 0.7) / max(edgeWidth * 0.18, 0.35));
+    float light = rim * (0.025 + 0.20 * max(facingLight, 0.0)) + inner * 0.018 * max(-facingLight, 0.0);
+    color.rgb = clamp(color.rgb * (1.0 - rim * 0.045) + light * color.a, 0.0, color.a);
+    return color;
 }
