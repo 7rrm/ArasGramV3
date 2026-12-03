@@ -506,7 +506,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setSourceRootView(viewPositionWatcher, contentView);
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
 
-        tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+        tabsViewBackground = iBlur3FactoryGlass.create(tabsView, meeroSearchTab ? BlurredBackgroundProviderImpl.mainTabsTrial(resourceProvider) : BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(dp((meeroSearchTab ? MainTabsHelper.getMainTabsHeightWithMargins() : MainTabsHelper.getMainTabsHeight()) / 2f));
         tabsViewBackground.setPadding(meeroSearchTab ? dp(2) : dp(mainTabsMargin - 0.334f));
         if (meeroSearchTab) {
@@ -519,7 +519,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // it reads as a sibling of the bar rather than a stray button.
         if (meeroSearchTabSeparate != null) {
             final BlurredBackgroundDrawable pillBg = iBlur3FactoryGlass.create(
-                    meeroSearchTabSeparate, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+                    meeroSearchTabSeparate, BlurredBackgroundProviderImpl.mainTabsTrial(resourceProvider));
             pillBg.setRadius(dp(MainTabsHelper.getMainTabsHeightWithMargins() / 2f));
             pillBg.setPadding(dp(2));
             pillBg.setRadius(dp((MainTabsHelper.getMainTabsHeightWithMargins() - 4) / 2f));

@@ -1,6 +1,7 @@
 // Bottom-tab-only trial: blurred input, shallow edge refraction and subtle rim.
 // The original global shader remains unchanged.
 uniform shader img;
+uniform float frost_radius;
 
 uniform float2 center;
 uniform float2 size;
@@ -66,7 +67,17 @@ half4 main(in float2 fragCoord) {
   half2 gradient = dot(grad, grad) > 0.00001 ? normalize(grad) : half2(0.0);
   half displacement = band * band * min(th * 1.8, 7.0) * refract_intensity * clamp(refract_index - 0.5, 0.5, 1.5);
   half2 samplePoint = clamp(fragCoord - gradient * displacement, lo, hi);
-  half4 base = img.eval(samplePoint);
+  // Per-drawable sampling only: a normalized 5x5 Gaussian kernel. Blur is
+  // evaluated in the same coordinate space as refraction (including downsample).
+  half4 base = half4(0.0);
+  for (int y = -2; y <= 2; y++) {
+    for (int x = -2; x <= 2; x++) {
+      float wx = x == 0 ? 6.0 : (abs(x) == 1 ? 4.0 : 1.0);
+      float wy = y == 0 ? 6.0 : (abs(y) == 1 ? 4.0 : 1.0);
+      float2 tap = clamp(float2(samplePoint) + float2(float(x), float(y)) * frost_radius, float2(lo), float2(hi));
+      base += img.eval(tap) * (wx * wy / 256.0);
+    }
+  }
   if (!ok4(base)) base = img.eval(clamp(fragCoord, lo, hi));
   if (!ok4(base)) base = half4(0.0);
   half4 outColor = srcOver(half4(foreground_color_premultiplied), base);

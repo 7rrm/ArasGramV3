@@ -42,12 +42,9 @@ public class LiquidGlassEffect {
     }
 
     private RenderEffect createEffect(int scale) {
-        RenderEffect refraction = RenderEffect.createRuntimeShaderEffect(shader, "img");
-        if (!barTrial) return refraction;
-        // Blur sampled content BEFORE refraction; tab labels remain sharp.
-        float radius = Math.max(1f, AndroidUtilities.dpf2(9f) / Math.max(1, scale));
-        RenderEffect frost = RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP);
-        return RenderEffect.createChainEffect(refraction, frost);
+        // Keep a single shader effect: the trial now samples its own blurred
+        // background, avoiding device-dependent nested effect input caching.
+        return RenderEffect.createRuntimeShaderEffect(shader, "img");
     }
 
     private int downsample;
@@ -158,6 +155,7 @@ public class LiquidGlassEffect {
             this.radiusLeftTop = radiusLeftTop;
             this.thickness = thickness;
 
+            if (barTrial && shader == plainShader) shader.setFloatUniform("frost_radius", AndroidUtilities.dpf2(10f) * scale);
             shader.setFloatUniform("size", width / 2 * scale, height / 2 * scale);
             shader.setFloatUniform("radius", radiusRightBottom * scale, radiusRightTop * scale, radiusLeftBottom * scale, radiusLeftTop * scale);
             shader.setFloatUniform("thickness", thickness * scale);

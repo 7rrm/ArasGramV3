@@ -18,6 +18,18 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
 
 public class BlurredBackgroundProviderImpl {
+    /** Stable translucent tint for the bottom-only shader experiment. */
+    public static BlurredBackgroundProvider mainTabsTrial(Theme.ResourcesProvider resourcesProvider) {
+        return new BlurredBackgroundProviderBuilder(resourcesProvider)
+            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), 0.24f))
+            .setStrokeColorTop(0x18000000, 0x18FFFFFF)
+            .setStrokeColorBottom(0x10000000, 0x0CFFFFFF)
+            .setShadowColor(0x18000000, 0x04000000)
+            .setShadowLayer(dpf2(2), 0, dpf2(0.8f))
+            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
+            .build();
+    }
+
     public static BlurredBackgroundProvider mainTabs(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
