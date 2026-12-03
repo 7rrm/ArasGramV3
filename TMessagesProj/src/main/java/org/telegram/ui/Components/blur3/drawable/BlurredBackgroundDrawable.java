@@ -336,6 +336,18 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         } else if (defaultShadowRadius >= 0) {
             setShadowParams(defaultShadowRadius, defaultShadowDx, defaultShadowDy);
         }
+        // Global-lens branch: let the same refractive sheen remain visible on
+        // every liquid-enabled surface, not only the bottom tabs. Preserve tint
+        // hue (including semantic colors) and intentionally transparent fills.
+        // Blur-only/disabled/API<33 surfaces retain their original appearance.
+        if (isLiquidGlassEffectEnabled()) {
+            backgroundColor = (backgroundColor & 0x00FFFFFF)
+                    | (Math.min(Color.alpha(backgroundColor), 20) << 24);
+            final boolean dark = Theme.isCurrentThemeDark();
+            strokeColorTop = dark ? 0x18FFFFFF : 0x18000000;
+            strokeColorBottom = dark ? 0x0CFFFFFF : 0x10000000;
+            shadowColor = dark ? 0x04000000 : 0x18000000;
+        }
         rimFromColors = null;
         if (renderNodeImpl != null) {
             renderNodeImpl.onColorsChanged();
@@ -741,6 +753,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         if (!liquidGlassEffectAllowed) {
             liquidGlassEffectAllowed = true;
             implInvalidated = true;
+            updateColors();
+            invalidateSelf();
         }
     }
 
