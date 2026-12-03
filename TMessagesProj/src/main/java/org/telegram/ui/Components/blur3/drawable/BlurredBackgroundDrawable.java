@@ -336,14 +336,19 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         } else if (defaultShadowRadius >= 0) {
             setShadowParams(defaultShadowRadius, defaultShadowDx, defaultShadowDy);
         }
-        // Separate global-lens branch: mirror the public iOS tint choices,
-        // not Apple's closed material renderer. Bottom tabs/search are untinted;
-        // other existing liquid surfaces use the panel's white 2.5%/10% tint.
-        // Color is 8-bit here, so panel alpha is rounded to the nearest byte.
+        // Separate global-lens branch. Native iOS tint alpha is not a
+        // complete material: Android needs its own light backing for contrast.
+        // Use the open iOS fallback panel's 70% white backing in light mode;
+        // keep the previously delivered dark tint policy unchanged.
+        // Refraction and sheen remain in the existing lens shader.
         if (isLiquidGlassEffectEnabled()) {
             final boolean dark = Theme.isCurrentThemeDark();
-            backgroundColor = meeroBarGlassTrial ? Color.TRANSPARENT
-                    : Color.argb(Math.round(255f * (dark ? 0.025f : 0.10f)), 255, 255, 255);
+            if (dark) {
+                backgroundColor = meeroBarGlassTrial ? Color.TRANSPARENT
+                        : Color.argb(Math.round(255f * 0.025f), 255, 255, 255);
+            } else {
+                backgroundColor = Color.argb(Math.round(255f * 0.70f), 255, 255, 255);
+            }
             strokeColorTop = dark ? 0x18FFFFFF : 0x18000000;
             strokeColorBottom = dark ? 0x0CFFFFFF : 0x10000000;
             shadowColor = dark ? 0x04000000 : 0x18000000;
