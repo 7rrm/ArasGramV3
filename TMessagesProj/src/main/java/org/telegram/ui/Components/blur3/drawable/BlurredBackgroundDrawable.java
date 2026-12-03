@@ -339,13 +339,12 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         // Separate global-lens branch. Native iOS tint alpha is not a
         // complete material: Android needs its own light backing for contrast.
         // Use the open iOS fallback panel's 70% white backing in light mode;
-        // keep the previously delivered dark tint policy unchanged.
+        // use the user-requested 30% white tint in dark mode.
         // Refraction and sheen remain in the existing lens shader.
         if (isLiquidGlassEffectEnabled()) {
             final boolean dark = Theme.isCurrentThemeDark();
             if (dark) {
-                backgroundColor = meeroBarGlassTrial ? Color.TRANSPARENT
-                        : Color.argb(Math.round(255f * 0.025f), 255, 255, 255);
+                backgroundColor = Color.argb(Math.round(255f * 0.30f), 255, 255, 255);
             } else {
                 backgroundColor = Color.argb(Math.round(255f * 0.70f), 255, 255, 255);
             }
