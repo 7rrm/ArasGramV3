@@ -1,0 +1,92 @@
+// MeeroX liquid glass shader (iOS 26 style)
+// Based on Telegram's liquid_glass_shader.agsl, extended with:
+//   - specular edge sheen (the bright rim that defines Apple's Liquid Glass)
+//   - chromatic dispersion (R/G/B refract at slightly different indices)
+//   - chroma lift so colours behind the glass stay vivid
+//
+// Structure rebased on the 13.2.1 shader: the lens continues past the edge
+// (sdRaw -> sd) and every sample is clamped to the shape, because the glass
+// node is downsampled - without it the refraction samples outside the node
+// and the glass renders black.
+//
+// Hardening (ArasGram): every intermediate that could go NaN or out of range
+// is clamped, and any non-finite sample falls back to the plain official
+// sample. A NaN pixel is drawn as black, so one bad division used to paint
+// the whole glass node black (visible in day mode, invisible at night).
+
+uniform shader img;
+
+uniform float2 center;
+uniform float2 size;
+uniform float4 radius;
+uniform float thickness;
+uniform float refract_index;
+uniform float refract_intensity;
+uniform float4 foreground_color_premultiplied;
+
+half sdfRect(half2 p, half4 r) {
+  r.xy = (p.x > 0.0) ? r.xy : r.zw;
+  r.x  = (p.y > 0.0) ? r.x  : r.y;
+  half2 q = abs(p) - size + r.x;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r.x;
+}
+
+half4 srcOver(half4 src, half4 dst) {
+    half3 outRGB = (src.rgb + dst.rgb * (1.0 - src.a));
+    float outA = src.a + (1.0 - src.a) * dst.a;
+    return half4(outRGB, outA);
+}
+
+// NaN and Inf fail every comparison, so this catches both.
+bool ok(half v) {
+    return v >= 0.0 && v <= 1.0;
+}
+
+bool ok4(half4 c) {
+    return ok(c.r) && ok(c.g) && ok(c.b) && ok(c.a);
+}
+
+half4 main(in float2 fragCoord) {
+  half2 p = fragCoord - center;
+  half sdRaw = sdfRect(p, radius);
+  half2 uv = fragCoord;
+  // past the edge the lens goes on as at the edge: the outline clips it, but a downsampled glass is upscaled over it
+  half sd = min(sdRaw, 0.0);
+  half sdX = sdfRect(p + half2(1.0, 0.0), radius);
+  half sdY = sdfRect(p + half2(0.0, 1.0), radius);
+
+  // guard: thickness may still be 0 before the first layout
+  half th = max(thickness, 0.001);
+  half n_cos = max(thickness + sd, 0.0) / th;
+  half n_cos2 = n_cos * n_cos;
+  // guard: rounding can push n_cos2 just above 1 and make the sqrt NaN
+  half n_sin = sqrt(max(1.0 - n_cos2, 0.0));
+  half2 grad = half2(sdX - sdRaw, sdY - sdRaw);
+  half3 nv = half3(grad * n_cos, n_sin);
+  // guard: normalizing a zero vector is NaN
+  half3 normal = dot(nv, nv) > 0.0 ? normalize(nv) : half3(0.0, 0.0, 1.0);
+
+  // guard: sqrt of a negative number is NaN
+  half hArg = sd * (-2.0 * th - sd);
+  half h = sd < -thickness ? thickness : sqrt(max(hArg, 0.0));
+
+  // on a small shape the edge samples past the far side: stay within the shape, whatever the grid of a downsampled node
+  half2 lo = min(center - size + 0.5, center + size - 0.5);
+  half2 hi = max(center - size + 0.5, center + size - 0.5);
+
+  // Bottom-bar trial: shallow, edge-localized refraction, no RGB splitting.
+  // Preserve a stable flat centre instead of magnifying the whole capsule.
+  half band = 1.0 - smoothstep(0.0, max(th, 1.0), -sd);
+  half2 gradient = dot(grad, grad) > 0.00001 ? normalize(grad) : half2(0.0);
+  half displacement = band * band * min(th * 1.8, 7.0) * refract_intensity;
+  half2 samplePoint = clamp(fragCoord - gradient * displacement, lo, hi);
+  half4 base = img.eval(samplePoint);
+  if (!ok4(base)) base = img.eval(clamp(fragCoord, lo, hi));
+  if (!ok4(base)) base = half4(0.0);
+  half4 outColor = srcOver(half4(foreground_color_premultiplied), base);
+  half directional = max(dot(gradient, normalize(half2(-0.45, -0.75))), 0.0);
+  half rim = exp(-max(-sd, 0.0) * 2.0);
+  half sheen = rim * (0.012 + directional * 0.055);
+  outColor.rgb = clamp(outColor.rgb + sheen * outColor.a, 0.0, outColor.a);
+  return outColor;
+}

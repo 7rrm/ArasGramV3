@@ -508,7 +508,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(dp((meeroSearchTab ? MainTabsHelper.getMainTabsHeightWithMargins() : MainTabsHelper.getMainTabsHeight()) / 2f));
-        tabsViewBackground.setPadding(meeroSearchTab ? 0 : dp(mainTabsMargin - 0.334f));
+        tabsViewBackground.setPadding(meeroSearchTab ? dp(2) : dp(mainTabsMargin - 0.334f));
+        if (meeroSearchTab) {
+            tabsViewBackground.setMeeroBarGlassTrial();
+            tabsViewBackground.setRadius(dp((MainTabsHelper.getMainTabsHeightWithMargins() - 4) / 2f));
+        }
         tabsView.setBackground(tabsViewBackground);
 
         // MeeroX: give the standalone search pill the same glass treatment so
@@ -517,7 +521,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             final BlurredBackgroundDrawable pillBg = iBlur3FactoryGlass.create(
                     meeroSearchTabSeparate, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
             pillBg.setRadius(dp(MainTabsHelper.getMainTabsHeightWithMargins() / 2f));
-            pillBg.setPadding(0);
+            pillBg.setPadding(dp(2));
+            pillBg.setRadius(dp((MainTabsHelper.getMainTabsHeightWithMargins() - 4) / 2f));
+            pillBg.setMeeroBarGlassTrial();
             meeroSearchTabSeparate.setBackground(pillBg);
             meeroSearchTabBackground = pillBg;
         }

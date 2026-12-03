@@ -28,8 +28,12 @@ public class LiquidGlassEffect {
     private float[] effectPoolCenterY;
 
     public LiquidGlassEffect(RenderNode node) {
+        this(node, false);
+    }
+
+    public LiquidGlassEffect(RenderNode node, boolean barTrial) {
         this.node = node;
-        final String code = AndroidUtilities.readRes(R.raw.liquid_glass_shader);
+        final String code = AndroidUtilities.readRes(barTrial ? R.raw.meero_bar_glass_trial : R.raw.liquid_glass_shader);
         shader = plainShader = new RuntimeShader(code);
         node.setRenderEffect(effect = RenderEffect.createRuntimeShaderEffect(shader, "img"));
     }

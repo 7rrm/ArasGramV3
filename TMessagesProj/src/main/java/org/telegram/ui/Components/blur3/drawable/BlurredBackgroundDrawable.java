@@ -727,6 +727,13 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     /* Liquid glass and the glass settings */
 
     private boolean liquidGlassEffectAllowed;
+    // Set before first drawing, only by the main-tabs trial. Never global.
+    private boolean meeroBarGlassTrial;
+    public void setMeeroBarGlassTrial() {
+        meeroBarGlassTrial = true;
+        implInvalidated = true;
+        invalidateSelf();
+    }
     private int glassSettingsGeneration = GlassEngine.getGlassSettingsGenerationId();
 
     /** The screen wants the liquid glass here: it is drawn while the glass settings have it on (Android 13+). */
@@ -1203,7 +1210,13 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 return;
             }
             if (enabled) {
-                liquidGlassEffect = new LiquidGlassEffect(renderNodeFill);
+                try {
+                    liquidGlassEffect = new LiquidGlassEffect(renderNodeFill, meeroBarGlassTrial);
+                } catch (RuntimeException error) {
+                    // GPU/compiler-specific trial failure must retain the original effect.
+                    if (!meeroBarGlassTrial) throw error;
+                    liquidGlassEffect = new LiquidGlassEffect(renderNodeFill);
+                }
             } else {
                 liquidGlassEffect = null;
                 renderNodeFill.setRenderEffect(null);
