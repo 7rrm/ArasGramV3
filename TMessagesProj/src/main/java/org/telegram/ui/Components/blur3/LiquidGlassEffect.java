@@ -42,8 +42,7 @@ public class LiquidGlassEffect {
     }
 
     private RenderEffect createEffect(int scale) {
-        // Keep a single shader effect: the trial now samples its own blurred
-        // background, avoiding device-dependent nested effect input caching.
+        // A single runtime lens effect; no additional blur pass for the bar trial.
         return RenderEffect.createRuntimeShaderEffect(shader, "img");
     }
 
@@ -155,7 +154,6 @@ public class LiquidGlassEffect {
             this.radiusLeftTop = radiusLeftTop;
             this.thickness = thickness;
 
-            if (barTrial && shader == plainShader) shader.setFloatUniform("frost_radius", AndroidUtilities.dpf2(10f) * scale);
             shader.setFloatUniform("size", width / 2 * scale, height / 2 * scale);
             shader.setFloatUniform("radius", radiusRightBottom * scale, radiusRightTop * scale, radiusLeftBottom * scale, radiusLeftTop * scale);
             shader.setFloatUniform("thickness", thickness * scale);

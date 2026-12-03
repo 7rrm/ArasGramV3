@@ -21,7 +21,7 @@ public class BlurredBackgroundProviderImpl {
     /** Stable translucent tint for the bottom-only shader experiment. */
     public static BlurredBackgroundProvider mainTabsTrial(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
-            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), 0.24f))
+            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, r), 0.08f))
             .setStrokeColorTop(0x18000000, 0x18FFFFFF)
             .setStrokeColorBottom(0x10000000, 0x0CFFFFFF)
             .setShadowColor(0x18000000, 0x04000000)

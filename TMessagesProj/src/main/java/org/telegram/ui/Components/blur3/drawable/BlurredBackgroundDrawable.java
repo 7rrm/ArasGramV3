@@ -1214,6 +1214,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                     liquidGlassEffect = new LiquidGlassEffect(renderNodeFill, meeroBarGlassTrial);
                 } catch (RuntimeException error) {
                     // GPU/compiler-specific trial failure must retain the original effect.
+                    org.telegram.messenger.FileLog.e("Bottom lens trial failed; using original glass", error);
                     if (!meeroBarGlassTrial) throw error;
                     liquidGlassEffect = new LiquidGlassEffect(renderNodeFill);
                 }
