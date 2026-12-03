@@ -46,6 +46,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private static final float[] PASS_TEXT_SIZES_DP = {12f, 12f, 10f};
     private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
 
+    private boolean meeroIosBottomLayout;
+    public void setMeeroIosBottomLayout(boolean enabled) { meeroIosBottomLayout = enabled; requestLayout(); }
     private int maxWidthPx;
 
     public void setMaxWidth(int maxWidthPx) {
@@ -72,7 +74,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         float lastMeasuredTextSize = -1;
         for (int pass = 0; pass < PASS_TEXT_SIZES_DP.length; pass++) {
             if (PASS_TEXT_SIZES_DP[pass] != lastMeasuredTextSize) {
-                measureTabTexts(PASS_TEXT_SIZES_DP[pass]);
+                measureTabTexts(meeroIosBottomLayout ? 10 : PASS_TEXT_SIZES_DP[pass]);
                 lastMeasuredTextSize = PASS_TEXT_SIZES_DP[pass];
             }
             final int padding = dp(PASS_PADDINGS_DP[pass]);
@@ -215,7 +217,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             if (child instanceof MainTabsLayout.Tab) {
-                ((MainTabsLayout.Tab) child).setTextSizeDp(textSizeDp);
+                ((MainTabsLayout.Tab) child).setTextSizeDp(meeroIosBottomLayout ? 10 : textSizeDp);
             }
         }
     }

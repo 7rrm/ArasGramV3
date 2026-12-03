@@ -178,7 +178,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             final float gap = dpf2(1.33f);
             final float cx = viewWidth / 2f + dpf2(11);
             final float cy = dpf2(10);
-            final float height = dpf2(16);
+            final float height = dpf2(meeroIosBottomTab ? 18 : 16);
             final float width = Math.max(height, counter.getCurrentWidth() + dp(8));
             final float rOuter = dpf2(9.333f);
             final float rInner = dpf2(8f);
@@ -205,7 +205,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
                 premiumStarDrawable.draw(canvas);
             } else {
-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
+                paintCounterBackground.setColor(meeroIosBottomTab
+                        ? ((resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()) ? 0xffff4245 : 0xffff383c)
+                        : ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
                 counter.setBounds(tmpRectF);
                 counter.draw(canvas);
@@ -230,11 +232,30 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         usePremiumCounter = usePremiumBadge;
     }
 
+    private boolean meeroIosBottomTab;
+    public void setMeeroIosBottomTab(boolean enabled) {
+        meeroIosBottomTab = enabled;
+        if (!enabled) return;
+        setTextSizeDp(10);
+        textView.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        defaultTextPaint.setTypeface(textView.getTypeface());
+        counter.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        counter.setTextSize(dp(12));
+        textView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 0, 0, 0, 7));
+        updateColorsLottie();
+        requestLayout();
+    }
+
     public void setSelected(boolean selected, boolean animated) {
         isSelectedAnimator.setValue(selected, animated);
         checkPlayAnimation(animated);
 
-        textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        textView.setTypeface(meeroIosBottomTab
+                ? AndroidUtilities.getTypeface("fonts/rmedium.ttf")
+                : selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+        if (meeroIosBottomTab && selected) textView.setTypeface(android.os.Build.VERSION.SDK_INT >= 28
+                ? android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, 600, false) : AndroidUtilities.bold());
+        defaultTextPaint.setTypeface(textView.getTypeface());
     }
 
     public boolean isTabSelected() {
@@ -265,7 +286,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void updateColorsLottie() {
-        colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
+        colorDefault = meeroIosBottomTab ? ((resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()) ? Color.WHITE : Color.BLACK) : Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
         colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
         colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
         updateColors();
@@ -533,6 +554,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
     @Override
     public void setTextSizeDp(float textSizeDp) {
+        if (meeroIosBottomTab) textSizeDp = 10;
         final float px = dp(textSizeDp);
         if (textView.getTextSize() != px) {
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
@@ -700,6 +722,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     }
 
     public void setMainTabsCompact(boolean compact) {
+        if (meeroIosBottomTab && tabAnimation == TabAnimation.MEERO_SEARCH) compact = true;
         if (textView.getVisibility() == (compact ? GONE : VISIBLE)) {
             return;
         }

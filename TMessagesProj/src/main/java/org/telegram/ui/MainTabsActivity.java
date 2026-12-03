@@ -379,9 +379,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final int tabsViewWidth = MainTabsHelper.getTabsViewWidth();
 
         tabsView = new MainTabsLayout(context, resourceProvider);
+        tabsView.setMeeroIosBottomLayout(meeroDialogsStyleEnabled());
         tabsView.setClipChildren(false);
-        final int paddingH = dp(mainTabsMargin + 4);
-        final int paddingV = dp(mainTabsMargin + 4);
+        final int paddingH = dp(meeroDialogsStyleEnabled() ? 12 : mainTabsMargin + 4);
+        final int paddingV = dp(meeroDialogsStyleEnabled() && !compact ? 4 : mainTabsMargin + 4);
         tabsView.setPadding(paddingH, paddingV, paddingH, paddingV);
         // MeeroX: the cap was hard-coded for four tabs, so adding the search
         // entry squeezed all five into the old width - which is why the
@@ -405,7 +406,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // MeeroX: swap in the official Telegram-iOS tab glyphs when the user
         // asks for them. They are static, so the fork's morphing Lottie icons
         // are what you give up in exchange for matching iOS exactly.
-        final boolean iosIcons = meeroIosIconsEnabled();
+        final boolean iosIcons = meeroDialogsStyleEnabled() || meeroIosIconsEnabled();
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider,
                 iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CHATS : GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider,
@@ -428,6 +429,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
         for (GlassTabView tab : tabs) {
             if (tab != null) {
+                tab.setMeeroIosBottomTab(meeroSearchTab);
                 tab.setMainTabsCompact(compact);
             }
         }
@@ -459,6 +461,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     }, 120);
                 });
                 final MainTabsLayout pill = new MainTabsLayout(context, resourceProvider);
+                pill.setMeeroIosBottomLayout(true);
                 pill.setClipChildren(false);
                 pill.setPadding(paddingH, paddingV, paddingH, paddingV);
                 pill.addView(tabs[index]);
@@ -504,8 +507,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
 
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setRadius(dp(MainTabsHelper.getMainTabsHeight() / 2f));
-        tabsViewBackground.setPadding(dp(mainTabsMargin - 0.334f));
+        tabsViewBackground.setRadius(dp((meeroSearchTab ? MainTabsHelper.getMainTabsHeightWithMargins() : MainTabsHelper.getMainTabsHeight()) / 2f));
+        tabsViewBackground.setPadding(meeroSearchTab ? 0 : dp(mainTabsMargin - 0.334f));
         tabsView.setBackground(tabsViewBackground);
 
         // MeeroX: give the standalone search pill the same glass treatment so
@@ -513,8 +516,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (meeroSearchTabSeparate != null) {
             final BlurredBackgroundDrawable pillBg = iBlur3FactoryGlass.create(
                     meeroSearchTabSeparate, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-            pillBg.setRadius(dp(MainTabsHelper.getMainTabsHeight() / 2f));
-            pillBg.setPadding(dp(mainTabsMargin - 0.334f));
+            pillBg.setRadius(dp(MainTabsHelper.getMainTabsHeightWithMargins() / 2f));
+            pillBg.setPadding(0);
             meeroSearchTabSeparate.setBackground(pillBg);
             meeroSearchTabBackground = pillBg;
         }
@@ -570,7 +573,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             // so adding the bar's margins on top squeezed the icon. The pill
             // also carries the bar's own padding, which has to be included
             // here or the glass clips the glyph.
-            final int pillW = MainTabsHelper.IOS_TAB_BUTTON + (mainTabsMargin + 4) * 2;
+            final int pillW = barH;
             // Telegram-iOS TabBarComponent lays the search pill out as
             // "width - 48.0 - 8.0", i.e. a 48pt button with an 8pt gap.
             final int gap = dp(MainTabsHelper.IOS_TAB_GAP);

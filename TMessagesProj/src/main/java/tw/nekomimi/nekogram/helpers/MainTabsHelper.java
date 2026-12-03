@@ -29,7 +29,7 @@ public final class MainTabsHelper {
     }
 
     public static int getMainTabsHeight() {
-        return isMainTabsHideTitleStyle() ? FILTER_TABS_HEIGHT : MAIN_TABS_HEIGHT;
+        return isMainTabsHideTitleStyle() ? FILTER_TABS_HEIGHT : isMeeroSearchTabEnabled() ? 46 : MAIN_TABS_HEIGHT;
     }
 
     public static int getMainTabsMargin() {
