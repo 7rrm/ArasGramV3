@@ -20,6 +20,19 @@ public class MeeroUserBotActivity extends BaseNekoSettingsActivity {
     }
     private class Adapter extends BaseListAdapter {
         Adapter(Context context) { super(context); }
+        @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            super.onBindViewHolder(holder, position);
+            // The list owns the outer inset. Do not draw a second inset pill
+            // inside that section: fill the row's complete bounds instead.
+            android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
+            fill.setColor(tw.nekomimi.nekogram.MeeroIosSettings.enabled()
+                    ? tw.nekomimi.nekogram.MeeroIosSettings.surface()
+                    : getThemedColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite));
+            float r = org.telegram.messenger.AndroidUtilities.dpf2(18);
+            boolean first = position == whisperRow;
+            fill.setCornerRadii(first ? new float[]{r,r,r,r,0,0,0,0} : new float[]{0,0,0,0,r,r,r,r});
+            holder.itemView.setBackground(fill);
+        }
         @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return true; }
         @Override public int getItemViewType(int position) { return TYPE_TEXT; }
         @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,int position,boolean payload) {

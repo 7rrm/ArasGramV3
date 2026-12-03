@@ -38,6 +38,7 @@ public final class MeeroMemberRemoval {
         status = text(R.string.MeeroPurgeCollecting);
     }
     private static String text(int id) { return LocaleController.getString(id); }
+    public boolean isStopping() { return stopRequested; }
     public static MeeroMemberRemoval get(int account) { return active[account]; }
     public static String status(int account) {
         return active[account] != null ? active[account].status : last[account] != null ? last[account] : text(R.string.MeeroPurgeIdle);

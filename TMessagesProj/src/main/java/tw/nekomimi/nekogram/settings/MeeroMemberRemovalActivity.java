@@ -23,6 +23,14 @@ public class MeeroMemberRemovalActivity extends BaseNekoSettingsActivity {
     private final int page; // 0 hub, 1 channels, 2 groups
     private int enableRow, targetRow, methodRow, timingRow, statusRow, noteRow;
     private boolean resumed;
+    // Keep the user's switch state until explicitly disabled, even if a
+    // single run completes. Never persist/restart a destructive operation.
+    private Boolean enabledForPage;
+    private boolean sectionEnabled() {
+        MeeroMemberRemoval task = MeeroMemberRemoval.get(currentAccount);
+        return enabledForPage != null ? enabledForPage
+                : task != null && task.channel == channel() && !task.isStopping();
+    }
     public MeeroMemberRemovalActivity() { this(0); }
     private MeeroMemberRemovalActivity(int page) { this.page = page; }
     private boolean channel() { return page == 1; }
@@ -59,6 +67,11 @@ public class MeeroMemberRemovalActivity extends BaseNekoSettingsActivity {
         if (page == 0) { presentFragment(new MeeroMemberRemovalActivity(p == 0 ? 1 : 2)); return; }
         MeeroMemberRemoval task = MeeroMemberRemoval.get(currentAccount);
         if (p == enableRow) {
+            if (sectionEnabled()) {
+                enabledForPage = false;
+                if (task != null && task.channel == channel()) MeeroMemberRemoval.stop(currentAccount);
+                refresh(); return;
+            }
             if (task != null) {
                 if (task.channel == channel()) MeeroMemberRemoval.stop(currentAccount);
                 else alert(tr(R.string.MeeroPurgeBusy));
@@ -74,10 +87,12 @@ public class MeeroMemberRemovalActivity extends BaseNekoSettingsActivity {
             showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getActionBarTitle()).setMessage(warning)
                 .setPositiveButton(tr(R.string.MeeroPurgeAgree), (d, w) -> {
                     String error = MeeroMemberRemoval.start(currentAccount, chosen, channel(), chosenBan, chosenInstant);
+                    enabledForPage = error == null;
                     if (error != null) alert(error);
                     refresh();
                 }).setNegativeButton(tr(R.string.Cancel), (d, w) -> refresh()).create());
         } else if (p == targetRow || p == methodRow || p == timingRow) {
+            if (p == targetRow) { targetOptions(); return; }
             if (task != null) { alert(tr(R.string.MeeroPurgeBusy)); return; }
             if (p == targetRow) chooseTarget();
             else if (p == timingRow) showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(tr(R.string.MeeroPurgeTiming)).setIosChoiceSheet()
@@ -90,7 +105,25 @@ public class MeeroMemberRemovalActivity extends BaseNekoSettingsActivity {
                 }).create());
         }
     }
+    private void targetOptions() {
+        if (target() == 0) { chooseTarget(); return; }
+        final long selected = target();
+        showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(targetName()).setIosChoiceSheet()
+            .setItems(new CharSequence[]{tr(channel() ? R.string.MeeroPurgeChooseChannel : R.string.MeeroPurgeChooseGroup), tr(R.string.Delete)}, (d, which) -> {
+                if (which == 0) {
+                    if (MeeroMemberRemoval.get(currentAccount) != null) { alert(tr(R.string.MeeroPurgeBusy)); return; }
+                    chooseTarget();
+                } else if (target() == selected) {
+                    MeeroMemberRemoval task = MeeroMemberRemoval.get(currentAccount);
+                    if (task != null && task.channel == channel()) MeeroMemberRemoval.stop(currentAccount);
+                    enabledForPage = false;
+                    prefs().edit().remove(key() + "_target").apply();
+                    refresh();
+                }
+            }).create());
+    }
     private void chooseTarget() {
+        if (MeeroMemberRemoval.get(currentAccount) != null) { alert(tr(R.string.MeeroPurgeBusy)); return; }
         ArrayList<TLRPC.Chat> chats = new ArrayList<>();
         HashSet<Long> seen = new HashSet<>();
         MessagesController mc = MessagesController.getInstance(currentAccount);
@@ -104,7 +137,7 @@ public class MeeroMemberRemovalActivity extends BaseNekoSettingsActivity {
         CharSequence[] names = new CharSequence[chats.size()];
         for (int i = 0; i < names.length; i++) names[i] = chats.get(i).title;
         showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(tr(channel() ? R.string.MeeroPurgeChooseChannel : R.string.MeeroPurgeChooseGroup))
-            .setItems(names, (d, which) -> { prefs().edit().putLong(key() + "_target", chats.get(which).id).apply(); refresh(); }).create());
+            .setItems(names, (d, which) -> { prefs().edit().putLong(key() + "_target", chats.get(which).id).apply(); enabledForPage = false; refresh(); }).create());
     }
     private class Adapter extends BaseListAdapter {
         Adapter(Context c) { super(c); }
@@ -114,7 +147,7 @@ public class MeeroMemberRemovalActivity extends BaseNekoSettingsActivity {
             if (page == 0) { ((TextCell) h.itemView).setTextAndValue(tr(p == 0 ? R.string.MeeroPurgeChannels : R.string.MeeroPurgeGroups), "", p == 0); return; }
             if (p == enableRow) {
                 MeeroMemberRemoval task = MeeroMemberRemoval.get(currentAccount);
-                ((TextCheckCell) h.itemView).setTextAndCheck(tr(R.string.MeeroPurgeEnable), task != null && task.channel == channel(), true); return;
+                ((TextCheckCell) h.itemView).setTextAndCheck(tr(R.string.MeeroPurgeEnable), sectionEnabled(), true); return;
             }
             if (p == noteRow) { ((TextInfoPrivacyCell) h.itemView).setText(tr(R.string.MeeroPurgeNote) + "\n\n" + tr(R.string.MeeroPurgeTimingNote)); return; }
             TextCell cell = (TextCell) h.itemView;

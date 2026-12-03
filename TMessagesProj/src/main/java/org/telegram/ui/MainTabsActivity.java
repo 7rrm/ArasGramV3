@@ -381,7 +381,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView = new MainTabsLayout(context, resourceProvider);
         tabsView.setMeeroIosBottomLayout(meeroDialogsStyleEnabled());
         tabsView.setClipChildren(false);
-        final int paddingH = dp(meeroDialogsStyleEnabled() ? 12 : mainTabsMargin + 4);
+        final int paddingH = dp(meeroDialogsStyleEnabled() ? 2 : mainTabsMargin + 4);
         final int paddingV = dp(meeroDialogsStyleEnabled() && !compact ? 4 : mainTabsMargin + 4);
         tabsView.setPadding(paddingH, paddingV, paddingH, paddingV);
         // MeeroX: the cap was hard-coded for four tabs, so adding the search
