@@ -276,6 +276,7 @@ configurations.configureEach {
 }
 
 dependencies {
+    implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.0.0"
     implementation project(":TMessagesProj_Modules:webrtc")
     implementation project(":TMessagesProj_Modules:jlatexmath")
     implementation "androidx.collection:collection:1.4.2"
