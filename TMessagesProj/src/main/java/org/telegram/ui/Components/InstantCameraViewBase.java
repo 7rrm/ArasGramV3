@@ -68,7 +68,11 @@ public abstract class InstantCameraViewBase extends FrameLayout {
             Theme.ResourcesProvider resourcesProvider,
             boolean isNewDesign
     ) {
-        return new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
+        boolean legacy = Boolean.FALSE.equals(org.telegram.messenger.SharedConfig.useCamera2Force)
+            || (org.telegram.utils.settings.SharedSettings.roundVideoCamera2Enabled.isSet()
+                && !org.telegram.utils.settings.SharedSettings.roundVideoCamera2Enabled.get());
+        return legacy ? new InstantCameraView(context, delegate, resourcesProvider, isNewDesign)
+            : new InstantCameraView2(context, delegate, resourcesProvider, isNewDesign);
     }
 
     /** Sets the host animation callback. */

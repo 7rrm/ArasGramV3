@@ -2003,6 +2003,13 @@ public class SharedConfig {
 
 
 public static boolean roundCamera16to9 = true;
+static {
+    SharedPreferences cameraPrefs = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+    roundCamera16to9 = cameraPrefs.getBoolean("roundCamera16to9", true);
+    bigCameraForRound = cameraPrefs.getBoolean("bigCameraForRound", false);
+    useCamera2Force = cameraPrefs.contains("useCamera2Force_2") ? cameraPrefs.getBoolean("useCamera2Force_2", true) : null;
+    fastWallpaperDisabled = cameraPrefs.getBoolean("fastWallpaperDisabled", false);
+}
 
 public static boolean fastWallpaperDisabled;
 

@@ -10,6 +10,10 @@ public final class SharedSettings {
     public static final BooleanSetting experimentalSettingsAllowed =
         BooleanSetting.of("experimental_settings_allowed", BuildConfig.DEBUG_VERSION);
 
+    // Retain an existing explicit choice of the fork's legacy round-video recorder.
+    public static final BooleanSetting roundVideoCamera2Enabled =
+        BooleanSetting.of("round_video_camera2_enabled", true);
+
     public static final BooleanSetting audioRecorderV2Enabled =
         BooleanSetting.of("audio_recorder_v2_enabled", BuildConfig.DEBUG_VERSION);
 
