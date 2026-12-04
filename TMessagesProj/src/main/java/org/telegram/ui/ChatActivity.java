@@ -1219,7 +1219,7 @@ public class ChatActivity extends BaseFragment implements
     private TLRPC.ChatParticipant selectedParticipant;
 
     private final GlassSourceBitmap scrimBlur3SourceBitmap = new GlassSourceBitmap();
-    private final BlurredBackgroundDrawableViewFactory scrimBlur3Factory = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap);
+    private BlurredBackgroundDrawableViewFactory scrimBlur3Factory = new BlurredBackgroundDrawableViewFactory(scrimBlur3SourceBitmap);
     private Bitmap scrimBlurBitmap;
     private BitmapShader scrimBlurBitmapShader;
     private Paint scrimBlurBitmapPaint;

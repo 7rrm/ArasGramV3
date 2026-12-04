@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.utils.pip.PipEnvironment;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceTags;
 import static org.telegram.messenger.LocaleController.formatPluralString;

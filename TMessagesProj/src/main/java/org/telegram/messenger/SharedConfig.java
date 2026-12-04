@@ -2007,7 +2007,7 @@ public static boolean roundCamera16to9 = true;
 public static boolean fastWallpaperDisabled;
 
 public static boolean isUsingCamera2(int currentAccount) {
-        return useCamera2Force == null ? !AppGlobalConfig.getInstance(currentAccount).roundVideoRecorderV2Disabled.get() : useCamera2Force;
+        return useCamera2Force == null || useCamera2Force;
     }
 
 public static void toggleRoundCamera16to9() {

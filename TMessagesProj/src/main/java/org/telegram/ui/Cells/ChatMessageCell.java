@@ -30122,4 +30122,17 @@ private void updateWidgetSafeArea() {
             widget.setSafeArea(0, 0);
         }
     }
+
+
+private RichWidgetBlock widgetBlock() {
+        return currentMessageObject != null && isWidgetMessage() ? (RichWidgetBlock) currentMessageObject.richLayout.blocks.get(0) : null;
+    }
+
+private boolean widgetTimeOver() {
+        return currentMessageObject != null && isWidgetMessage() && !isCompactIn()
+            && (TextUtils.isEmpty(currentMessageObject.caption) || captionAbove)
+            && (reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall);
+    }
+
+private float widgetRight, widgetBottom;
 }

@@ -2937,7 +2937,5 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
 
-protected boolean shouldOverlayCameraViewOverNavBar() {
-        return false;
-    }
+
 }

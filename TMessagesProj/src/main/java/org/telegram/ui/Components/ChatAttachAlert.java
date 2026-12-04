@@ -4444,7 +4444,6 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 .show();
     }
 
-    @Override
     protected boolean shouldOverlayCameraViewOverNavBar() {
         return currentAttachLayout == photoLayout && photoLayout.cameraExpanded;
     }
