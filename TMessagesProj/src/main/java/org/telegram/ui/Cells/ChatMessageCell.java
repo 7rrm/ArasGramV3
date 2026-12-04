@@ -30063,9 +30063,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
 
     // ArasGram: ported from Telegram 13.2.1 for the new ChatMessage* subclasses
-    public boolean isCompactMode() {
-        return currentMessageObject != null ? currentMessageObject.isCompactMode() : Theme.isCompactMode(resourcesProvider);
-    }
+    
 
     public static String timeString(MessageObject current, MessageObject message, boolean edited, int editDate) {
         if (current.notime || current.isSponsored() || current.isQuickReply() || current.isWelcomeMessage()) {
@@ -30110,9 +30108,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
 
 
-    public boolean isCompactLayout() {
-        return false;
-    }
+    
 
     ChatMessageFactCheck factCheck;
 

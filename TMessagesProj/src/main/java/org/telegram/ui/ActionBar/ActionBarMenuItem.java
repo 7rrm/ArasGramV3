@@ -3116,7 +3116,5 @@ public class ActionBarMenuItem extends FrameLayout {
         return cell;
     }
 
-    void onOverlayMenuClosed() {
-        onDismiss();
-    }
+    
 }

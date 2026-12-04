@@ -100,5 +100,5 @@ public class BuildVars {
         return ApplicationLoader.isStandaloneBuild() ? "w0lkcmTZkKh" : (DEBUG_VERSION ? "O2P2z+/jBpJ" : "oLeq9AcOZkT");
     }
 
-    public static boolean SUPPORTS_FPNV = true;
+    
 }

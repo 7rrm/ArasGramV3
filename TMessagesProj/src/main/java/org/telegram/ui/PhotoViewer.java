@@ -24337,210 +24337,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         compressPhotoHint.show();
     }
 
-    private class PhotoViewerWindowView extends FrameLayout {
-
-        public PhotoViewerWindowView(@NonNull Context context) {
-            super(context);
-        }
-
-        @Override
-        public boolean onInterceptTouchEvent(MotionEvent ev) {
-            return isVisible && super.onInterceptTouchEvent(ev);
-        }
-
-        @Override
-        public boolean onTouchEvent(MotionEvent event) {
-            return isVisible && PhotoViewer.this.onTouchEvent(event);
-        }
-
-        @Override
-        public boolean dispatchKeyEvent(KeyEvent event) {
-            int keyCode = event.getKeyCode();
-            if (!muteVideo && sendPhotoType != SELECT_TYPE_AVATAR && isCurrentVideo && videoPlayer != null && event.getRepeatCount() == 0 && event.getAction() == KeyEvent.ACTION_DOWN && (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP || event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN)) {
-                videoPlayer.setVolume(1.0f);
-            }
-            return super.dispatchKeyEvent(event);
-        }
-
-        @Override
-        public boolean dispatchTouchEvent(MotionEvent ev) {
-            if (videoPlayerControlVisible && isPlaying) {
-                switch (ev.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                    case MotionEvent.ACTION_POINTER_DOWN:
-                        AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
-                        break;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                    case MotionEvent.ACTION_POINTER_UP:
-                        if (currentMessageObject == null || !currentMessageObject.isSponsored()) {
-                            scheduleActionBarHide();
-                        }
-                        break;
-                }
-            }
-            return super.dispatchTouchEvent(ev);
-        }
-
-        @Override
-        protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-            boolean result;
-            try {
-                result = super.drawChild(canvas, child, drawingTime);
-            } catch (Throwable ignore) {
-                result = false;
-            }
-            return result;
-        }
-
-        @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int widthSize = MeasureSpec.getSize(widthMeasureSpec);
-            int heightSize = MeasureSpec.getSize(heightMeasureSpec);
-
-            if (!inBubbleMode) {
-                if (AndroidUtilities.incorrectDisplaySizeFix) {
-                    if (heightSize > AndroidUtilities.displaySize.y) {
-                        heightSize = AndroidUtilities.displaySize.y;
-                    }
-                    heightSize += AndroidUtilities.statusBarHeight;
-                }
-            }
-
-            setMeasuredDimension(widthSize, heightSize);
-
-            int bottomInsets = bottomNavigationBarInset;
-            heightSize -= bottomInsets;
-            widthSize -= getPaddingLeft() + getPaddingRight();
-            heightSize -= getPaddingBottom();
-            // setMeasuredDimension(widthSize, heightSize);
-            ViewGroup.LayoutParams layoutParams = animatingImageView.getLayoutParams();
-            animatingImageView.measure(MeasureSpec.makeMeasureSpec(layoutParams.width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(layoutParams.height, MeasureSpec.AT_MOST));
-            containerView.measure(MeasureSpec.makeMeasureSpec(widthSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(heightSize, MeasureSpec.EXACTLY));
-            navigationBar.measure(MeasureSpec.makeMeasureSpec(widthSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(navigationBarHeight, MeasureSpec.EXACTLY));
-        }
-
-        @Override
-        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-            animatingImageView.layout(getPaddingLeft(), 0, getPaddingLeft() + animatingImageView.getMeasuredWidth(), animatingImageView.getMeasuredHeight());
-            containerView.layout(getPaddingLeft(), 0, getPaddingLeft() + containerView.getMeasuredWidth(), containerView.getMeasuredHeight());
-            navigationBar.layout(getPaddingLeft(), containerView.getMeasuredHeight(), navigationBar.getMeasuredWidth(), containerView.getMeasuredHeight() + navigationBar.getMeasuredHeight());
-            wasLayout = true;
-            if (changed) {
-                if (!dontResetZoomOnFirstLayout) {
-                    scale = scale1();
-                    translationX = 0;
-                    translationY = 0;
-                    updateMinMax(scale);
-                }
-
-                if (checkImageView != null) {
-                    checkImageView.post(() -> {
-                        LayoutParams layoutParams = (LayoutParams) checkImageView.getLayoutParams();
-                        WindowManager manager = (WindowManager) ApplicationLoader.applicationContext.getSystemService(Activity.WINDOW_SERVICE);
-                        int rotation = manager.getDefaultDisplay().getRotation();
-                        int newMargin = (ActionBar.getCurrentActionBarHeight() - dp(34)) / 2 + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0);
-                        if (newMargin != layoutParams.topMargin) {
-                            layoutParams.topMargin = newMargin;
-                            checkImageView.setLayoutParams(layoutParams);
-                        }
-
-                        layoutParams = (LayoutParams) photosCounterView.getLayoutParams();
-                        newMargin = (ActionBar.getCurrentActionBarHeight() - dp(40)) / 2 + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0);
-                        if (layoutParams.topMargin != newMargin) {
-                            layoutParams.topMargin = newMargin;
-                            photosCounterView.setLayoutParams(layoutParams);
-                        }
-                    });
-                }
-            }
-            if (dontResetZoomOnFirstLayout) {
-                setScaleToFill();
-                dontResetZoomOnFirstLayout = false;
-            }
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            centerImage.onAttachedToWindow();
-            leftImage.onAttachedToWindow();
-            rightImage.onAttachedToWindow();
-            attachedToWindow = true;
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            super.onDetachedFromWindow();
-            centerImage.onDetachedFromWindow();
-            leftImage.onDetachedFromWindow();
-            rightImage.onDetachedFromWindow();
-            attachedToWindow = false;
-            wasLayout = false;
-        }
-
-        @Override
-        public boolean dispatchKeyEventPreIme(KeyEvent event) {
-            if (event != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
-                if (textSelectionHelper.isInSelectionMode()) {
-                    textSelectionHelper.clear();
-                }
-                if (isCaptionOpen()) {
-                    closeCaptionEnter(true);
-                    return false;
-                }
-                if (ContentPreviewViewer.getInstance().isVisible()) {
-                    ContentPreviewViewer.getInstance().closeWithMenu();
-                    return false;
-                }
-                PhotoViewer.getInstance().closePhoto(true, false);
-                return true;
-            }
-            return super.dispatchKeyEventPreIme(event);
-        }
-
-        @Override
-        protected void onDraw(@NonNull Canvas canvas) {
-            if (stickerMakerBackgroundView != null && stickerMakerBackgroundView.getVisibility() == View.VISIBLE) {
-                View parent = (View) stickerMakerBackgroundView.getParent();
-                float alpha = Math.min(stickerMakerBackgroundView.getAlpha(), parent != null ? parent.getAlpha() : 1f);
-                if (alpha > 0) {
-                    canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (0xFF * alpha), Canvas.ALL_SAVE_FLAG);
-                    stickerMakerBackgroundView.draw(canvas);
-                    canvas.restore();
-                }
-            }
-            if (isVisible) {
-                blackPaint.setAlpha(backgroundDrawable.getAlpha());
-                canvas.drawRect(0, getMeasuredHeight(), getMeasuredWidth(), getMeasuredHeight() + insets.bottom, blackPaint);
-            }
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            if (windowViewSkipRender) {
-                return;
-            }
-            super.draw(canvas);
-        }
-
-        @Override
-        protected void dispatchDraw(@NonNull Canvas canvas) {
-            super.dispatchDraw(canvas);
-            if (parentChatActivity != null) {
-                View undoView = parentChatActivity.getUndoView();
-                if (undoView != null && undoView.getVisibility() == View.VISIBLE) {
-                    canvas.save();
-                    View parent = (View) undoView.getParent();
-                    canvas.clipRect(parent.getX(), parent.getY(), parent.getX() + parent.getWidth(), parent.getY() + parent.getHeight());
-                    canvas.translate(undoView.getX(), undoView.getY());
-                    undoView.draw(canvas);
-                    canvas.restore();
-                    invalidate();
-                }
-            }
-        }
-    }
+    
 
     private boolean captureCurrentVideoFrameToClipboard() {
         if (usedSurfaceView && videoSurfaceView != null && videoSurfaceView.getWidth() > 0 && videoSurfaceView.getHeight() > 0) {
@@ -24611,11 +24408,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
 
     // ArasGram: ported for 13.2.1 compatibility
-    private void ensurePipSession() {
-        if (pipSession == null || !pipSession.isAlive()) {
-            pipSession = PipCoordinator.getInstance().register(pipContent);
-        }
-    }
+    
 
     private void completePipExpand() {
         if (usedSurfaceView) {
@@ -24980,27 +24773,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         invalidatePipSession();
     }
 
-    private boolean windowViewSkipRender;
-    private boolean textureViewSkipRender;
+    
+    
 
-    private void showPhotoQualityHint(boolean highQuality) {
-        if (compressPhotoHint != null) {
-            compressPhotoHint.hide();
-            compressPhotoHint = null;
-        }
-        if (activityContext == null) return;
-        compressPhotoHint = new HintView2(activityContext, HintView2.DIRECTION_BOTTOM);
-        final SpannableStringBuilder sb = new SpannableStringBuilder("x ").append(getString(highQuality ? R.string.PhotoWillBeSentInHD : R.string.PhotoWillBeSentInSD));
-        sb.setSpan(new ColoredImageSpan(highQuality ? R.drawable.menu_quality_hd_filled : R.drawable.menu_quality_sd_filled), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        compressPhotoHint.setText(sb);
-        containerView.addView(compressPhotoHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 100, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL, 0, 0, 0, 48));
-        compressPhotoHint.setTranslationY(pickerView.getTranslationY());
-        compressPhotoHint.setJointPx(0, itemsLayout.getX() + compressItem.getX() + compressItem.getWidth() / 2.f);
-        final View thisHint = compressPhotoHint;
-        compressPhotoHint.setOnHiddenListener(() -> AndroidUtilities.removeFromParent(thisHint));
-        compressPhotoHint.setDuration(3500);
-        compressPhotoHint.show();
-    }
+    
 
     private class PhotoViewerWindowView extends FrameLayout {
 
