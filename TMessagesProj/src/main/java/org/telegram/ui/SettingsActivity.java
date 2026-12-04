@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import org.telegram.ui.Components.InstantCameraView;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -2350,4 +2351,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         contentView.addView(undoView, layoutParams);
         return undoView;
     }
+
+
+private NotificationCenter.ObserversGroup observersGroup;
 }

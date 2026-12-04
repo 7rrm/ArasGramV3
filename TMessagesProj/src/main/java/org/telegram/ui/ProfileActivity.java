@@ -5766,6 +5766,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+                // the selection of the media hides the profile's titles, the buttons under them stay
+                if (headerTitlesAlpha < 1f && child != actionsView && child != musicView && child != balanceView) {
+                    if (headerTitlesAlpha <= 0f) {
+                        return false;
+                    }
+                    canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (0xFF * headerTitlesAlpha), Canvas.ALL_SAVE_FLAG);
+                    final boolean result = super.drawChild(canvas, child, drawingTime);
+                    canvas.restore();
+                    return result;
+                }
                 if (child == avatarGooey && giftsView instanceof org.telegram.ui.Stars.CherryProfileGiftsView && avatarContainer != null) {
                     org.telegram.ui.Stars.CherryProfileGiftsView cherry = (org.telegram.ui.Stars.CherryProfileGiftsView) giftsView;
                     float scale = 1f + 0.09f * cherry.getBeatLevel() * cherry.getMusicVisibility();
@@ -5852,20 +5862,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
 
-            @Override
-            protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
-                // the selection of the media hides the profile's titles, the buttons under them stay
-                if (headerTitlesAlpha < 1f && child != actionsView && child != musicView && child != balanceView) {
-                    if (headerTitlesAlpha <= 0f) {
-                        return false;
-                    }
-                    canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (0xFF * headerTitlesAlpha), Canvas.ALL_SAVE_FLAG);
-                    final boolean result = super.drawChild(canvas, child, drawingTime);
-                    canvas.restore();
-                    return result;
-                }
-                return super.drawChild(canvas, child, drawingTime);
-            }
+            
 
             @Override
             public boolean onInterceptTouchEvent(MotionEvent ev) {

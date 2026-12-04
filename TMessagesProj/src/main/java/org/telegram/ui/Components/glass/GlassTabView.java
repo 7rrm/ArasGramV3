@@ -469,7 +469,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         lastIsSelected = selected;
         iconAtRest = true;
         restingSelected = selected;
-        applyColors();
+        updateColors();
     }
 
     public static GlassTabView createMainTab(Context context, Theme.ResourcesProvider resourcesProvider, TabAnimation tabAnimation, @StringRes int stringRes) {

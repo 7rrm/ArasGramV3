@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import me.vkryl.core.BitwiseUtils;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
@@ -4052,4 +4053,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         scrollableViewNoiseSuppressor.setupRenderNodes(iBlur3Positions, 1);
         scrollableViewNoiseSuppressor.invalidateResultRenderNodes(iBlur3Capture, containerView.getMeasuredWidth(), containerView.getMeasuredHeight());
     }
+
+
+private void invalidateBlurCaptures(int flags) { blur3_InvalidateBlur(); }
 }

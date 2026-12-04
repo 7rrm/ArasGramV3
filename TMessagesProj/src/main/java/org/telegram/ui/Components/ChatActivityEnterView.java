@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import org.telegram.ui.ActionBar.ThemeBind;
 import static tw.nekomimi.nekogram.helpers.MessageHelper.canSendAsDice;
 import static tw.nekomimi.nekogram.helpers.MessageHelper.containsMarkdown;
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -3026,7 +3027,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             return floatGlass[i];
         }
 
-        @Override
         public void updateColors() {
             if (colorProvider != null) {
                 colorProvider.updateColors();
@@ -7216,7 +7216,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         MediaDataController.getInstance(currentAccount).pushDraftVoiceMessage(dialog_id, parentFragment != null && parentFragment.isTopic ? parentFragment.getTopicId() : 0, null);
         MediaController.getInstance().stopRecording(0, false, 0, false, 0);
         cancelVoiceTranscription();
-        if (processSendingText(text, notify, scheduleDate, scheduleRepeatPeriod, payStars)) {
+        if (processSendingText(text, notify, scheduleDate, scheduleRepeatPeriod, payStars, null)) {
             if (delegate != null) {
                 delegate.onMessageSend(text, notify, scheduleDate, scheduleRepeatPeriod, payStars);
             }
@@ -23219,6 +23219,35 @@ public class ChatActivityEnterView extends FrameLayout implements
     public void onRichEditorSent(boolean notify, int scheduleDate, int scheduleRepeatPeriod) {
         if (delegate != null) {
             delegate.onMessageSend(null, notify, scheduleDate, scheduleRepeatPeriod, 0);
+        }
+    }
+
+
+private void updateColorsExtra() {
+        try {
+            if (messageEditText != null) {
+                ThemeBind.editHintColor(messageEditText, Theme.key_chat_messagePanelHint, resourcesProvider);
+                ThemeBind.cursorColor(messageEditText, Theme.key_chat_messagePanelCursor, resourcesProvider);
+                ThemeBind.editHandlesColor(messageEditText, Theme.key_chat_TextSelectionCursor, resourcesProvider);
+            }
+            if (dotPaint != null) {
+                dotPaint.setColor(getThemedColor(Theme.key_chat_emojiPanelNewTrending));
+            }
+            if (slowModeButton != null) {
+                slowModeButton.setTextColor(getThemedColor(Theme.key_glass_defaultIcon));
+            }
+            if (stickersArrow != null) {
+                stickersArrow.setColor(getThemedColor(Theme.key_glass_defaultIcon));
+            }
+            if (sendButton != null && sendButtonBackgroundColor != 0 && sendButton.getBackground() != null) {
+                final int color = slowModeTimer == Integer.MAX_VALUE && !isSlowModeIgnored() ? getThemedColor(Theme.key_glass_defaultIcon) : getThemedColor(Theme.key_chat_messagePanelSend);
+                if (color != sendButtonBackgroundColor) {
+                    sendButtonBackgroundColor = color;
+                    Theme.setSelectorDrawableColor(sendButton.getBackground(), Color.argb(24, Color.red(color), Color.green(color), Color.blue(color)), true);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
         }
     }
 }

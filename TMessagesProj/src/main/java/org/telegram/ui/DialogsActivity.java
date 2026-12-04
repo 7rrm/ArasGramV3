@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import me.vkryl.core.BitwiseUtils;
 import tw.nekomimi.nekogram.MeeroStrings;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -16088,4 +16089,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return shouldShowIdleSearchField() ? dp(SEARCH_FIELD_HEIGHT) : 0;
     }
 
+
+
+private void invalidateBlurCaptures(int flags) { blur3_InvalidateBlur(); }
 }

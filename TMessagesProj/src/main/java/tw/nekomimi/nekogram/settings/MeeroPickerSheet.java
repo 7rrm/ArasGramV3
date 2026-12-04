@@ -455,7 +455,7 @@ public final class MeeroPickerSheet {
             if (backgroundDrawable != null) {
                 if (backgroundDrawable instanceof ColorDrawable
                         || backgroundDrawable instanceof GradientDrawable
-                        || backgroundDrawable instanceof org.telegram.ui.Components.MotionBackgroundDrawable) {
+                        || backgroundDrawable instanceof org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable) {
                     backgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     backgroundDrawable.draw(canvas);
                 } else if (backgroundDrawable instanceof BitmapDrawable) {

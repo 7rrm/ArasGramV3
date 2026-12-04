@@ -3430,7 +3430,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
 
             ignoreClipChild = true;
-            drawChild(canvas, child, drawingTime);
+            captureChild(canvas, child, drawingTime);
             ignoreClipChild = false;
         }
     }
@@ -4293,4 +4293,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         setSections(isSectionView, isViewTypeSection, padding, roundRadius, this::drawBackgroundRect, topPadding);
     }
     private int bitmapSectionsBackgroundColorKey = Theme.key_windowBackgroundGray;
+
+protected void captureChild(Canvas canvas, View child, long drawingTime) { drawChild(canvas, child, drawingTime); }
 }

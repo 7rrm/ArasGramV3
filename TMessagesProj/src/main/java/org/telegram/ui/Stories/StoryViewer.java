@@ -3312,7 +3312,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         if (pipLiveView != null) {
             pipLiveView.setOnFirstFrameCallback(firstFrameCallback);
 
-            livePlayer.setDisplaySink(pipLiveView.getSink());
+            pipLiveView.attachPlayer(livePlayer);
         }
 
         if (ATTACH_TO_FRAGMENT) {
@@ -3343,6 +3343,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
 //        windowViewSkipRender = false;
         windowView.invalidate();
 
-        livePlayer.setDisplaySink(liveView.getSink());
+        liveView.attachPlayer(livePlayer);
     }
 }

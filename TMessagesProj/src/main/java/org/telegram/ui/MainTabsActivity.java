@@ -1131,6 +1131,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /* * */
 
     public interface TabFragmentDelegate {
+        default void onParentTabAppear() {}
+        default GlassSourceRenderNode getFrostedGlassSource() { return getGlassSource(); }
         default boolean canParentTabsSlide(MotionEvent ev, boolean forward) {
             return false;
         }
@@ -1817,4 +1819,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         options.setScrimViewBackground(bg);
     }
 
+
+
+public void setTabsVisibleByTab(boolean visible) {
+        animatorTabsVisible.setValue(visible, true);
+    }
 }

@@ -22267,7 +22267,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
-    private void drawAnimatedEmojiMessageText(Canvas canvas, float alpha) {
+    public void drawAnimatedEmojiMessageText(Canvas canvas, float alpha) {
         if (currentMessageObject == null || currentMessageObject.isSponsored()) {
             return;
         }
@@ -22299,7 +22299,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
-    private void drawAnimatedEmojiMessageText(float textX, float textY, Canvas canvas, ArrayList<MessageObject.TextLayoutBlock> textLayoutBlocks, AnimatedEmojiSpan.EmojiGroupedSpans stack, boolean origin, float alpha, float rtlOffset, boolean drawAllBlocks) {
+    public void drawAnimatedEmojiMessageText(float textX, float textY, Canvas canvas, ArrayList<MessageObject.TextLayoutBlock> textLayoutBlocks, AnimatedEmojiSpan.EmojiGroupedSpans stack, boolean origin, float alpha, float rtlOffset, boolean drawAllBlocks) {
         if (currentMessageObject == null || textLayoutBlocks == null || textLayoutBlocks.isEmpty() || alpha == 0) {
             return;
         }
@@ -29368,12 +29368,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (drawNameLayout && nameLayout != null) {
             right = Math.max(right, getCompactLeft() + nameWidth);
         }
-        if (drawCompactForward && compactForwardRow != null) {
-            right = Math.max(right, compactForwardRow.bounds.right);
-        }
-        if (drawCompactReply && compactReplyRow != null) {
-            right = Math.max(right, compactReplyRow.bounds.right);
-        }
         if (!reactionsLayoutInBubble.isEmpty && !reactionsLayoutInBubble.isSmall) {
             right = Math.max(right, reactionsLayoutInBubble.x + reactionsLayoutInBubble.width);
         }
@@ -29511,7 +29505,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     /** The time's top on the name's line, sharing the name's baseline (nameY in drawNamesLayout). */
     private float getCompactNameTimeY() {
-        float y = dp(drawPinnedTop ? 9 : 10) + compactHeaderHeight + transitionParams.deltaTop;
+        float y = dp(drawPinnedTop ? 9 : 10) + transitionParams.deltaTop;
         if (nameLayout != null && timeLayout != null && nameLayout.getLineCount() > 0 && timeLayout.getLineCount() > 0) {
             y += nameLayout.getLineBaseline(0) - timeLayout.getLineBaseline(0);
         }
@@ -30114,5 +30108,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     boolean hasFactCheck() {
         return factCheck != null;
+    }
+
+
+private void updateWidgetSafeArea() {
+        final RichWidgetBlock widget = widgetBlock();
+        // Taken again from the next draw.
+        widgetRight = widgetBottom = 0;
+        if (widget == null) return;
+        if (widgetTimeOver()) {
+            widget.setSafeArea(RichWidgetBlock.timeBand(), RichWidgetBlock.timeCorner(timeWidth, currentMessageObject.isOutOwner()));
+        } else {
+            widget.setSafeArea(0, 0);
+        }
     }
 }

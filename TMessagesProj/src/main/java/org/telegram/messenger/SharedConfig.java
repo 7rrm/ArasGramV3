@@ -2000,4 +2000,44 @@ public class SharedConfig {
 
     // ArasGram: ported member for 13.2.1 compatibility
     public static boolean shadowsInSections;
+
+
+public static boolean roundCamera16to9 = true;
+
+public static boolean fastWallpaperDisabled;
+
+public static boolean isUsingCamera2(int currentAccount) {
+        return useCamera2Force == null ? !AppGlobalConfig.getInstance(currentAccount).roundVideoRecorderV2Disabled.get() : useCamera2Force;
+    }
+
+public static void toggleRoundCamera16to9() {
+        roundCamera16to9 = !roundCamera16to9;
+        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        SharedPreferences.Editor editor = preferences.edit();
+        editor.putBoolean("roundCamera16to9", roundCamera16to9);
+        editor.apply();
+    }
+
+public static void toggleRoundCamera() {
+        bigCameraForRound = !bigCameraForRound;
+        ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+                .edit()
+                .putBoolean("bigCameraForRound", bigCameraForRound)
+                .apply();
+    }
+
+public static void toggleUseCamera2(int currentAccount) {
+        ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE)
+                .edit()
+                .putBoolean("useCamera2Force_2", useCamera2Force = !isUsingCamera2(currentAccount))
+                .apply();
+    }
+
+public static void toggleFastWallpaperDisabled() {
+        fastWallpaperDisabled = !fastWallpaperDisabled;
+        SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        SharedPreferences.Editor editor = preferences.edit();
+        editor.putBoolean("fastWallpaperDisabled", fastWallpaperDisabled);
+        editor.apply();
+    }
 }

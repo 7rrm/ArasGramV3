@@ -711,9 +711,9 @@ public class LiveStoryPipOverlay implements NotificationCenter.NotificationCente
         if (livePlayer != null) {
             livePlayer.setVolume(1.0f);
             if (pipTextureView != null) {
-                livePlayer.setDisplaySink(pipTextureView.getSink());
+                pipTextureView.attachPlayer(livePlayer);
             } else {
-                livePlayer.setDisplaySink(textureView.getSink());
+                textureView.attachPlayer(livePlayer);
             }
         }
         boolean showPlaceholder = false;/*!firstFrameRendered || boundParticipant == null || boundParticipant.video == null && boundParticipant.presentation == null ||

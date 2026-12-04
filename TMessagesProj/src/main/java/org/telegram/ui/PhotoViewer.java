@@ -1711,7 +1711,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             textureImageView.setVisibility(View.VISIBLE);
                             textureImageView.setImageBitmap(currentBitmap);
                         }
-                        placeholder = currentBitmap;
+                        textureViewContainer.imageReceiver.setImageBitmap(currentBitmap);
                     }
                 }
             } catch (Throwable e) {
@@ -24982,4 +24982,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         }
     }
+
+
+private boolean isStillLivePhoto() {
+        return centerImageIsLivePhoto && isUnalivePhoto() && sendPhotoType != SELECT_TYPE_AVATAR;
+    }
+
+
+private final RectF pipVideoRect = new RectF();
+
+private boolean pipVideoRectValid;
+
+private void invalidatePipSession() { if (pipSession != null) pipSession.invalidate(); }
 }

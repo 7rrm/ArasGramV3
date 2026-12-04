@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.messenger.ImageLocation;
+import org.telegram.tgnet.Vector;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
@@ -1156,7 +1158,14 @@ public class Theme {
             }
             return path;
         }
-    }
+    public File getPathToWallpaper() {
+            if (id < 100) {
+                return !TextUtils.isEmpty(patternSlug) ? new File(ApplicationLoader.getFilesDirFixed(), String.format(Locale.US, "%s_%d_%s_v5.jpg", parentTheme.getKey(), id, patternSlug)) : null;
+            } else {
+                return !TextUtils.isEmpty(patternSlug) ? new File(ApplicationLoader.getFilesDirFixed(), String.format(Locale.US, "%s_%d_%s_v8_debug.jpg", parentTheme.getKey(), id, patternSlug)) : null;
+            }
+        }
+}
 
     public static int blendOver(int A, int B) { // B over A
         // over operator: https://en.wikipedia.org/wiki/Alpha_compositing#Description
@@ -9901,6 +9910,8 @@ public class Theme {
             TLRPC.Document wallpaperDocument,
             boolean local
     ) {
+        ThemeAccent localAccent = currentTheme.getAccent(false);
+        File wallpaperFile = localAccent != null ? localAccent.getPathToWallpaper() : null;
         BackgroundDrawableSettings settings = new BackgroundDrawableSettings();
         settings.wallpaper = local ? null : wallpaper;
         boolean overrideTheme = (!hasPreviousTheme || isApplyingAccent) && overrideWallpaper != null;
@@ -10674,4 +10685,61 @@ public class Theme {
     
 
     
+
+
+private static int getColorFromTable(SparseIntArray currentColors, int key, boolean[] isDefault) {
+        if (serviceBitmapShader != null && (key_chat_serviceText == key || key_chat_serviceLink == key || key_chat_serviceIcon == key
+                || key_chat_stickerReplyLine == key || key_chat_stickerReplyNameText == key || key_chat_stickerReplyMessageText == key)) {
+            return 0xffffffff;
+        }
+        if (currentTheme == defaultTheme) {
+            boolean useDefault;
+            if (isMyMessagesBubbles(key)) {
+                useDefault = currentTheme.isDefaultMyMessagesBubbles();
+            } else if (isMyMessages(key)) {
+                useDefault = currentTheme.isDefaultMyMessages();
+            } else if (key_chat_wallpaper == key || key_chat_wallpaper_gradient_to1 == key || key_chat_wallpaper_gradient_to2 == key || key_chat_wallpaper_gradient_to3 == key) {
+                useDefault = false;
+            } else {
+                useDefault = currentTheme.isDefaultMainAccent();
+            }
+            if (useDefault) {
+                if (key == key_chat_serviceBackground) {
+                    return serviceMessageColor;
+                } else if (key == key_chat_serviceBackgroundSelected) {
+                    return serviceSelectedMessageColor;
+                }
+                return getDefaultColor(key);
+            }
+        }
+        int index = currentColors.indexOfKey(key);
+        int color;
+        if (index < 0) {
+            int fallbackKey = fallbackKeys.get(key, -1);
+            if (fallbackKey != -1) {
+                int fallbackIndex = currentColors.indexOfKey(fallbackKey);
+                if (fallbackIndex >= 0) {
+                    return currentColors.valueAt(fallbackIndex);
+                }
+            }
+
+            if (isDefault != null) {
+                isDefault[0] = true;
+            }
+            if (key == key_chat_serviceBackground) {
+                return serviceMessageColor;
+            } else if (key == key_chat_serviceBackgroundSelected) {
+                return serviceSelectedMessageColor;
+            }
+            return getDefaultColor(key);
+        } else {
+            color = currentColors.valueAt(index);
+        }
+        if (key_windowBackgroundWhite == key || key_windowBackgroundGray == key || key_actionBarDefault == key || key_actionBarDefaultArchived == key) {
+            color |= 0xff000000;
+        }
+        return color;
+    }
+
+private static int colorInTable(SparseIntArray colors, int key) { return getColorFromTable(colors, key, null); }
 }

@@ -2214,4 +2214,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         return (int) width;
     }
+
+private android.graphics.PorterDuffColorFilter verifiedCheckFilter;
+private int verifiedCheckFilterColor;
 }

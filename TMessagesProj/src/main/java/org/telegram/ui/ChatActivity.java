@@ -8,6 +8,10 @@
 
 package org.telegram.ui;
 
+import org.telegram.ui.Components.TopicsSidePanel;
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
+import org.telegram.utils.glass.source.GlassSourceCrossfade;
+import org.telegram.ui.ActionBar.SimpleActionBarMenuOverlay;
 import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -535,11 +539,11 @@ public class ChatActivity extends BaseFragment implements
 
     private final @Nullable GlassSourceRenderNode glassBackgroundSourceRenderNode;
     private final @Nullable GlassSourceRenderNode glassBackgroundSourceFrostedRenderNode;
-    private final @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory;
-    private final @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactoryFrosted;
+    private @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactory;
+    private @NonNull BlurredBackgroundDrawableViewFactory glassBackgroundDrawableFactoryFrosted;
 
     private final @NonNull GlassSourceWrapped navbarContentSourceWallpaper;
-    private final @NonNull BlurredBackgroundDrawableViewFactory navbarContentDrawableFactory;
+    private @NonNull BlurredBackgroundDrawableViewFactory navbarContentDrawableFactory;
 
     private Dialog closeChatDialog;
     private boolean showCloseChatDialogLater;
@@ -53197,4 +53201,27 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean keepVoiceRecordingOnPause;
+
+
+private GlassEngine getGlassEngine() {
+        return parentChatActivity != null ? parentChatActivity.getGlassEngine() : glassEngine;
+    }
+
+public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
+        return glassBackgroundDrawableFactory;
+    }
+
+private void invalidateBlurCaptures(int flags) { invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL | BLUR_INVALIDATE_FLAG_CLIP); }
+
+private int bottomOverlayProgressColorKey = Theme.key_featuredStickers_buttonText;
+
+private BlurredBackgroundColorProviderThemed blurredBackgroundButtonsColorProvider;
+
+private boolean agentBotChat;
+
+private float getTopicsPanelPush() {
+        return topicsPanel != null ? topicsPanel.getProgress() * topicsPanel.getContentWidth() : 0;
+    }
+
+private TopicsSidePanel topicsPanel;
 }

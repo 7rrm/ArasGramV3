@@ -2935,4 +2935,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected WindowInsetsCompat onApplyWindowInsetsToRoot(@NonNull View v, @NonNull WindowInsetsCompat insets) {
         return insets;
     }
+
+
+protected boolean shouldOverlayCameraViewOverNavBar() {
+        return false;
+    }
 }
