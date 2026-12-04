@@ -131,7 +131,11 @@ jobs:
             export NATIVE_TARGET=SKIP
           fi
           echo "Task: $TASK / ABI: $NATIVE_TARGET"
-          ./gradlew $TASK --stacktrace 2>&1 | tee build.log
+          # Catch API integration errors before the long native build.
+          if [ "${{ inputs.java_only }}" != "true" ]; then
+            NATIVE_TARGET=SKIP ./gradlew TMessagesProj:compileReleaseJavaWithJavac --stacktrace 2>&1 | tee build.log
+          fi
+          ./gradlew $TASK --stacktrace 2>&1 | tee -a build.log
 
       # MeeroX v181 (batch 0): the v168-v180 runtime DEX vault (encrypted
       # classesN.dex + stub Application + :meeroboot prep splash) is
