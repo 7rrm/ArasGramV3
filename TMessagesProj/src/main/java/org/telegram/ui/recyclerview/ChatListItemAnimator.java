@@ -363,7 +363,10 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         boolean dedicatedEnterTransition = false;
         if (activity != null && chatMessageCell != null && activity.animatingMessageObjects.contains(chatMessageCell.getMessageObject())) {
             activity.animatingMessageObjects.remove(chatMessageCell.getMessageObject());
-            if (activity.getChatActivityEnterView().canShowMessageTransition()) {
+            // Reply header collapse and text morph use different vertical targets in 13.4.
+            // Replies use the normal insertion animation, not the unstable input-to-bubble morph.
+            if (chatMessageCell.getMessageObject().getReplyMsgId() == 0
+                    && activity.getChatActivityEnterView().canShowMessageTransition()) {
                 if (chatMessageCell.getMessageObject().isVoice()) {
                     if (Math.abs(view.getTranslationY()) < view.getMeasuredHeight() * 3f) {
                         VoiceMessageEnterTransition transition = new VoiceMessageEnterTransition(chatMessageCell, activity.getChatActivityEnterView(), recyclerListView, activity.messageEnterTransitionContainer, resourcesProvider);
@@ -388,6 +391,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         final boolean meeroPop = meeroIosAnimEnabled()
                 && !dedicatedEnterTransition
                 && chatMessageCell != null
+                && chatMessageCell.getMessageObject().getReplyMsgId() == 0
                 && !chatMessageCell.getMessageObject().isVoice()
                 && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
         if (meeroPop) {

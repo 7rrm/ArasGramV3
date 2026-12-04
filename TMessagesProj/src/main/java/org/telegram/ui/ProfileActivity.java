@@ -8601,6 +8601,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         simpleActionBar.setTitlesAlpha(0f);
+        simpleActionBar.setHeaderButtonGlassAlpha(0.18f);
         if (!fragmentOpened && !hasMainTabs && playProfileAnimation != 0 && allowProfileAnimation && !disableProfileAnimation) {
             // opening from a chat the header comes in with the transition, over the chat's own until then
             simpleActionBar.setAlpha(0f);

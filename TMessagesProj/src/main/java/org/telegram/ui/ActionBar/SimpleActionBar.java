@@ -100,6 +100,14 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
 
     private boolean actionModeVisible;
 
+    private float headerButtonGlassAlpha = 1f;
+
+    /** Profile-only translucency; does not fade the glyphs or open popup surfaces. */
+    public void setHeaderButtonGlassAlpha(float alpha) {
+        headerButtonGlassAlpha = Math.max(0f, Math.min(1f, alpha));
+        invalidate();
+    }
+
     private BlurredBackgroundDrawable glassBack;
     private BlurredBackgroundDrawable glassMenu;
     private BlurredBackgroundDrawable glassDone;
@@ -514,7 +522,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
             final float cx = backButton.getX() + backButton.getWidth() / 2f, cy = backButton.getY() + backButton.getHeight() / 2f;
             final float hw = backButton.getWidth() / 2f * backButton.getScaleX(), hh = backButton.getHeight() / 2f * backButton.getScaleY();
             glassBack.setBounds((int) (cx - hw) - p, (int) (cy - hh) - p, (int) (cx + hw) + p, (int) (cy + hh) + p);
-            glassBack.setAlpha((int) (255 * backButton.getAlpha()));
+            glassBack.setAlpha((int) (255 * backButton.getAlpha() * headerButtonGlassAlpha));
             glassBack.draw(canvas);
         }
 
@@ -567,7 +575,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
                     glassMenu.setRadius(radius);
                 }
                 glassMenu.setBounds((int) menuPillRect.left - p, (int) menuPillRect.top - p, (int) menuPillRect.right + p, (int) menuPillRect.bottom + p);
-                glassMenu.setAlpha(getGlassAlphaUnderMenu(pillInOverlay, (int) (255 * alpha * menuPillAlpha)));
+                glassMenu.setAlpha(getGlassAlphaUnderMenu(pillInOverlay, (int) (255 * alpha * menuPillAlpha * headerButtonGlassAlpha)));
                 glassMenu.draw(canvas);
             }
         }

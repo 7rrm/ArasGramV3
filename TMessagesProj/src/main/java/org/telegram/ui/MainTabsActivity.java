@@ -711,26 +711,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     ? MessagesStorage.getInstance(currentAccount).getMainUnreadCount()
                     : folder.unreadCount;
             if (unreadCount > 0) {
-                final android.widget.TextView counter = new android.widget.TextView(getContext());
-                counter.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
-                counter.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
-                counter.setGravity(Gravity.CENTER);
-                counter.setSingleLine(true);
-                counter.setTextDirection(View.TEXT_DIRECTION_LTR);
-                final SpannableStringBuilder badge = new SpannableStringBuilder(String.valueOf(unreadCount));
-                badge.setSpan(new FolderCounterSpan(unreadCount, hasUnmutedUnreadDialogs(folder)),
-                        0, badge.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                counter.setText(badge);
-                folderItem.addView(counter, LayoutHelper.createFrame(48, 32,
-                        Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT),
-                        LocaleController.isRTL ? 36 : 0, 0, LocaleController.isRTL ? 0 : 36, 0));
-                folderItem.setContentDescription(
-                        TextUtils.concat(
-                                folder.isDefault() ? getString(R.string.FilterAllChats) : folder.name,
-                                "\n",
-                                LocaleController.formatPluralString("AccDescrUnreadCount", unreadCount)
-                        )
-                );
+                // Logical RTL order: badge first at the row's leading edge, then title.
+                // Keep it in the native text view so lower menu rows share the same origin.
+                final SpannableStringBuilder label = new SpannableStringBuilder();
+                label.append(LocaleController.isRTL ? "\u200F" : "");
+                final int start = label.length();
+                label.append("\uFFFC");
+                label.setSpan(new FolderCounterSpan(unreadCount, hasUnmutedUnreadDialogs(folder)),
+                        start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                label.append("  ").append(title);
+                title = label;
+                folderItem.setContentDescription(TextUtils.concat(folder.isDefault()
+                        ? getString(R.string.FilterAllChats) : folder.name, "\n",
+                        LocaleController.formatPluralString("AccDescrUnreadCount", unreadCount)));
             }
             folderItem.setEmojiCacheType(folder.title_noanimate ? AnimatedEmojiDrawable.CACHE_TYPE_NOANIMATE_FOLDER : AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES);
             final int color = getMessagesController().folderTags ? folder.color : -1;
@@ -738,12 +731,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             folderItem.getTextView().setEmojiColor(getThemedColor(Theme.key_featuredStickers_addButton));
             folderItem.getTextView().setGravity(Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
             folderItem.getTextView().setTextDirection(View.TEXT_DIRECTION_LOCALE);
-            folderItem.getTextView().setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
-                    LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL,
-                    LocaleController.isRTL ? 88 : 0, 0, LocaleController.isRTL ? 0 : 88, 0));
-            folderItem.getImageView().setLayoutParams(LayoutHelper.createFrame(24, 40,
-                    Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT)));
-
             folderItem.setMinimumWidth(dp(240));
             folderItem.setOnClickListener(e -> {
                 o.dismiss();

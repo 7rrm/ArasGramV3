@@ -102,6 +102,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
      * the rows under it are all stock Nekogram ones.
      */
     private int meeroRow;
+    private int newsTabRow = -1;
     /** MeeroX v98: Auto-reply entry directly below the MeeroX section row. */
     private int autoReplyRow;
     private int autoPostRow;
@@ -153,6 +154,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         iosRowsMode = tw.nekomimi.nekogram.MeeroGlassTheme.enabled();
         lastGlassMode = tw.nekomimi.nekogram.MeeroGlassTheme.enabled();
         organizedDataHeader = organizedAboutHeader = organizedAboutGap = -1;
+        newsTabRow = -1;
         iosHeroRow = iosGapOne = iosGapTwo = iosGapThree = iosFooterRow = -1;
         if (iosRowsMode) {
             // Root is now category navigation. Subpages retain the original feature callbacks.
@@ -174,6 +176,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                 organizedAboutGap = addRow(); organizedAboutHeader = addRow(); aboutRow = addRow();
             } else if (organizedCategory == 1) {
                 meeroRow = addRow(); generalRow = addRow(); mixerRow = addRow(); fontsRow = addRow();
+                newsTabRow = addRow();
             } else if (organizedCategory == 2) {
                 generalRow = addRow(); chatRow = addRow();
             } else if (organizedCategory == 3) {
@@ -633,6 +636,15 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     @SuppressLint("ApplySharedPref")
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
+        if (newsTabRow >= 0 && position == newsTabRow) {
+            boolean enabled = NekoConfig.meeroNewsTab.toggleConfigBool();
+            if (view instanceof org.telegram.ui.Cells.TextCheckCell) {
+                ((org.telegram.ui.Cells.TextCheckCell) view).setChecked(enabled);
+            }
+            if (parentLayout != null) parentLayout.rebuildFragments(0);
+            return;
+        }
+
         if (iosRowsMode) {
             for (int i = 0; i < organizedRows.length; i++) {
                 if (position >= 0 && position == organizedRows[i]) { presentFragment(new NekoSettingsActivity(i + 1)); return; }
@@ -741,6 +753,14 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, boolean partial) {
             int viewType = holder.getItemViewType();
             switch (viewType) {
+                case TYPE_CHECK: {
+                    if (position == newsTabRow) {
+                        ((org.telegram.ui.Cells.TextCheckCell) holder.itemView).setTextAndCheck(
+                                getString(R.string.MeeroNewsTab), NekoConfig.meeroNewsTab.Bool(), false);
+                    }
+                    break;
+                }
+
                 case TYPE_HEADER: {
                     final tw.nekomimi.nekogram.ui.cells.HeaderCell header =
                             (tw.nekomimi.nekogram.ui.cells.HeaderCell) holder.itemView;
@@ -834,6 +854,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
+            if (newsTabRow >= 0 && position == newsTabRow) return TYPE_CHECK;
             if (position >= 0 && (position == organizedDataHeader || position == organizedAboutHeader)) return TYPE_HEADER;
             if (position >= 0 && position == organizedAboutGap) return TYPE_SHADOW;
             if (iosRowsMode && position >= 0) for (int row : organizedRows) if (row == position) return TYPE_TEXT;
