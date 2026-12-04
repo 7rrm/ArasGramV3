@@ -9,6 +9,10 @@ on:
       note:
         description: 'Optional note for this build'
         required: false
+      java_only:
+        description: 'Compile Java/resources only (no APK)'
+        type: boolean
+        default: false
 
 concurrency:
   group: meerox-${{ github.ref }}
@@ -122,6 +126,10 @@ jobs:
           # (android.enableArtProfiles was removed in AGP 8, so the profile
           # task stays; the caches below are what keep the build short.)
           TASK="TMessagesProj:assembleRelease"
+          if [ "${{ inputs.java_only }}" = "true" ]; then
+            TASK="TMessagesProj:compileReleaseJavaWithJavac"
+            export NATIVE_TARGET=SKIP
+          fi
           echo "Task: $TASK / ABI: $NATIVE_TARGET"
           ./gradlew $TASK --stacktrace 2>&1 | tee build.log
 

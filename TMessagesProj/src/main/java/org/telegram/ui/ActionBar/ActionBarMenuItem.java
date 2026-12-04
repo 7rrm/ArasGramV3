@@ -968,6 +968,96 @@ public class ActionBarMenuItem extends FrameLayout {
         }
     }
 
+    /* Sub menu in the overlay of the screen, growing out of the glass of the header */
+
+    @Nullable
+    private Utilities.Callback0Return<SimpleActionBarMenuOverlay> subMenuOverlayProvider;
+
+    /**
+     * Brings the sub items up to date, as before the menu is shown: for a copy of them in a menu of another button
+     * (the topics sidebar's).
+     */
+    public void prepareSubMenu() {
+        layoutLazyItems();
+        if (subMenuDelegate != null) {
+            subMenuDelegate.onShowSubMenu();
+        }
+    }
+
+    /**
+     * The sub menu opens in the overlay of the screen and grows out of the glass of the header, as the menus of the
+     * simple headers, instead of a popup window (a sub menu with a view on top of it stays a popup window).
+     */
+    public void setSubMenuOverlayProvider(@Nullable Utilities.Callback0Return<SimpleActionBarMenuOverlay> provider) {
+        subMenuOverlayProvider = provider;
+    }
+
+    @Nullable
+    SimpleActionBarMenuOverlay getSubMenuOverlay() {
+        return subMenuOverlayProvider != null ? subMenuOverlayProvider.run() : null;
+    }
+
+    @Nullable
+    MenuOverlayHost getSubMenuOverlayHost() {
+        return subMenuOverlayProvider != null && parentMenu != null ? parentMenu.parentActionBar : null;
+    }
+
+    boolean canOpenSubMenuOverlay() {
+        return !(parentMenu != null && parentMenu.isActionMode && parentMenu.parentActionBar != null && !parentMenu.parentActionBar.isActionModeShowed());
+    }
+
+    /** Opens or closes the sub menu in the overlay; false when it has none, then the popup window is used. */
+    private boolean toggleSubMenuInOverlay() {
+        final MenuOverlayHost host = getSubMenuOverlayHost();
+        final SimpleActionBarMenuOverlay overlay = host != null ? getSubMenuOverlay() : null;
+        if (overlay == null || popupWindow != null && popupWindow.isShowing()) {
+            return false;
+        }
+        layoutLazyItems();
+        if (!hasSubMenu() || !canOpenSubMenuOverlay()) {
+            return true;
+        }
+        if (overlay.isShown(this) && overlay.isOpened()) {
+            overlay.close(true);
+            return true;
+        }
+        processedPopupClick = false;
+        if (subMenuDelegate != null) {
+            subMenuDelegate.onShowSubMenu();
+        }
+        overlay.open(host, this, getPopupLayout());
+        return true;
+    }
+
+    /** The overlay showing this item's sub menu out of another button, see {@link SimpleActionBar#openMenu}. */
+    @Nullable
+    private SimpleActionBarMenuOverlay lentOverlay;
+    @Nullable
+    private ActionBarMenuItem lentTo;
+
+    void lendSubMenu(SimpleActionBarMenuOverlay overlay, ActionBarMenuItem item) {
+        lentOverlay = overlay;
+        lentTo = item;
+        processedPopupClick = false;
+    }
+
+    @Nullable
+    private SimpleActionBarMenuOverlay getShownSubMenuOverlay() {
+        if (lentOverlay != null && lentOverlay.isShown(lentTo)) {
+            return lentOverlay;
+        }
+        final MenuOverlayHost host = getSubMenuOverlayHost();
+        final SimpleActionBarMenuOverlay overlay = host != null ? host.getOpenMenuOverlay() : null;
+        return overlay != null && overlay.isShown(this) ? overlay : null;
+    }
+
+    void onOverlayMenuClosed() {
+        onDismiss();
+        if (subMenuDelegate != null) {
+            subMenuDelegate.onHideSubMenu();
+        }
+    }
+
     public void toggleSubMenu(View topView, View fromView) {
         toggleSubMenu(topView, fromView, false);
     }

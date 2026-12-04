@@ -179,6 +179,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 	private static final int TYPE_MISSED_OUT = 3;
 
 	private static final int delete = 2;
+	private static final int delete_all = 3;
+	private static final int hide_calls_tab = 4;
 
 	public CallLogActivity() {
 		this(null);
@@ -240,7 +242,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			addView(emptyTextView1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 17, 40, 17, 0));
 
 			emptyTextView2 = new TextView(context);
-			String help = formatString(R.string.MakeYourFirstCallHint, getMessagesController().conferenceCallSizeLimit);
+			String help = formatString(R.string.MakeYourFirstCallHint, getMessagesController().config.conferenceCallSizeLimit.get());
 			if (AndroidUtilities.isTablet() && !AndroidUtilities.isSmallTablet()) {
 				help = help.replace('\n', ' ');
 			}
@@ -756,6 +758,14 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 					}
 				} else if (id == delete) {
 					showDeleteAlert(false);
+				} else if (id == delete_all) {
+					showDeleteAlert(true);
+				} else if (id == hide_calls_tab) {
+					setCallsTabVisible(false);
+					final BulletinFactory factory = hasMainTabs ? BulletinFactory.global() : BulletinFactory.of(CallLogActivity.this);
+					factory.createSimpleBulletin(R.raw.contact_check, AndroidUtilities.replaceTags(getString(R.string.GroupCallTabWasHiddenTitle)), getString(R.string.UndoNoCaps), Bulletin.DURATION_PROLONG, true, () -> setCallsTabVisible(true))
+						.setDuration(Bulletin.DURATION_PROLONG)
+						.show();
 				}
 			}
 		});
@@ -1016,7 +1026,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 
 				final TL_phone.getGroupCall req = new TL_phone.getGroupCall();
 				req.call = inputGroupCall;
-				req.limit = getMessagesController().conferenceCallSizeLimit;
+				req.limit = getMessagesController().config.conferenceCallSizeLimit.get();
 				final int reqId = getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
 					progressDialog.dismiss();
 					if (res instanceof TL_phone.groupCall) {
@@ -1082,7 +1092,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 
 				final TL_phone.getGroupCall req = new TL_phone.getGroupCall();
 				req.call = inputGroupCall;
-				req.limit = getMessagesController().conferenceCallSizeLimit;
+				req.limit = getMessagesController().config.conferenceCallSizeLimit.get();
 				final int reqId = getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
 					progressDialog.dismiss();
 					if (res instanceof TL_phone.groupCall) {
@@ -2058,6 +2068,9 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 
 		getUserConfig().setShowCallsTab(visible);
 		listView.adapter.update(true);
+		if (otherItem != null) {
+			otherItem.setSubItemShown(hide_calls_tab, getMessagesController().callsTabShown());
+		}
 		NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
 	}
 

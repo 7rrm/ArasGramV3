@@ -1432,14 +1432,13 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                             liveView.setScope(dialogId, null);
                             liveView.reset();
                         }
-                        if (LiveStoryPipOverlay.isVisible() && LiveStoryPipOverlay.getLivePlayer() != null && LiveStoryPipOverlay.getLivePlayer().equals(call)) {
-                            livePlayer = LiveStoryPipOverlay.takeLivePlayer();
-                            LiveStoryPipOverlay.dismiss(false);
-                        } else if (livePlayer != null) {
-                            if (livePlayer.outgoing || LiveStoryPipOverlay.isVisible(livePlayer)) {
-                                if (livePlayer.getDisplaySink() == liveView.getSink())
+                        // the same live story in the PiP window: its player comes back to the viewer
+                        final LivePlayer fromPip = LiveStoryPipContent.takePlayer(call);
+                        if (livePlayer != null && livePlayer != fromPip) {
+                            if (livePlayer.outgoing || LiveStoryPipContent.keepsPlayer(livePlayer)) {
+                                if (fromPip == null && liveView.isAttachedTo(livePlayer))
                                     return;
-                                livePlayer.setDisplaySink(null);
+                                livePlayer.clearDisplay();
                             } else {
                                 livePlayer.destroy();
                             }
@@ -1467,18 +1466,15 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                             if (LivePlayer.recording != null && LivePlayer.recording.equals(call)) {
                                 livePlayer = LivePlayer.recording;
                             } else {
-                                livePlayer = new LivePlayer(context, currentAccount, storyItem, dialogId, storyId, rtmp_stream, call);
+                                livePlayer = LivePlayer.create(context, currentAccount, storyItem, dialogId, storyId, rtmp_stream, call);
                             }
                         }
-                        if (pipLiveView != null) {
-                            livePlayer.setDisplaySink(pipLiveView.getSink());
-                        } else {
-                            livePlayer.setDisplaySink(liveView.getSink());
-                        }
+                        liveView.attachPlayer(livePlayer);
+                        LiveStoryPipContent.onPrimary(StoryViewer.this, livePlayer);
                         currentPlayerScope = scope;
                         currentPlayerScope.firstFrameRendered = false;
                         currentPlayerScope.renderView = aspectRatioFrameLayout;
-                        currentPlayerScope.textureView = liveView.textureView;
+                        currentPlayerScope.textureView = liveView.getVideoTextureView();
                         currentPlayerScope.surfaceView = liveView.surfaceView;
                         currentPlayerScope.livePlayer = livePlayer;
                         liveView.setScope(dialogId, currentPlayerScope);
@@ -1494,7 +1490,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         if (livePlayer != null) {
                             if (livePlayer.outgoing) {
-                                livePlayer.setDisplaySink(null);
+                                livePlayer.clearDisplay();
                             } else {
                                 livePlayer.destroy();
                             }
@@ -1514,7 +1510,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         if (livePlayer != null) {
                             if (livePlayer.outgoing) {
-                                livePlayer.setDisplaySink(null);
+                                livePlayer.clearDisplay();
                             } else {
                                 livePlayer.destroy();
                             }
@@ -2679,7 +2675,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (livePlayer != null && !LiveStoryPipOverlay.isVisible(livePlayer)) {
             if (livePlayer.outgoing) {
-                livePlayer.setDisplaySink(null);
+                livePlayer.clearDisplay();
             } else {
                 livePlayer.destroy();
             }
@@ -3112,7 +3108,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (livePlayer != null) {
                 if (livePlayer.outgoing) {
-                    livePlayer.setDisplaySink(null);
+                    livePlayer.clearDisplay();
                 } else {
                     livePlayer.destroy();
                 }
