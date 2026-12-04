@@ -1315,7 +1315,7 @@ public class FilterTabsView extends FrameLayout {
             textLayout.setGravity(Gravity.CENTER_HORIZONTAL);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             titleView.setTypeface(AndroidUtilities.bold());
             titleView.setSingleLine();
             titleView.setEllipsize(TextUtils.TruncateAt.END);

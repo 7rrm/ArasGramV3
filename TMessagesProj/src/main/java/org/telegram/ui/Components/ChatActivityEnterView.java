@@ -4498,8 +4498,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         emojiButton.setPadding(padding, padding, padding, padding);
         // MeeroX v134: iOS glyphs are neutral (white at night, system grey
         // in day) - only the stock merged bar takes the themed accent tint.
-        // ArasGramX: emoji button stays gray (original), don't use meeroIosGlyphColor
-        emojiButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.SRC_IN));
+        // Match the idle mic glyph; active dictation retains its explicit highlight.
+        emojiButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
         emojiButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
         emojiButton.setOnClickListener(v -> {
             if (dictTrashShown()) { // [DICT-VOICE] the bin: the dictated text goes
@@ -4684,7 +4684,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
-            attachButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.MULTIPLY));
+            attachButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
             attachButton.setImageResource(R.drawable.msg_input_attach2);
             attachButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)));
             // ArasGramX: initialize the attach button tag to 2 (attach mode)
@@ -11764,7 +11764,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
                 @Override public void setEmojiTint(int color, float k) {
                     // quantised + cached filters: no allocation per frame once the palette has been seen
-                    final int base = getThemedColor(Theme.key_glass_defaultIcon);
+                    final int base = composerAccessoryIconColor();
                     if (k <= 0.004f) {
                         // at rest: EXACTLY the stock icon colour, alpha included (the semi-transparent composer grey)
                         if (dictEmojiTint == 0) return;
@@ -13401,8 +13401,18 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (delegate != null) {
                     delegate.beforeMessageSend(message, notify, scheduleDate, payStars);
                 }
+                final boolean sendingReply = replyingMessageObject != null || replyingQuote != null;
                 if (processSendingText(message, notify, scheduleDate, scheduleRepeatPeriod, payStars, internalParams)) {
-                    if (delegate.hasForwardingMessages() || (scheduleDate != 0 && !isInScheduleMode()) || isInScheduleMode()) {
+                    if (sendingReply) {
+                        // Reply messages use normal list insertion, not the delayed text morph.
+                        // Sending has captured reply metadata: settle the strip before the next layout.
+                        messageTransitionIsRunning = false;
+                        hideTopView(false);
+                        if (messageEditText != null) messageEditText.setText("");
+                        if (delegate != null) {
+                            delegate.onMessageSend(message, notify, scheduleDate, scheduleRepeatPeriod, payStars);
+                        }
+                    } else if (delegate.hasForwardingMessages() || (scheduleDate != 0 && !isInScheduleMode()) || isInScheduleMode()) {
                         if (messageEditText != null) {
                             messageEditText.setText("");
                         }
@@ -16793,8 +16803,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         updateAudioVideoSendButtonColor();
         // MeeroX v134: iOS glyphs are neutral; see the same branch at the
         // constructor. Re-evaluated here so theme/day-night flips re-tint.
-        // ArasGramX: emoji button stays gray (original), don't use meeroIosGlyphColor
-        emojiButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.SRC_IN));
+        // Match the idle mic glyph; active dictation retains its explicit highlight.
+        emojiButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
         emojiButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)));
         deleteRichDraftButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.SRC_IN));
         deleteRichDraftButton.setBackground(Theme.createInsetRoundRectDrawable(getThemedColor(Theme.key_listSelector), dp(19), dp(1), dp(3)));
@@ -16803,7 +16813,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         // updateAudioVideoSendButtonColor above re-resolves the mic. SRC_IN,
         // not MULTIPLY: the authentic Telegram-iOS glyph is black.
         if (meeroAttachWrap != null && attachButton != null) {
-            attachButton.setColorFilter(new PorterDuffColorFilter(meeroIosGlyphColor(), PorterDuff.Mode.SRC_IN));
+            attachButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
             android.graphics.drawable.Drawable wd = meeroAttachWrap.getBackground();
             if (wd instanceof android.graphics.drawable.GradientDrawable) {
                 android.graphics.drawable.GradientDrawable g = (android.graphics.drawable.GradientDrawable) wd;
@@ -22391,6 +22401,16 @@ public class ChatActivityEnterView extends FrameLayout implements
         return isChat && !isStories && parentFragment != null && meeroIosInputPill();
     }
 
+    /** Use the same idle glyph colour as updateAudioVideoSendButtonColor in real chats. */
+    private int composerAccessoryIconColor() {
+        if (!isChat || isStories) return getThemedColor(Theme.key_glass_defaultIcon);
+        boolean isMenuState = audioVideoSendButton != null
+                && audioVideoSendButton.getCurrentState() == ChatActivityEnterViewAnimatedIconView.State.MENU;
+        return audioVideoButtonContainerForbidden || isMenuState
+                ? getThemedColor(Theme.key_glass_defaultIcon)
+                : (meeroIosComposer() ? meeroIosGlyphColor() : Color.WHITE);
+    }
+
     /** iOS glyph tone: near-white at night, system grey in day. */
     private static int meeroIosGlyphColor() {
         // ArasGramX: black in light mode, white in dark mode (matches chh)
@@ -22491,7 +22511,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 // the MULTIPLY the light-coloured stock drawables used.
                 attachButton.setImageResource(NaConfig.INSTANCE.getIconReplacements().Int() == tw.nekomimi.nekogram.ui.icons.IconsResources.ICON_REPLACE_SOLAR
                         ? R.drawable.ayu_input_attach : R.drawable.meerox_ios_attach);
-                attachButton.setColorFilter(new PorterDuffColorFilter(meeroIosGlyphColor(), PorterDuff.Mode.SRC_IN));
+                attachButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
                 attachButton.setTranslationX(0);
                 // MeeroX v234 (owner: «ايقونه الارسال ... بنفس الكبر»): pin
                 // the iOS send disc to the bar's own 44dp (stock derives it
@@ -22536,7 +22556,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     // grows 21 -> 23dp inside the 36dp iOS slot.
                     final int meeroGlyphPad = dp(6.5f);
                     emojiButton.setPadding(meeroGlyphPad, meeroGlyphPad, meeroGlyphPad, meeroGlyphPad);
-                    emojiButton.setColorFilter(new PorterDuffColorFilter(meeroIosGlyphColor(), PorterDuff.Mode.SRC_IN));
+                    emojiButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
                 }
                 if (messageEditText != null) {
                     final FrameLayout.LayoutParams tlp = (FrameLayout.LayoutParams) messageEditText.getLayoutParams();
@@ -22572,7 +22592,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 messageEditTextContainer.addView(attachButton,
                         LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.RIGHT));
                 attachButton.setImageResource(R.drawable.msg_input_attach2);
-                attachButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.MULTIPLY));
+                attachButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
                 attachButton.setTranslationX(attachLayoutPaddingTranslationX + attachLayoutTranslationX + messageTextTranslationX);
                 final FrameLayout.LayoutParams mlp = (FrameLayout.LayoutParams) messageEditTextContainer.getLayoutParams();
                 mlp.leftMargin = 0;
@@ -22609,8 +22629,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             // toggle.
             updateAudioVideoSendButtonColor();
             if (emojiButton != null) {
-                // ArasGramX: emoji button stays gray (original), don't use meeroIosGlyphColor
-        emojiButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_glass_defaultIcon), PorterDuff.Mode.SRC_IN));
+                // Match the idle mic glyph; active dictation retains its explicit highlight.
+        emojiButton.setColorFilter(new PorterDuffColorFilter(composerAccessoryIconColor(), PorterDuff.Mode.SRC_IN));
             }
             // MeeroX v137: refresh the resting mic state right away - the
             // setState override picks the authentic iOS asset (on) or puts
