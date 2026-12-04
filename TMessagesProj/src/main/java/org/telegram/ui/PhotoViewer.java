@@ -11080,6 +11080,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
                 @Override
                 public void onRenderedFirstFrame(AnalyticsListener.EventTime eventTime) {
+                    if (pipFirstFrameCallback != null) {
+                        Runnable callback = pipFirstFrameCallback;
+                        pipFirstFrameCallback = null;
+                        callback.run();
+                    }
+
 
                     if (eventTime.eventPlaybackPositionMs == needCaptureFrameReadyAtTime) {
                         captureFrameReadyAtTime = eventTime.eventPlaybackPositionMs;
@@ -24906,4 +24912,7 @@ private void updatePipVideoRect(float centerX, float centerY, float width, float
             AndroidUtilities.runOnUIThread(pipVideoRectUpdate, 150);
         }
     }
+    // Legacy overlay callers may still inspect the viewer, but all new viewer routing uses PipSession.
+    public Runnable pipFirstFrameCallback;
+    public boolean pipIsAvailable() { return pipItem != null && pipItem.isEnabled() && isPlaying; }
 }
