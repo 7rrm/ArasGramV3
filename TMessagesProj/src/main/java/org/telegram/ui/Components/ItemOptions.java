@@ -2697,7 +2697,10 @@ public class ItemOptions {
                     }
                 } else if (meeroTallShift) {
                     // MeeroX: slide the too-tall message up (Y only) so it ends above the docked menu.
-                    canvas.translate(point[0], lerp(point[1], moveToY, moveProgress));
+                    scrimX = point[0];
+                    scrimY = lerp(point[1], moveToY, moveProgress);
+                    scrimScale = 1f;
+                    canvas.translate(scrimX, scrimY);
                 } else {
                     scrimX = point[0];
                     scrimY = point[1];
