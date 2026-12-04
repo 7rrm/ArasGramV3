@@ -24490,7 +24490,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (target || pipSession == null || !pipSession.getFloatingRect(rect)) {
             PipSession.getFloatingTargetRect(pipContent.getContentWidth(), pipContent.getContentHeight(), rect);
         }
-        return rect;
+        return new RectOld(rect.left, rect.top, rect.width(), rect.height());
     }
 
     private final PipContent pipContent = new PipContent() {
