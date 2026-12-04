@@ -118,6 +118,7 @@ public class MeeroSettingsActivity extends BaseNekoXSettingsActivity {
     // the shared picker sheet reads them cross-class - only the row, its
     // names array and its opener moved. One place, no repeats.
     private final AbstractConfigCell cardsRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroCards, MeeroStrings.s(36)));
+    private final AbstractConfigCell newsTabRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroNewsTab, null, getString(R.string.MeeroNewsTab)));
     private final AbstractConfigCell dialogsStyleRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroDialogsStyle, MeeroStrings.s(83)));
     private final AbstractConfigCell glassBordersRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroGlassBorders, MeeroStrings.s(101)));
     private final AbstractConfigCell iosShadowsRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroIosShadows, MeeroStrings.s(149)));
@@ -224,6 +225,9 @@ public class MeeroSettingsActivity extends BaseNekoXSettingsActivity {
         // MeeroX v231: instant-apply the fast-motion switch (standard
         // cellGroup callback; cells are field-initialized before this runs).
         cellGroup.callBackSettingsChanged = (key, newValue) -> {
+            if (NekoConfig.meeroNewsTab.getKey().equals(key) && parentLayout != null) {
+                parentLayout.rebuildFragments(0);
+            }
             if (NekoConfig.meeroFastAnimations.getKey().equals(key)) {
                 tw.nekomimi.nekogram.MeeroFastMotion.apply();
             }

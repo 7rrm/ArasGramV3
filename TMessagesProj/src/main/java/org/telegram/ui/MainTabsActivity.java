@@ -178,7 +178,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private MainTabsLayout tabsView;
     private BlurredBackgroundDrawable tabsViewBackground;
     private View fadeView;
-    private boolean lastHideContacts = NaConfig.INSTANCE.getMainTabsHideContacts().Bool();
+    private boolean lastHideContacts = MainTabsHelper.isContactsTabHidden();
+    private boolean lastNewsTab = tw.nekomimi.nekogram.NekoConfig.meeroNewsTab.Bool();
+
+    private boolean isNewsTab() { return tw.nekomimi.nekogram.NekoConfig.meeroNewsTab.Bool(); }
 
     public MainTabsActivity() {
         super();
@@ -346,7 +349,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void checkContactsTabBadge() {
-        if (tabsView != null && tabs[INDEX_CONTACTS] != null) {
+        if (tabsView != null && tabs != null && tabs[INDEX_CONTACTS] != null) {
+            if (isNewsTab()) {
+                tabs[INDEX_CONTACTS].setCounter(null, false, true);
+                return;
+            }
             final boolean hasPermission = Build.VERSION.SDK_INT >= 23 && ContactsController.hasContactsPermission();
             if (hasPermission) {
                 MessagesController.getGlobalNotificationsSettings().edit().putBoolean("askAboutContacts2", true).apply();
@@ -410,7 +417,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider,
                 iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CHATS : GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider,
-                iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CONTACTS : GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
+                isNewsTab() ? GlassTabView.TabAnimation.NEWS : (iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CONTACTS : GlassTabView.TabAnimation.CONTACTS),
+                isNewsTab() ? R.string.NewsTitle : R.string.MainTabsContacts);
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider,
                 iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_SETTINGS : GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider,
@@ -635,6 +643,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     public boolean openContactsSelector(View anchor) {
+        if (isNewsTab()) return false;
         if (getContext() == null || getParentActivity() == null) return false;
         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
         o.add(R.drawable.msg_contact_add, getString(R.string.NewContact), () -> {
@@ -702,16 +711,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     ? MessagesStorage.getInstance(currentAccount).getMainUnreadCount()
                     : folder.unreadCount;
             if (unreadCount > 0) {
-                final SpannableStringBuilder titleWithCounter = new SpannableStringBuilder(title);
-                final int counterStart = titleWithCounter.length();
-                titleWithCounter.append(String.valueOf(unreadCount));
-                titleWithCounter.setSpan(
-                        new FolderCounterSpan(unreadCount, hasUnmutedUnreadDialogs(folder)),
-                        counterStart,
-                        titleWithCounter.length(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                );
-                title = titleWithCounter;
+                final android.widget.TextView counter = new android.widget.TextView(getContext());
+                counter.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+                counter.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+                counter.setGravity(Gravity.CENTER);
+                counter.setSingleLine(true);
+                counter.setTextDirection(View.TEXT_DIRECTION_LTR);
+                final SpannableStringBuilder badge = new SpannableStringBuilder(String.valueOf(unreadCount));
+                badge.setSpan(new FolderCounterSpan(unreadCount, hasUnmutedUnreadDialogs(folder)),
+                        0, badge.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                counter.setText(badge);
+                folderItem.addView(counter, LayoutHelper.createFrame(48, 32,
+                        Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT),
+                        LocaleController.isRTL ? 36 : 0, 0, LocaleController.isRTL ? 0 : 36, 0));
                 folderItem.setContentDescription(
                         TextUtils.concat(
                                 folder.isDefault() ? getString(R.string.FilterAllChats) : folder.name,
@@ -724,7 +736,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             final int color = getMessagesController().folderTags ? folder.color : -1;
             folderItem.setTextAndIcon(title, 0, new FolderDrawable(getContext(), R.drawable.msg_folders, color));
             folderItem.getTextView().setEmojiColor(getThemedColor(Theme.key_featuredStickers_addButton));
-            folderItem.setMinimumWidth(160);
+            folderItem.getTextView().setGravity(Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
+            folderItem.getTextView().setTextDirection(View.TEXT_DIRECTION_LOCALE);
+            folderItem.getTextView().setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
+                    LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL,
+                    LocaleController.isRTL ? 88 : 0, 0, LocaleController.isRTL ? 0 : 88, 0));
+            folderItem.getImageView().setLayoutParams(LayoutHelper.createFrame(24, 40,
+                    Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT)));
+
+            folderItem.setMinimumWidth(dp(240));
             folderItem.setOnClickListener(e -> {
                 o.dismiss();
                 openFolder(folder.id);
@@ -1034,6 +1054,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
         if (!MainTabsHelper.isContactsTabHidden() && position == MainTabsHelper.getContactsPosition()) {
+            if (isNewsTab()) return new NewsActivity();
             Bundle args = new Bundle();
             args.putBoolean("needPhonebook", true);
             args.putBoolean("needFinishFragment", false);
@@ -1075,7 +1096,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void clearViews() {
         final boolean hideContacts = MainTabsHelper.isContactsTabHidden();
-        if (hideContacts != lastHideContacts) {
+        if (hideContacts != lastHideContacts || isNewsTab() != lastNewsTab) {
             if (viewPager != null) {
                 // Ensure ViewPagerFixed is not left with an out-of-range position on rebuild.
                 viewPager.setPosition(getStartPosition());
@@ -1088,6 +1109,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             dropCallsFragmentAfterPageScroll = false;
             lastHideContacts = hideContacts;
+            lastNewsTab = isNewsTab();
         }
 
         super.clearViews();

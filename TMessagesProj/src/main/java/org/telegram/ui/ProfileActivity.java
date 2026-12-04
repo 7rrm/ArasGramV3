@@ -6638,7 +6638,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         @Override
         public int getBackgroundColor() {
             // the profile's color of the buttons is their source's, see buttonsGlass
-            return Theme.multAlpha(headerMenuGlassColors.getBackgroundColor(), getHeaderSimpleFactor());
+            return ColorUtils.blendARGB(0x20000000, Theme.multAlpha(headerMenuGlassColors.getBackgroundColor(), 0.25f), getHeaderSimpleFactor());
         }
 
         @Override

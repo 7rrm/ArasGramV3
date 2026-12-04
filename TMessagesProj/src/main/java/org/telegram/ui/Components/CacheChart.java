@@ -389,6 +389,9 @@ public class CacheChart extends View implements Theme.Colorable {
         completePaintStroke.setStrokeCap(Paint.Cap.ROUND);
         completePaintStroke.setStrokeJoin(Paint.Join.ROUND);
 
+        // Numeric magnitudes keep their logical digit order in RTL locales.
+        topText.ignoreRTL = true;
+        topCompleteText.ignoreRTL = true;
         topText.setAnimationProperties(.2f, 0, 450, CubicBezierInterpolator.EASE_OUT_QUINT);
         topText.setScaleProperty(.6f);
         topText.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));

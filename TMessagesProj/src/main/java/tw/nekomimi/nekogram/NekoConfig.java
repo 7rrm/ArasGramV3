@@ -112,6 +112,7 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
     public static ConfigItem meeroGlassSwitches = addConfig("meeroGlassSwitches", configTypeBool, true);
     public static ConfigItem meeroIosAnim = addConfig("meeroIosAnim", configTypeBool, true);
     public static ConfigItem meeroCards = addConfig("meeroCards", configTypeBool, true);
+    public static ConfigItem meeroNewsTab = addConfig("meeroNewsTab", configTypeBool, false);
     public static ConfigItem meeroDialogsStyle = addConfig("meeroDialogsStyle", configTypeBool, true);
     public static ConfigItem meeroIosIcons = addConfig("meeroIosIcons", configTypeBool, true);
     public static ConfigItem meeroIosSounds = addConfig("meeroIosSounds", configTypeBool, true);

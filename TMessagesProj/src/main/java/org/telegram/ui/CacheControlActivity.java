@@ -2134,7 +2134,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             ((MarginLayoutParams) button.getLayoutParams()).topMargin = AndroidUtilities.dp(5);
             button.setOnClickListener(e -> {
                 AlertDialog dialog =  new AlertDialog.Builder(getContext())
-                        .setTitle(LocaleController.getString(R.string.ClearCache) + (TextUtils.isEmpty(valueTextView.getText()) ? "" : " (" + valueTextView.getText() + ")"))
+                        .setTitle(LocaleController.getString(R.string.ClearCache) + (TextUtils.isEmpty(valueTextView.getText()) ? "" : " (\u2066" + valueTextView.getText() + "\u2069)"))
                         .setMessage(LocaleController.getString(R.string.StorageUsageInfo))
                         .setPositiveButton(textView.getText(), (di, v) -> doClearCache())
                         .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
@@ -2324,6 +2324,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             textView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
 
             valueTextView = new AnimatedTextView.AnimatedTextDrawable(true, true, true);
+            valueTextView.ignoreRTL = true;
             valueTextView.setAnimationProperties(.25f, 0, 300, CubicBezierInterpolator.EASE_OUT_QUINT);
             valueTextView.setCallback(button);
             valueTextView.setTextSize(AndroidUtilities.dp(14));

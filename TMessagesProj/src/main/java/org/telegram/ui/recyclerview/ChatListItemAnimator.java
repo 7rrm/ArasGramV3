@@ -360,6 +360,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         if (!(chatMessageCell != null && chatMessageCell.getTransitionParams().ignoreAlpha)) {
             holder.itemView.setAlpha(1);
         }
+        boolean dedicatedEnterTransition = false;
         if (activity != null && chatMessageCell != null && activity.animatingMessageObjects.contains(chatMessageCell.getMessageObject())) {
             activity.animatingMessageObjects.remove(chatMessageCell.getMessageObject());
             if (activity.getChatActivityEnterView().canShowMessageTransition()) {
@@ -367,11 +368,13 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                     if (Math.abs(view.getTranslationY()) < view.getMeasuredHeight() * 3f) {
                         VoiceMessageEnterTransition transition = new VoiceMessageEnterTransition(chatMessageCell, activity.getChatActivityEnterView(), recyclerListView, activity.messageEnterTransitionContainer, resourcesProvider);
                         transition.start();
+                        dedicatedEnterTransition = true;
                     }
                 } else {
                     if (SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW && Math.abs(view.getTranslationY()) < recyclerListView.getMeasuredHeight()) {
                         TextMessageEnterTransition transition = new TextMessageEnterTransition(chatMessageCell, activity, recyclerListView, activity.messageEnterTransitionContainer, resourcesProvider);
                         transition.start();
+                        dedicatedEnterTransition = true;
                     }
                 }
                 activity.getChatActivityEnterView().startMessageTransition();
@@ -383,6 +386,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         // to message bubbles, and skipped when a dedicated enter transition
         // (voice / text) is already running so the two do not fight.
         final boolean meeroPop = meeroIosAnimEnabled()
+                && !dedicatedEnterTransition
                 && chatMessageCell != null
                 && !chatMessageCell.getMessageObject().isVoice()
                 && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;

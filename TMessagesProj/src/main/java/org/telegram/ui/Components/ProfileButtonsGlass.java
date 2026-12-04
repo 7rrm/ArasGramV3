@@ -356,6 +356,8 @@ public final class ProfileButtonsGlass {
 
         /** The button over the colored header, as {@link ProfileActionsView} had it; the rect goes beyond its bounds by outset. */
         private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
+            // Only header controls get a light translucent fill; action buttons retain their material.
+            if (simpleSource != null) alpha *= 0.30f;
             if (hasColorById) {
                 final float width = right - left;
                 final float radius = Math.max(1f, width * 0.65f);

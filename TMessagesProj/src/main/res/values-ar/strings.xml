@@ -1504,4 +1504,6 @@
     <string name="MeeroPurgeInstant">فوري — بدون انتظار إضافي</string>
     <string name="MeeroPurgeWait">انتظار ثانية ونصف</string>
     <string name="MeeroPurgeTimingNote">الفوري ينتظر اكتمال عملية كل عضو قبل البدء بالتالي، لكنه يلغي الفاصل الإضافي فقط. كلا الخيارين يتوقفان عند أخطاء تيليجرام أو قيود الانتظار.</string>
+    <string name="FilterShowUnread">إظهار غير المقروءة</string>
+    <string name="MeeroNewsTab">إظهار الأخبار بدل جهات الاتصال</string>
 </resources>
