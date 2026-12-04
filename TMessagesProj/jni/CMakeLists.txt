@@ -191,30 +191,29 @@ set_property(TARGET sqlite PROPERTY INTERFACE_COMPILE_DEFINITIONS
 
 
 #voip
-# ArasGram: custom group-call audio bitrate (ArasGram/Nagram setting
-# "customGroupVoipAudioBitrate"). Since Telegram 13.0.0 tgcalls lives in a git
-# submodule, so the tweak ships as a build-time patch instead of an in-tree
-# edit. It is applied once per clean checkout; --forward makes it a no-op when
-# the patch is already present, and a failure must never break the build.
-execute_process(
-        COMMAND patch -p1 --forward --batch
-        -i ${CMAKE_HOME_DIRECTORY}/patches/tgcalls_custom_audio_bitrate.patch
-        WORKING_DIRECTORY ${CMAKE_HOME_DIRECTORY}/tgcalls
-        RESULT_VARIABLE TGCALLS_PATCH_RESULT
-        OUTPUT_VARIABLE TGCALLS_PATCH_OUTPUT
-        ERROR_VARIABLE TGCALLS_PATCH_OUTPUT)
-if (NOT TGCALLS_PATCH_RESULT EQUAL 0 AND NOT TGCALLS_PATCH_RESULT EQUAL 1)
-    message(WARNING "ArasGram: could not patch tgcalls for the custom audio "
-            "bitrate (${TGCALLS_PATCH_RESULT}): ${TGCALLS_PATCH_OUTPUT}")
-else()
-    message(STATUS "ArasGram: tgcalls custom audio bitrate patch applied")
-endif()
-
-# The fork's bitrate override now lives in a submodule, so carry it as a patch.
-execute_process(COMMAND patch -p1 --forward --batch
-        -i ${CMAKE_HOME_DIRECTORY}/patches/webrtc_custom_audio_bitrate.patch
-        WORKING_DIRECTORY ${CMAKE_HOME_DIRECTORY}/voip/webrtc
-        RESULT_VARIABLE MEERO_WEBRTC_PATCH_RESULT)
+# Preserve custom audio settings without silently accepting partially applied patches.
+function(meero_apply_patch source_dir patch_name)
+    set(patch_file "${CMAKE_HOME_DIRECTORY}/patches/${patch_name}")
+    execute_process(COMMAND patch --dry-run -R -p1 --batch -i "${patch_file}"
+        WORKING_DIRECTORY "${source_dir}" RESULT_VARIABLE already_applied
+        OUTPUT_QUIET ERROR_QUIET)
+    if (already_applied EQUAL 0)
+        return()
+    endif()
+    execute_process(COMMAND patch --dry-run -p1 --batch -i "${patch_file}"
+        WORKING_DIRECTORY "${source_dir}" RESULT_VARIABLE can_apply
+        OUTPUT_VARIABLE details ERROR_VARIABLE errors)
+    if (NOT can_apply EQUAL 0)
+        message(FATAL_ERROR "Custom audio patch ${patch_name} is incompatible: ${details} ${errors}")
+    endif()
+    execute_process(COMMAND patch -p1 --batch -i "${patch_file}"
+        WORKING_DIRECTORY "${source_dir}" RESULT_VARIABLE applied)
+    if (NOT applied EQUAL 0)
+        message(FATAL_ERROR "Custom audio patch ${patch_name} failed")
+    endif()
+endfunction()
+meero_apply_patch("${CMAKE_HOME_DIRECTORY}/tgcalls" tgcalls_custom_audio_bitrate.patch)
+meero_apply_patch("${CMAKE_HOME_DIRECTORY}/voip/webrtc" webrtc_custom_audio_bitrate.patch)
 include(${CMAKE_HOME_DIRECTORY}/voip/CMakeLists.txt)
 
 # cpu features
