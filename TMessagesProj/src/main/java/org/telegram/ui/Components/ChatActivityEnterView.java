@@ -16734,12 +16734,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                 lp.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
             }
             iosIconLayerPaint.setAlpha(Math.round(255 * ICON_GLYPH_A));
-            // attach / emoji: white with 20 % of the composer's blue (the send button's)
+            // Emoji / auxiliary glyphs only: white with 20 % of the send colour.
             iosIconLayerPaint.setColorFilter(new PorterDuffColorFilter(ColorUtils.blendARGB(0xFFFFFFFF, getThemedColor(Theme.key_chat_messagePanelSend) | 0xFF000000, ICON_TINT_K), PorterDuff.Mode.SRC_IN));
             iosHintLayerPaint.setAlpha(Math.round(255 * ICON_HINT_A));
             iosIconVibrantOn = true;
             setIosIconLayer(emojiButton, true, iosIconLayerPaint);
-            setIosIconLayer(attachButton, true, iosIconLayerPaint);
+            // The attachment must stay opaque neutral white. The vibrant layer
+            // is composited AFTER onDraw, adding theme tint and reducing alpha.
+            setIosIconLayer(attachButton, false, null);
             setIosIconLayer(messageEditText, messageEditText != null && messageEditText.length() == 0, iosHintLayerPaint);
         } else if (iosIconVibrantOn) {
             iosIconVibrantOn = false;
