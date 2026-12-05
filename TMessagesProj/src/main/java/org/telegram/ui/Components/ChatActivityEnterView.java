@@ -22417,6 +22417,16 @@ public class ChatActivityEnterView extends FrameLayout implements
         return isChat && !isStories && parentFragment != null && meeroIosInputPill();
     }
 
+    /** Theme updates must not overwrite the night attachment with glass_defaultIcon.
+     * Keep the old generic theme tint in day mode; leave the selector untouched. */
+    public void updateAttachmentThemeColor() {
+        if (attachButton == null) return;
+        int color = !isStories && (isChat || parentFragment != null) && isComposerNight()
+                ? Color.WHITE : getThemedColor(Theme.key_glass_defaultIcon);
+        attachButton.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        attachButton.invalidate();
+    }
+
     private boolean isComposerNight() {
         return resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
     }
