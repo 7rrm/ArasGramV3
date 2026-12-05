@@ -152,14 +152,9 @@ public final class MeeroGlassSupport {
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, uic(7, 13));
                 tv.setLetterSpacing(uic(9, 0.04f));
             }
+            // The four card-corner accents replace the old full-width header rule.
             View rule = h.findViewWithTag(GLASS_RULE);
-            if (rule == null && h.getContext() != null) {
-                rule = new View(h.getContext());
-                rule.setTag(GLASS_RULE);
-                rule.setBackground(MeeroGlassTheme.headerRule());
-                h.addView(rule, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 2, 0, 4, 0, 0));
-            }
-            rule.setVisibility(View.VISIBLE);
+            if (rule != null) rule.setVisibility(View.GONE);
         } else {
             h.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader));
             TextView tv = h.getTextView();
@@ -222,7 +217,9 @@ public final class MeeroGlassSupport {
         ArrayList<TextView> texts = new ArrayList<>(4);
         collectTextViews(v, texts);
         for (int i = 0; i < texts.size(); i++) {
-            texts.get(i).setTextColor(i == 0 ? titleColor : subColor);
+            TextView text = texts.get(i);
+            text.setTextColor("meeroIosCategorySubtitle".equals(text.getTag())
+                    ? subColor : (i == 0 ? titleColor : subColor));
         }
     }
 

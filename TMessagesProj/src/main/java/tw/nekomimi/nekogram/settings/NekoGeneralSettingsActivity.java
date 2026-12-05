@@ -189,6 +189,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     // Appearance
     private final AbstractConfigCell headerAppearance = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.Appearance)));
     private final AbstractConfigCell typefaceRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.typeface));
+    private final AbstractConfigCell newsTabRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroNewsTab, null, getString(R.string.MeeroNewsTab)));
     private final AbstractConfigCell hideDividers = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideDividers()));
     private final AbstractConfigCell alwaysShowDownloadIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getAlwaysShowDownloadIcon()));
     private final AbstractConfigCell showStickersInTopLevelRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowStickersRowToplevel()));
@@ -359,6 +360,10 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
 
         // Cells: Set OnSettingChanged Callbacks
         cellGroup.callBackSettingsChanged = (key, newValue) -> {
+            if (key.equals(NekoConfig.meeroNewsTab.getKey())) {
+                if (parentLayout != null) parentLayout.rebuildFragments(0);
+                return;
+            }
             if (key.equals(NekoConfig.meeroPillStack.getKey())) {
                 app.exteraless.pillstack.PillStackEvents.notifyLayoutChanged();
                 if ((boolean) newValue) presentFragment(new app.exteraless.pillstack.PillStackSettingsActivity());

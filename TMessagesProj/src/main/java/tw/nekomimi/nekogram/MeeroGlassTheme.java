@@ -90,20 +90,20 @@ public final class MeeroGlassTheme {
     public static final int ACC2 = 0xFF7B5CFF; // violet
 
     public static int bg() {
-        return g(0, 0xFF0B0B10, 0xFFF2F2F7);
+        return 0xFF080910;
     }
 
     /** Slightly lifted surface the adaptive ActionBar melts into on scroll. */
     public static int actionBarBg() {
-        return g(1, 0xFF13131B, 0xFFFBFBFE);
+        return 0xFF101018;
     }
 
     public static int ink() {
-        return g(2, 0xFFF2F2F6, 0xFF15151C);
+        return 0xFFF5F5FA;
     }
 
     public static int sub() {
-        return g(3, 0xFF9A9AA5, 0xFF7D7D88);
+        return 0xFFA1A1AE;
     }
 
     public static int headerInk() {
@@ -179,22 +179,7 @@ public final class MeeroGlassTheme {
      * to the physical right side, mirroring the CSS.
      */
     public static Drawable card(boolean roundTop, boolean roundBottom, boolean topHairline) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(cardFill());
-        d.setStroke(AndroidUtilities.dp(uic(18, 1)), cardStroke());
-        float rTop = AndroidUtilities.dp(roundTop ? uic(17, 20) : 0);
-        float rBot = AndroidUtilities.dp(roundBottom ? uic(17, 20) : 0);
-        d.setCornerRadii(new float[]{rTop, rTop, rTop, rTop, rBot, rBot, rBot, rBot});
-        if (!topHairline) {
-            return d;
-        }
-        final boolean rtl = LocaleController.isRTL;
-        LayerDrawable layers = new LayerDrawable(new Drawable[]{d, new ColorDrawable(sep())});
-        layers.setLayerHeight(1, Math.max(1, AndroidUtilities.dp(uic(19, 0.66f))));
-        layers.setLayerGravity(1, android.view.Gravity.TOP);
-        layers.setLayerInset(1, rtl ? 0 : AndroidUtilities.dp(uic(20, 16)), 0,
-                rtl ? AndroidUtilities.dp(uic(20, 16)) : 0, 0);
-        return layers;
+        return new MeeroCornerGlassDrawable(roundTop, roundBottom, topHairline);
     }
 
     public static Drawable chipBg() {
@@ -267,19 +252,7 @@ public final class MeeroGlassTheme {
      * drawn behind the (transparent) cells.
      */
     public static Drawable screenBackground() {
-        GradientDrawable rose = new GradientDrawable();
-        rose.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        rose.setColors(new int[]{glowA(), Color.TRANSPARENT});
-        rose.setGradientRadius(AndroidUtilities.dp(uic(22, 330)));
-        rose.setGradientCenter(uic(24, 0.82f), uic(25, 0.0f));
-
-        GradientDrawable violet = new GradientDrawable();
-        violet.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        violet.setColors(new int[]{glowB(), Color.TRANSPARENT});
-        violet.setGradientRadius(AndroidUtilities.dp(uic(23, 370)));
-        violet.setGradientCenter(uic(26, 0.12f), uic(27, 1.0f));
-
-        return new LayerDrawable(new Drawable[]{new ColorDrawable(bg()), rose, violet});
+        return new MeeroSculptedSettingsDrawable();
     }
 
     /** Thin rose->violet->transparent rule drawn under each section header. */
