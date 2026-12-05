@@ -309,14 +309,19 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             android.widget.TextView search = new android.widget.TextView(context);
             search.setText(getString(R.string.Search));
             search.setTextSize(14);
-            search.setTextColor(tw.nekomimi.nekogram.MeeroIosSettings.secondary());
+            search.setTextColor(tw.nekomimi.nekogram.MeeroGlassTheme.enabled()
+                    ? tw.nekomimi.nekogram.MeeroGlassTheme.sub() : tw.nekomimi.nekogram.MeeroIosSettings.secondary());
             search.setGravity(Gravity.CENTER_VERTICAL | (org.telegram.messenger.LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
             search.setPadding(dp(14), 0, dp(14), 0);
             android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
-            shape.setColor(tw.nekomimi.nekogram.MeeroIosSettings.surface()); shape.setCornerRadius(dp(11));
+            shape.setColor(tw.nekomimi.nekogram.MeeroGlassTheme.enabled()
+                    ? 0xCC20202A : tw.nekomimi.nekogram.MeeroIosSettings.surface());
+            if (tw.nekomimi.nekogram.MeeroGlassTheme.enabled()) shape.setStroke(dp(1), 0x22FFFFFF);
+            shape.setCornerRadius(dp(11));
             search.setBackground(shape);
             android.graphics.drawable.Drawable magnifier = context.getResources().getDrawable(R.drawable.outline_header_search).mutate();
-            magnifier.setColorFilter(new PorterDuffColorFilter(tw.nekomimi.nekogram.MeeroIosSettings.secondary(), PorterDuff.Mode.SRC_IN));
+            magnifier.setColorFilter(new PorterDuffColorFilter(tw.nekomimi.nekogram.MeeroGlassTheme.enabled()
+                    ? tw.nekomimi.nekogram.MeeroGlassTheme.sub() : tw.nekomimi.nekogram.MeeroIosSettings.secondary(), PorterDuff.Mode.SRC_IN));
             magnifier.setBounds(0, 0, dp(20), dp(20));
             search.setCompoundDrawablePadding(dp(10));
             search.setCompoundDrawables(org.telegram.messenger.LocaleController.isRTL ? null : magnifier, null,

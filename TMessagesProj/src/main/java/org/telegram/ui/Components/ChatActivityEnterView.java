@@ -4450,6 +4450,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         emojiButton = new ChatActivityEnterViewAnimatedIconView(context) {
             @Override
             protected void onDraw(Canvas canvas) {
+                enforceComposerAccessoryTint(this, true);
                 if (dictTrashShown()) { // [DICT-VOICE] the recording's own bin stays in the smiley's place (same glyph, same size)
                     final RLottieDrawable bin = dictTrashBin(this);
                     // exactly where the recording row's bin was (its centre, its 28 dp) — the hand-over doesn't move it
@@ -4667,6 +4668,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                 @Override
                 public void draw(@NonNull Canvas canvas) {
+                    enforceComposerAccessoryTint(this, false);
                     // [DICTATION] hidden under the dictation controls whatever the composer's own attach animations
                     // (a transition resetting its alpha showed it over the ■ / send button while listening)
                     if (dictationButtonsHidden >= 1f) return;
@@ -22399,6 +22401,23 @@ public class ChatActivityEnterView extends FrameLayout implements
         // Chats always pass their ChatActivity - nothing changes there; story
         // and comment bars keep the single stock clip for everyone.
         return isChat && !isStories && parentFragment != null && meeroIosInputPill();
+    }
+
+    private PorterDuffColorFilter accessoryNeutralFilter;
+    private int accessoryNeutralColor;
+
+    /** ThemeDescription can recolour child views after updateColors; resolve at the draw boundary.
+     * Cache the filter and compare identity so steady-state drawing allocates nothing. */
+    private void enforceComposerAccessoryTint(ImageView view, boolean emoji) {
+        if (isStories || (!isChat && parentFragment == null)) return;
+        // Dictation intentionally colours the emoji during its active effect.
+        if (emoji && (dictEmojiTint != 0 || dictTrashShown())) return;
+        int color = meeroIosComposer() ? meeroIosGlyphColor() : Color.WHITE;
+        if (accessoryNeutralFilter == null || accessoryNeutralColor != color) {
+            accessoryNeutralColor = color;
+            accessoryNeutralFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+        }
+        if (view.getColorFilter() != accessoryNeutralFilter) view.setColorFilter(accessoryNeutralFilter);
     }
 
     /** Use the same idle glyph colour as updateAudioVideoSendButtonColor in real chats. */
