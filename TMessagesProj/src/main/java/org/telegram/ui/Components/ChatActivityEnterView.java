@@ -4629,9 +4629,16 @@ public class ChatActivityEnterView extends FrameLayout implements
             attachButton = new ImageView(context) {
                 @Override
                 protected void onDraw(Canvas canvas) {
-                    final int neutralLayer = beginNightAccessoryLayer(canvas, this, false);
-                    super.onDraw(canvas);
-                    if (neutralLayer >= 0) canvas.restoreToCount(neutralLayer);
+                    if (shouldDrawWhiteNightAttachment()) {
+                        // Recolour the rendered glyph mask itself, never the view background.
+                        // This covers vectors and the animated attach/menu drawable alike.
+                        final int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
+                        super.onDraw(canvas);
+                        canvas.drawColor(Color.WHITE, PorterDuff.Mode.SRC_IN);
+                        canvas.restoreToCount(layer);
+                    } else {
+                        super.onDraw(canvas);
+                    }
                 }
 
                 @Override
@@ -22418,22 +22425,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         return isComposerNight() ? getThemedColor(Theme.key_glass_defaultIcon) : composerAccessoryIconColor();
     }
 
-    private final PorterDuffColorFilter nightAccessoryWhiteFilter = new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
-    private Paint nightAccessoryCompositePaint;
-
-    /** Neutralise the final glyph pixels, not just ImageView's tint state. The small
-     * layer excludes the button background and retains the existing visibility alpha. */
-    private int beginNightAccessoryLayer(Canvas canvas, View view, boolean emoji) {
-        if (emoji || !isComposerNight() || isStories || (!isChat && parentFragment == null)) return -1;
-        if (nightAccessoryCompositePaint == null) {
-            nightAccessoryCompositePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            nightAccessoryCompositePaint.setColorFilter(nightAccessoryWhiteFilter);
-        }
-        // Use the mic's actual resolved filter, including a chat-local night theme.
-        android.graphics.ColorFilter micFilter = audioVideoSendButton != null ? audioVideoSendButton.getColorFilter() : null;
-        nightAccessoryCompositePaint.setColorFilter(micFilter != null ? micFilter
-                : nightAccessoryWhiteFilter);
-        return canvas.saveLayer(0, 0, view.getWidth(), view.getHeight(), nightAccessoryCompositePaint);
+    private boolean shouldDrawWhiteNightAttachment() {
+        return !isStories && (isChat || parentFragment != null) && isComposerNight();
     }
 
     private PorterDuffColorFilter accessoryNeutralFilter;
@@ -22445,14 +22438,9 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (isStories || (!isChat && parentFragment == null)) return;
         // Dictation intentionally colours the emoji during its active effect.
         if (emoji && (dictEmojiTint != 0 || dictTrashShown())) return;
-        if (!emoji && isComposerNight() && audioVideoSendButton != null
-                && audioVideoSendButton.getColorFilter() != null) {
-            android.graphics.ColorFilter filter = audioVideoSendButton.getColorFilter();
-            if (view.getColorFilter() != filter) view.setColorFilter(filter);
-            return;
-        }
         int color = emoji && isComposerNight() ? getThemedColor(Theme.key_glass_defaultIcon)
-                : (meeroIosComposer() ? meeroIosGlyphColor() : Color.WHITE);
+                : (!emoji && isComposerNight() ? Color.WHITE
+                : (meeroIosComposer() ? meeroIosGlyphColor() : Color.WHITE));
         if (accessoryNeutralFilter == null || accessoryNeutralColor != color) {
             accessoryNeutralColor = color;
             accessoryNeutralFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
