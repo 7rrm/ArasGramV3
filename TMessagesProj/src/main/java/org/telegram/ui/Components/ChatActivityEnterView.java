@@ -4465,7 +4465,9 @@ public class ChatActivityEnterView extends FrameLayout implements
                     bin.draw(canvas);
                     return;
                 }
+                final int neutralLayer = beginNightAccessoryLayer(canvas, this, true);
                 super.onDraw(canvas);
+                if (neutralLayer >= 0) canvas.restoreToCount(neutralLayer);
                 if (getTag() != null && attachLayout != null && !emojiViewVisible && !MediaDataController.getInstance(currentAccount).getUnreadStickerSets().isEmpty() && dotPaint != null) {
                     int x = getWidth() / 2 + dp(4 + 5);
                     int y = getHeight() / 2 - dp(13 - 5);
@@ -4627,6 +4629,13 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
 
             attachButton = new ImageView(context) {
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    final int neutralLayer = beginNightAccessoryLayer(canvas, this, false);
+                    super.onDraw(canvas);
+                    if (neutralLayer >= 0) canvas.restoreToCount(neutralLayer);
+                }
+
                 @Override
                 public boolean dispatchTouchEvent(MotionEvent event) {
                     if (getAlpha() < 0.5f || dictationButtonsHidden > 0f) return false;
@@ -22401,6 +22410,20 @@ public class ChatActivityEnterView extends FrameLayout implements
         // Chats always pass their ChatActivity - nothing changes there; story
         // and comment bars keep the single stock clip for everyone.
         return isChat && !isStories && parentFragment != null && meeroIosInputPill();
+    }
+
+    private Paint nightAccessoryCompositePaint;
+
+    /** Neutralise the final glyph pixels, not just ImageView's tint state. The small
+     * layer excludes the button background and retains the existing visibility alpha. */
+    private int beginNightAccessoryLayer(Canvas canvas, View view, boolean emoji) {
+        if (!Theme.getActiveTheme().isDark() || isStories || (!isChat && parentFragment == null)) return -1;
+        if (emoji && (dictTrashShown() || dictEmojiTint != 0)) return -1;
+        if (nightAccessoryCompositePaint == null) {
+            nightAccessoryCompositePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            nightAccessoryCompositePaint.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+        }
+        return canvas.saveLayer(0, 0, view.getWidth(), view.getHeight(), nightAccessoryCompositePaint);
     }
 
     private PorterDuffColorFilter accessoryNeutralFilter;
