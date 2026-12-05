@@ -4634,7 +4634,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         // This covers vectors and the animated attach/menu drawable alike.
                         final int layer = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
                         super.onDraw(canvas);
-                        canvas.drawColor(Color.WHITE, PorterDuff.Mode.SRC_IN);
+                        canvas.drawColor(Color.BLACK, PorterDuff.Mode.SRC_IN); // Temporary attachment colour test
                         canvas.restoreToCount(layer);
                     } else {
                         super.onDraw(canvas);
@@ -22424,7 +22424,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     public void updateAttachmentThemeColor() {
         if (attachButton == null) return;
         int color = !isStories && (isChat || parentFragment != null) && isComposerNight()
-                ? Color.WHITE : getThemedColor(Theme.key_glass_defaultIcon);
+                ? Color.BLACK : getThemedColor(Theme.key_glass_defaultIcon);
         attachButton.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         attachButton.invalidate();
     }
@@ -22451,7 +22451,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         // Dictation intentionally colours the emoji during its active effect.
         if (emoji && (dictEmojiTint != 0 || dictTrashShown())) return;
         int color = emoji && isComposerNight() ? getThemedColor(Theme.key_glass_defaultIcon)
-                : (!emoji && isComposerNight() ? Color.WHITE
+                : (!emoji && isComposerNight() ? Color.BLACK
                 : (meeroIosComposer() ? meeroIosGlyphColor() : Color.WHITE));
         if (accessoryNeutralFilter == null || accessoryNeutralColor != color) {
             accessoryNeutralColor = color;
