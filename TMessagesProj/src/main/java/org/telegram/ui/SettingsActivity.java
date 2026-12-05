@@ -1283,6 +1283,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         private final TextView valueView;
         private final boolean mini;
         private boolean hasBackground = true;
+        private boolean needsDivider;
+        private final Paint iosDetailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         public SettingCell(Context context, Theme.ResourcesProvider resourcesProvider) {
             this(context, resourcesProvider, false);
@@ -1306,7 +1308,10 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             textLayout.setOrientation(VERTICAL);
 
             titleView = new TextView(context);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
             textLayout.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 0));
 
             subtitleView = new TextView(context);
@@ -1314,15 +1319,18 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             textLayout.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
 
             valueView = new TextView(context);
-            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            valueView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            valueView.setSingleLine(true);
+            valueView.setEllipsize(TextUtils.TruncateAt.END);
+            valueView.setMaxWidth(dp(110));
             if (LocaleController.isRTL) {
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
-                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 18, 0));
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
+                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, mini ? 20 : 34, 0, 0, 0));
+                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 16, 0));
+                addView(iconLayout, LayoutHelper.createLinear(mini ? 28 : 30, mini ? 28 : 30, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 16, 0));
             } else {
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
-                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 18, 0, 20, 0));
-                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
+                addView(iconLayout, LayoutHelper.createLinear(mini ? 28 : 30, mini ? 28 : 30, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 16, 0, 0, 0));
+                addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 16, 0, 20, 0));
+                addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, mini ? 20 : 34, 0));
             }
             updateColors();
         }
@@ -1357,7 +1365,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             iconBackground.setColor(iconColorTop, iconColorBottom);
             iconView.setImageResource(icon);
             titleView.setText(title);
-            subtitleView.setVisibility((twoLines = !TextUtils.isEmpty(subtitle)) ? View.VISIBLE : View.GONE);
+            twoLines = false;
+            subtitleView.setVisibility(View.GONE);
+            // Retain explanatory text for accessibility without Android's second line.
+            setContentDescription(TextUtils.concat(title, TextUtils.isEmpty(subtitle) ? "" : ", ",
+                    subtitle == null ? "" : subtitle, TextUtils.isEmpty(value) ? "" : ", ",
+                    value == null ? "" : value));
             subtitleView.setText(subtitle);
             setValue(value);
             updateColors();
@@ -1372,8 +1385,30 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : twoLines ? 60 : 50), MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(dp(mini ? 44 : 52), MeasureSpec.EXACTLY)
             );
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            super.dispatchDraw(canvas);
+            if (!mini) {
+                final float x = LocaleController.isRTL ? dp(19) : getWidth() - dp(19);
+                final float y = getHeight() / 2f;
+                final float direction = LocaleController.isRTL ? -1f : 1f;
+                iosDetailPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
+                iosDetailPaint.setStrokeWidth(dp(1.5f));
+                iosDetailPaint.setStrokeCap(Paint.Cap.ROUND);
+                canvas.drawLine(x - direction * dp(2.5f), y - dp(4), x + direction * dp(1.5f), y, iosDetailPaint);
+                canvas.drawLine(x + direction * dp(1.5f), y, x - direction * dp(2.5f), y + dp(4), iosDetailPaint);
+            }
+            if (needsDivider) {
+                iosDetailPaint.setColor(Theme.getColor(Theme.key_divider, resourcesProvider));
+                iosDetailPaint.setStrokeWidth(1);
+                final int inset = dp(iconLayout.getVisibility() == View.VISIBLE ? 62 : 16);
+                canvas.drawLine(LocaleController.isRTL ? dp(16) : inset, getHeight() - 0.5f,
+                        getWidth() - (LocaleController.isRTL ? inset : dp(16)), getHeight() - 0.5f, iosDetailPaint);
+            }
         }
 
         public static class Background extends Drawable {
@@ -1438,6 +1473,8 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter, UniversalRecyclerView listView) {
                 int iconColorTop    = (int) item.longValue;
                 int iconColorBottom = (int) (item.longValue >>> 32);
+                ((SettingCell) view).needsDivider = divider;
+                ((SettingCell) view).invalidate();
                 ((SettingCell) view).set(
                     iconColorTop, iconColorBottom, item.iconResId,
                     item.text,
