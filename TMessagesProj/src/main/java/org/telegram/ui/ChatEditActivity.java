@@ -740,13 +740,13 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                 super.invalidate(l, t, r, b);
             }
         };
-        final boolean iosGroupEditor = currentUser == null && currentChat != null && (!ChatObject.isChannel(currentChat) || currentChat.megagroup);
-        avatarImage.setRoundRadius(iosGroupEditor ? (forum ? dp(25) : dp(50)) : (forum ? dp(16) : dp(32)));
+        final boolean iosGroupEditor = currentUser == null && currentChat != null;
+        avatarImage.setRoundRadius(iosGroupEditor ? (forum ? dp(18) : dp(34)) : (forum ? dp(16) : dp(32)));
 
         if (canEditBotInfo() || currentUser == null && ChatObject.canChangeChatInfo(currentChat)) {
-            frameLayout.addView(avatarImage, LayoutHelper.createFrame(iosGroupEditor ? 100 : 64, iosGroupEditor ? 100 : 64,
+            frameLayout.addView(avatarImage, LayoutHelper.createFrame(iosGroupEditor ? 68 : 64, iosGroupEditor ? 68 : 64,
                     Gravity.TOP | (iosGroupEditor ? Gravity.CENTER_HORIZONTAL : (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT)),
-                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), iosGroupEditor ? 20 : 12,
+                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), 12,
                     iosGroupEditor ? 0 : (LocaleController.isRTL ? 16 : 0), 8));
 
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -761,18 +761,18 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                     }
                 }
             };
-            frameLayout.addView(avatarOverlay, LayoutHelper.createFrame(iosGroupEditor ? 100 : 64, iosGroupEditor ? 100 : 64,
+            frameLayout.addView(avatarOverlay, LayoutHelper.createFrame(iosGroupEditor ? 68 : 64, iosGroupEditor ? 68 : 64,
                     Gravity.TOP | (iosGroupEditor ? Gravity.CENTER_HORIZONTAL : (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT)),
-                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), iosGroupEditor ? 20 : 12,
+                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), 12,
                     iosGroupEditor ? 0 : (LocaleController.isRTL ? 16 : 0), 8));
 
             avatarProgressView = new RadialProgressView(context);
             avatarProgressView.setSize(dp(30));
             avatarProgressView.setProgressColor(0xffffffff);
             avatarProgressView.setNoProgress(false);
-            frameLayout.addView(avatarProgressView, LayoutHelper.createFrame(iosGroupEditor ? 100 : 64, iosGroupEditor ? 100 : 64,
+            frameLayout.addView(avatarProgressView, LayoutHelper.createFrame(iosGroupEditor ? 68 : 64, iosGroupEditor ? 68 : 64,
                     Gravity.TOP | (iosGroupEditor ? Gravity.CENTER_HORIZONTAL : (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT)),
-                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), iosGroupEditor ? 20 : 12,
+                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), 12,
                     iosGroupEditor ? 0 : (LocaleController.isRTL ? 16 : 0), 8));
 
             showAvatarProgress(false, false);
@@ -809,9 +809,9 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
                 }
             });
         } else {
-            frameLayout.addView(avatarImage, LayoutHelper.createFrame(iosGroupEditor ? 100 : 64, iosGroupEditor ? 100 : 64,
+            frameLayout.addView(avatarImage, LayoutHelper.createFrame(iosGroupEditor ? 68 : 64, iosGroupEditor ? 68 : 64,
                     Gravity.TOP | (iosGroupEditor ? Gravity.CENTER_HORIZONTAL : (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT)),
-                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), iosGroupEditor ? 20 : 12,
+                    iosGroupEditor ? 0 : (LocaleController.isRTL ? 0 : 16), 12,
                     iosGroupEditor ? 0 : (LocaleController.isRTL ? 16 : 0), 8));
         }
 
@@ -884,20 +884,10 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
             setAvatarCell.setOnClickListener(v -> {
                 openSetPhotoAlert();
             });
-            if (iosGroupEditor) {
-                // Native-style change-photo action between the avatar and name field.
-                setAvatarCell.getImageView().setVisibility(View.GONE);
-                setAvatarCell.getTextView().setVisibility(View.INVISIBLE);
-                android.widget.TextView photoLabel = new android.widget.TextView(context);
-                photoLabel.setText(getString(R.string.ChatSetNewPhoto));
-                photoLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-                photoLabel.setGravity(Gravity.CENTER);
-                photoLabel.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueButton));
-                setAvatarCell.addView(photoLabel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-                frameLayout.addView(setAvatarCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.TOP, 16, 126, 16, 0));
-            } else {
+            if (!iosGroupEditor) {
                 settingsContainer.addView(setAvatarCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
             }
+
         }
 
         descriptionTextView = new EditTextBoldCursor(context);
@@ -1727,6 +1717,44 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
         updateFields(true, false);
 
         if (iosGroupEditor) {
+            // The profile header is outside the painted grouped sections.
+            avatarContainer.setBackground(null);
+            frameLayout.setTag(RecyclerListView.TAG_NOT_SECTION);
+            frameLayout.removeView(nameTextView);
+            frameLayout.setLayoutParams(LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 142));
+
+            android.widget.TextView changePhoto = new android.widget.TextView(context);
+            changePhoto.setText(getString(R.string.ChatSetNewPhoto));
+            changePhoto.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            changePhoto.setGravity(Gravity.CENTER);
+            changePhoto.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueButton));
+            changePhoto.setOnClickListener(v -> openSetPhotoAlert());
+            if (setAvatarCell != null) {
+                frameLayout.addView(changePhoto, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.TOP, 16, 88, 16, 0));
+            }
+
+            FrameLayout titleRow = new FrameLayout(context);
+            nameTextView.useCenteredTitleField();
+            titleRow.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 52, Gravity.CENTER, 42, 0, 42, 0));
+            if (setAvatarCell != null) {
+                android.widget.ImageView camera = new android.widget.ImageView(context);
+                camera.setImageResource(R.drawable.msg_addphoto);
+                camera.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                camera.setColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteBlueButton));
+                camera.setContentDescription(getString(R.string.ChatSetNewPhoto));
+                camera.setOnClickListener(v -> openSetPhotoAlert());
+                titleRow.addView(camera, LayoutHelper.createFrame(20, 20,
+                        Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), 14, 0, 14, 0));
+            }
+            settingsContainer.addView(titleRow, 0, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52));
+            View titleSeparator = new View(context);
+            titleSeparator.setBackgroundColor(Theme.getColor(Theme.key_divider));
+            settingsContainer.addView(titleSeparator, 1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 1, 16, 0, 16, 0));
+            descriptionTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            if (deleteCell != null) {
+                deleteCell.getTextView().setGravity(Gravity.CENTER);
+                deleteCell.getTextView().setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            }
             applyIosGroupEditorTypography(linearLayout1);
         }
         return fragmentView;
@@ -2451,6 +2479,9 @@ public class ChatEditActivity extends BaseFragment implements ImageUpdater.Image
     }
 
     private void updateFields(boolean updateChat, boolean animated) {
+        if (nameTextView != null && currentUser == null && currentChat != null) {
+            nameTextView.useCenteredTitleField();
+        }
         if (updateChat) {
             TLRPC.Chat chat = getMessagesController().getChat(chatId);
             if (chat != null) {

@@ -604,6 +604,18 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         allowEmojisForNonPremium = allow;
     }
 
+    /** Group/channel title field: symmetric insets keep the text truly centered. */
+    public void useCenteredTitleField() {
+        emojiButton.setVisibility(GONE);
+        editText.setGravity(Gravity.CENTER);
+        editText.setSingleLine(true);
+        editText.setLineColor(0);
+        editText.setActiveLineColor(0);
+        editText.setPadding(dp(4), dp(10), dp(4), dp(10));
+        editText.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT,
+                LayoutHelper.MATCH_PARENT, Gravity.CENTER, 0, 0, 0, 0));
+    }
+
     public EmojiView getEmojiView() {
         return emojiView;
     }
