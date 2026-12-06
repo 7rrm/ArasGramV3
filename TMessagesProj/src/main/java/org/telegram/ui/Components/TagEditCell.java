@@ -131,7 +131,7 @@ public class TagEditCell extends LinearLayout {
         clearImageView = new ImageView(context);
         clearImageView.setImageResource(R.drawable.menu_delete_old);
         ThemeBind.colorFilter(clearImageView, Theme.key_windowBackgroundWhiteGrayText, resourcesProvider, PorterDuff.Mode.SRC_IN);
-        editTextCell.addView(clearImageView, LayoutHelper.createFrame(24, 24, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, 20, 0));
+        editTextCell.addView(clearImageView, LayoutHelper.createFrame(24, 24, Gravity.CENTER_VERTICAL | (org.telegram.messenger.LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), org.telegram.messenger.LocaleController.isRTL ? 20 : 0, 0, org.telegram.messenger.LocaleController.isRTL ? 0 : 20, 0));
         ScaleStateListAnimator.apply(clearImageView);
         clearImageView.setOnClickListener(v -> {
             editText.setText("");
@@ -144,7 +144,7 @@ public class TagEditCell extends LinearLayout {
         limitTextView.setGravity(Gravity.CENTER);
         limitTextView.setAllowCancel(true);
         limitTextView.setScaleProperty(.6f);
-        editTextCell.addView(limitTextView, LayoutHelper.createFrame(56, 50, Gravity.RIGHT | Gravity.FILL_VERTICAL, 0, 0, 20 + 24, 0));
+        editTextCell.addView(limitTextView, LayoutHelper.createFrame(56, 50, (org.telegram.messenger.LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.FILL_VERTICAL, org.telegram.messenger.LocaleController.isRTL ? 20 + 24 : 0, 0, org.telegram.messenger.LocaleController.isRTL ? 0 : 20 + 24, 0));
         editText.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}

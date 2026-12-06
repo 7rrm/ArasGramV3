@@ -23249,7 +23249,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
 
             canvas.save();
-            canvas.translate(ax, ay);
+            // ALIGN_NORMAL places RTL text at the right of the 300dp layout.
+            // Bubble measurement uses only the line width: remove the line origin
+            // so the label is drawn inside the same measured bounds in Arabic.
+            canvas.translate(ax - ephemeralLayout.getLineLeft(0), ay);
             ephemeralLayout.draw(canvas);
             canvas.restore();
         }
