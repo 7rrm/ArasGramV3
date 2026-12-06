@@ -508,6 +508,8 @@ public class ActionBarMenuItem extends FrameLayout {
                 group.page.setNavigationSubpage();
                 ActionBarMenuSubItem back = new ActionBarMenuSubItem(getContext(), false, false, resourcesProvider);
                 back.setTextAndIcon(LocaleController.getString(R.string.Back), R.drawable.msg_arrow_back);
+                back.setColorKeys(Theme.key_actionBarDefaultSubmenuItem,
+                        Theme.key_actionBarDefaultSubmenuItemIcon);
                 group.page.addView(back);
                 back.setNavigationContextStyle();
                 back.setOnClickListener(v -> popupLayout.getSwipeBack().closeForeground());
