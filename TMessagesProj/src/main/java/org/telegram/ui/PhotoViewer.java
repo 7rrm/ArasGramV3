@@ -6109,12 +6109,23 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoItem.redrawPopup(0xf9222222);
         videoItem.setOnMenuDismiss(byClick -> checkProgress(0, false, false));
 
-        menuItem = menu.addItem(0, R.drawable.media_more);
+        menuItem = menu.addItem(0, R.drawable.media_more, resourcesProvider);
+        menuItem.configureNavigationMenu("", new int[0], getString(R.string.AccDescrMoreOptions),
+                new int[]{gallery_menu_openin, gallery_menu_paint2, gallery_menu_pip,
+                        gallery_menu_live_captions, gallery_menu_showall, gallery_menu_savegif,
+                        gallery_menu_showinchat, gallery_menu_create_sticker, gallery_menu_send_noquote,
+                        gallery_menu_report, gallery_menu_masks2, gallery_menu_copy, gallery_menu_copy_frame,
+                        gallery_menu_set_photo, gallery_menu_scan, gallery_menu_set_as_main,
+                        gallery_menu_translate, gallery_menu_hide_translation, gallery_menu_cancel_loading});
+        menuItem.setNavigationExtrasBefore(gallery_menu_delete);
         menuItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
         menuItem.setOnClickListener(v -> {
             if (currentMessageObject != null && currentMessageObject.isSponsored()) {
                 openAdsMenu();
             } else if (actionBar.actionBarMenuOnItemClick.canOpenMenu()) {
+                if (parentFragment instanceof ChatActivity) {
+                    ((ChatActivity) parentFragment).stylePhotoViewerNavigationMenu(menuItem);
+                }
                 menuItem.toggleSubMenu();
             }
         });
@@ -6224,9 +6235,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.addSubItem(gallery_menu_set_as_main, R.drawable.msg_openprofile, getString(R.string.SetAsMain)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_translate, R.drawable.msg_translate, getString(R.string.TranslateMessage)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_hide_translation, R.drawable.msg_translate, getString(R.string.HideTranslation)).setColors(0xfffafafa, 0xfffafafa);
-        menuItem.addSubItem(gallery_menu_delete, R.drawable.msg_delete, getString(R.string.Delete)).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.addSubItem(gallery_menu_delete, R.drawable.msg_delete, getString(R.string.Delete))
+                .setColorKeys(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
         menuItem.addSubItem(gallery_menu_cancel_loading, R.drawable.msg_cancel, getString(R.string.StopDownload)).setColors(0xfffafafa, 0xfffafafa);
-        menuItem.redrawPopup(0xf9222222);
+        menuItem.redrawPopup(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider));
         menuItem.hideSubItem(gallery_menu_translate);
         menuItem.hideSubItem(gallery_menu_hide_translation);
         setMenuItemIcon(false, true);

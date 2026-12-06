@@ -11870,6 +11870,14 @@ public class ChatActivity extends BaseFragment implements
 
     private boolean forceScrollToMessageBottom;
 
+    /** Reuse the chat navigation menu's exact material for the media viewer. */
+    public void stylePhotoViewerNavigationMenu(ActionBarMenuItem item) {
+        if (scrimBlur3Factory != null) {
+            item.setBlurredBackgroundFactory(scrimBlur3Factory,
+                    BlurredBackgroundProviderImpl.messageMenuBackground(getResourceProvider()));
+        }
+    }
+
     public void onPageDownClicked() {
         wasManualScroll = true;
         textSelectionHelper.cancelTextSelectionRunnable();

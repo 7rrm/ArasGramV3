@@ -460,6 +460,13 @@ public class ActionBarMenuItem extends FrameLayout {
     }
 
     private boolean modernNavigationMenu;
+    private int navigationExtrasBefore = -1;
+
+    /** Keep media's secondary page after the primary actions, before Delete. */
+    public void setNavigationExtrasBefore(int itemId) {
+        navigationExtrasBefore = itemId;
+    }
+
     private final java.util.ArrayList<NavigationGroup> navigationGroups = new java.util.ArrayList<>();
 
     private static class NavigationGroup {
@@ -527,6 +534,13 @@ public class ActionBarMenuItem extends FrameLayout {
                 group.entry.setNavigationAccent();
             }
             group.entry.setVisibility(count > 0 ? VISIBLE : GONE);
+            if (group.icon == 0 && navigationExtrasBefore >= 0) {
+                ActionBarMenuSubItem anchor = getSubItem(navigationExtrasBefore);
+                if (anchor != null && anchor.getParent() == root) {
+                    root.removeView(group.entry);
+                    insertion = root.indexOfChild(anchor);
+                }
+            }
             if (insertion >= 0) {
                 root.removeView(group.entry);
                 root.addView(group.entry, Math.min(insertion, root.getChildCount()));
