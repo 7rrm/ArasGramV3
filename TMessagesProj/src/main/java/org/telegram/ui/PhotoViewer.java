@@ -6141,7 +6141,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         });
         menuItem.setOnMenuDismiss(byClick -> checkProgress(0, false, false));
 
-        menuItem.getPopupLayout().setSwipeBackForegroundColor(0xff222222);
+        // Zero resolves the current submenu background on every draw,
+        // including the secondary page after a live day/night switch.
+        menuItem.getPopupLayout().setSwipeBackForegroundColor(0);
         menuItem.getPopupLayout().swipeBackGravityRight = true;
         menuItem.getPopupLayout().setFitItems(true);
 
