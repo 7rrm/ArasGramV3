@@ -1048,6 +1048,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     public boolean doneButtonPressed;
     boolean keyboardAnimationEnabled;
     private Theme.ResourcesProvider resourcesProvider;
+    // Media viewer survives day/night switches: never retain a chat-local snapshot
+    // provider for popup foreground while its material reads the live app theme.
+    private final Theme.ResourcesProvider mediaMenuTheme = new Theme.ResourcesProvider() {
+        @Override
+        public int getColor(int key) { return Theme.getColor(key); }
+        @Override
+        public boolean isDark() { return Theme.isCurrentThemeDark(); }
+    };
+
 
     private boolean pausedOnPause = false;
 
@@ -6109,7 +6118,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoItem.redrawPopup(0xf9222222);
         videoItem.setOnMenuDismiss(byClick -> checkProgress(0, false, false));
 
-        menuItem = menu.addItem(0, R.drawable.media_more, resourcesProvider);
+        menuItem = menu.addItem(0, R.drawable.media_more, mediaMenuTheme);
         menuItem.configureNavigationMenu("", new int[0], getString(R.string.AccDescrMoreOptions),
                 new int[]{gallery_menu_openin, gallery_menu_paint2, gallery_menu_pip,
                         gallery_menu_live_captions, gallery_menu_showall, gallery_menu_savegif,
@@ -6123,9 +6132,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (currentMessageObject != null && currentMessageObject.isSponsored()) {
                 openAdsMenu();
             } else if (actionBar.actionBarMenuOnItemClick.canOpenMenu()) {
-                if (parentFragment instanceof ChatActivity) {
-                    ((ChatActivity) parentFragment).stylePhotoViewerNavigationMenu(menuItem);
-                }
+                // Sample the viewer's own source, not a cached bitmap from the
+                // underlying chat. Both pages share this live material/provider.
+                menuItem.setBlurredBackgroundFactory(iBlur3FactoryFrostedLiquidGlass,
+                        BlurredBackgroundProviderImpl.messageMenuBackground(mediaMenuTheme));
                 menuItem.toggleSubMenu();
             }
         });
@@ -6173,7 +6183,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         });
         galleryGap = menuItem.addColoredGap();
-        galleryGap.setColor(Theme.getColor(Theme.key_divider, resourcesProvider));
+        galleryGap.setColor(Theme.getColor(Theme.key_divider, mediaMenuTheme));
         menuItem.addSubItem(gallery_menu_openin, R.drawable.msg_openin, getString(R.string.OpenInExternalApp)).setColorKeys(Theme.key_actionBarDefaultSubmenuItem, Theme.key_actionBarDefaultSubmenuItemIcon);
         menuItem.addSubItem(gallery_menu_paint2, R.drawable.msg_header_draw, getString(R.string.EditPhoto)).setColorKeys(Theme.key_actionBarDefaultSubmenuItem, Theme.key_actionBarDefaultSubmenuItemIcon);
         pipItem = menuItem.addSubItem(gallery_menu_pip, R.drawable.menu_video_pip, getString(R.string.PipMinimize)).setColorKeys(Theme.key_actionBarDefaultSubmenuItem, Theme.key_actionBarDefaultSubmenuItemIcon);

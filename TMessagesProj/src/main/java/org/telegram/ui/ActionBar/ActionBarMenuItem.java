@@ -493,6 +493,18 @@ public class ActionBarMenuItem extends FrameLayout {
         navigationGroups.add(group);
     }
 
+    private void refreshNavigationColors(View view) {
+        if (view instanceof ActionBarMenuSubItem) {
+            ((ActionBarMenuSubItem) view).updateColors();
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                refreshNavigationColors(group.getChildAt(i));
+            }
+        }
+    }
+
     private void prepareNavigationMenu() {
         if (!modernNavigationMenu || popupLayout == null) return;
         popupLayout.setModernNavigationMenu();
@@ -1100,6 +1112,12 @@ public class ActionBarMenuItem extends FrameLayout {
             subMenuDelegate.onShowSubMenu();
         }
         prepareNavigationMenu();
+        if (modernNavigationMenu) {
+            refreshNavigationColors(popupLayout);
+            for (NavigationGroup group : navigationGroups) {
+                if (group.page != null) refreshNavigationColors(group.page);
+            }
+        }
         if (popupLayout.getParent() != null) {
             ((ViewGroup) popupLayout.getParent()).removeView(popupLayout);
         }
