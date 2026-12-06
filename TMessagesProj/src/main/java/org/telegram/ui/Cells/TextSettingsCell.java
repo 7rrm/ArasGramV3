@@ -167,9 +167,22 @@ public class TextSettingsCell extends FrameLayout {
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
+        if (centeredAction) {
+            final int x = (getMeasuredWidth() - textView.getMeasuredWidth()) / 2;
+            textView.layout(x, 0, x + textView.getMeasuredWidth(), getMeasuredHeight());
+        }
         if (measureDelay && getParent() != null) {
             changeProgressStartDelay = (int) ((getTop() / (float) ((View) getParent()).getMeasuredHeight()) * 150f);
         }
+    }
+
+    private boolean centeredAction;
+
+    public void setCenteredAction(boolean centered) {
+        centeredAction = centered;
+        textView.setGravity((centered ? Gravity.CENTER :
+                (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT)) | Gravity.CENTER_VERTICAL);
+        requestLayout();
     }
 
     public TextView getTextView() {

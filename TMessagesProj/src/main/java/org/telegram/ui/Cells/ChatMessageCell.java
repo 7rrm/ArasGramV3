@@ -1763,6 +1763,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private float ephemeralX, ephemeralY;
     private StaticLayout ephemeralLayout;
+    private CharSequence ephemeralFullText;
     private int ephemeralWidth;
 
     public boolean drawTopic;
@@ -19249,6 +19250,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             totalHeight += dp(EPHEMERAL_HINT_HEIGHT - (messageObject.isReply() ? 4 : 0));
             namesOffset += dp(EPHEMERAL_HINT_HEIGHT - (messageObject.isReply() ? 4 : 0));
 
+            ephemeralFullText = ssb;
             ephemeralLayout = new StaticLayout(ssb, Theme.chat_ephemeralPaint, dp(300), Layout.Alignment.ALIGN_NORMAL, 0f, 0f, false);
             ephemeralWidth = ephemeralLayout.getLineCount() > 0 ? ((int) ephemeralLayout.getLineWidth(0) + dp(10)) : 0;
         }
@@ -23225,6 +23227,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             float ax = ephemeralX;
             float ay = ephemeralY + dp(0.5f);
+            if (!currentMessageObject.shouldDrawWithoutBackground()) {
+                // nameOffsetX belongs to the author StaticLayout's bidi origin,
+                // not to this independent label. Anchor both text and pill to
+                // the bubble itself in previews AND real incoming messages.
+                final float bubbleLeft = backgroundDrawableLeft + transitionParams.deltaLeft;
+                final int available = Math.max(1, backgroundWidth - dp(32));
+                if (ephemeralLayout.getWidth() != available && ephemeralFullText != null) {
+                    CharSequence text = TextUtils.ellipsize(ephemeralFullText,
+                            Theme.chat_ephemeralPaint, available, TextUtils.TruncateAt.END);
+                    ephemeralLayout = new StaticLayout(text, Theme.chat_ephemeralPaint,
+                            available, Layout.Alignment.ALIGN_NORMAL, 0f, 0f, false);
+                }
+                ax = bubbleLeft + dp(16);
+            }
 
             AndroidUtilities.rectTmp.set(-dp(3.33f), -dp(1.66f), ephemeralLayout.getLineWidth(0) + dp(6), dp(15.66f));
             AndroidUtilities.rectTmp.offset(ax, ay);
