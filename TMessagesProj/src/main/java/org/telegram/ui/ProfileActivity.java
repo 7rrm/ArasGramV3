@@ -1573,6 +1573,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         canvas.clipRect(0, 0, getMeasuredWidth(), y1);
                         float atop = actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0;
                         float maxExpand = getHeaderOnlyExtraHeight() + atop + (actionBar.getHeight() - atop) / 2f;
+                        // Cherry's APK scales the emoji pattern around the avatar, not the whole header.
+                        if (giftsView instanceof org.telegram.ui.Stars.CherryProfileGiftsView && avatarContainer2 != null && avatarGooey != null) {
+                            org.telegram.ui.Stars.CherryProfileGiftsView cherry = (org.telegram.ui.Stars.CherryProfileGiftsView) giftsView;
+                            float pulse = 1f + .08f * cherry.getBeatLevel() * cherry.getMusicPresence();
+                            float pivotX = avatarContainer2.getX() + avatarGooey.getX() + avatarContainer.getX() + avatarContainer.getWidth() / 2f - getX();
+                            float pivotY = avatarContainer2.getY() + avatarGooey.getY() + avatarContainer.getY() + avatarContainer.getHeight() / 2f - getY();
+                            canvas.scale(pulse, pulse, pivotX, pivotY);
+                        }
                         StarGiftPatterns.drawProfileAnimatedPattern(canvas, emoji, getMeasuredWidth(), maxExpand, calculateHeaderExtraDiff(), avatarContainer, 1.0f);
                         canvas.restore();
                     }
