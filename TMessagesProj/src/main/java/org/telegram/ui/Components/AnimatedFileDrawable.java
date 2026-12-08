@@ -1379,9 +1379,28 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     private final Choreographer60FpsContent.FrameCallback mUiThreadChoreographerCallback = this::onChoreographerFrame;
     private boolean swapBuffersAllowedByChoreographer;
+    private long nextPlaybackFrameNanos;
 
     @UiThread
     private void onChoreographerFrame(long frameTimeNanos) {
+        if (!isChoreographerRegistered) {
+            return;
+        }
+        // Use elapsed vsync time, not a low-FPS mask on the shared 60-tick
+        // counter. That counter advances once per delivered UI callback and
+        // otherwise slows playback again when scrolling drops UI frames.
+        final int fps = Math.max(1, Math.min(60, metaData[5]));
+        final long intervalNanos = 1_000_000_000L / fps;
+        if (nextPlaybackFrameNanos == 0) {
+            nextPlaybackFrameNanos = frameTimeNanos;
+        }
+        if (frameTimeNanos < nextPlaybackFrameNanos) {
+            return;
+        }
+        // Keep the clock phase, but never dispatch a burst of catch-up draws.
+        // Missed wall-clock slots do not discard decoded source frames.
+        nextPlaybackFrameNanos += ((frameTimeNanos - nextPlaybackFrameNanos)
+                / intervalNanos + 1) * intervalNanos;
         InlinePlaybackDiagnostics.onTick(this, metaData[5], frameTimeNanos);
         checkChoreographerAfterFrameCall();
         if (isChoreographerRegistered) {
@@ -1409,7 +1428,9 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
                 activeChoreographersCount++;
                 isChoreographerRegistered = true;
                 ticksWithoutDraw = 0;
-                Choreographer60FpsContent.getInstance().addFrameCallback(mUiThreadChoreographerCallback, fps);
+                nextPlaybackFrameNanos = 0;
+                swapBuffersAllowedByChoreographer = false;
+                Choreographer60FpsContent.getInstance().addFrameCallback(mUiThreadChoreographerCallback, 60);
                 // Log.i("CHOREOGRAPHER_DEBUG", "+ AnimatedFileDrawable " + activeChoreographersCount + " fps: " + fps);
             }
         } else {
@@ -1417,6 +1438,8 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
                 activeChoreographersCount--;
                 isChoreographerRegistered = false;
                 ticksWithoutDraw = 0;
+                nextPlaybackFrameNanos = 0;
+                swapBuffersAllowedByChoreographer = false;
                 Choreographer60FpsContent.getInstance().removeFrameCallback(mUiThreadChoreographerCallback);
                 // Log.i("CHOREOGRAPHER_DEBUG", "- AnimatedFileDrawable " + activeChoreographersCount);
             }
