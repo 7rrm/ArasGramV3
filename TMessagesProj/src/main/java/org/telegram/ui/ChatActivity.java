@@ -19344,13 +19344,7 @@ public class ChatActivity extends BaseFragment implements
                             blurCanvas.restore();
                         }
                         blurCanvas.restore();
-                        final boolean previousGifCapture = cell.drawGifForLiquidGlass;
-                        cell.drawGifForLiquidGlass = LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS);
-                        try {
-                            chatListView.drawChild(blurCanvas, child, drawingTime);
-                        } finally {
-                            cell.drawGifForLiquidGlass = previousGifCapture;
-                        }
+                        chatListView.drawChild(blurCanvas, child, drawingTime);
                         if (cell.hasOutboundsContent()) {
                             blurCanvas.save();
                             blurCanvas.translate(cell.getX(), cell.getY());

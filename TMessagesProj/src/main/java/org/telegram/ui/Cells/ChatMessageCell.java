@@ -293,53 +293,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     public boolean clipToGroupBounds;
     public boolean drawForBlur;
-    // Only the offscreen liquid-glass capture uses this thumbnail. Normal
-    // bubble playback always draws the live ImageReceiver at its original rate.
-    public boolean drawGifForLiquidGlass;
-    private android.graphics.Bitmap liquidGifSnapshot;
-    private MessageObject liquidGifSnapshotMessage;
-    private long liquidGifSnapshotTime;
-    private final android.graphics.Paint liquidGifSnapshotPaint = new android.graphics.Paint(
-            android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
-
-    private boolean drawPhotoWithLiquidGlassSnapshot(Canvas canvas) {
-        if (!drawGifForLiquidGlass || currentMessageObject == null || !currentMessageObject.isGif()) {
-            return photoImage.draw(canvas);
-        }
-        final float width = photoImage.getImageWidth();
-        final float height = photoImage.getImageHeight();
-        if (width <= 0 || height <= 0) return photoImage.draw(canvas);
-        // The reflection is already blurred: bound its private snapshot size.
-        final float scale = Math.min(1f, 512f / Math.max(width, height));
-        final int w = Math.max(1, (int) Math.ceil(width * scale));
-        final int h = Math.max(1, (int) Math.ceil(height * scale));
-        final long now = android.os.SystemClock.uptimeMillis();
-        boolean resize = liquidGifSnapshot == null || liquidGifSnapshot.getWidth() != w
-                || liquidGifSnapshot.getHeight() != h;
-        if (resize || liquidGifSnapshotMessage != currentMessageObject || now - liquidGifSnapshotTime >= 67) {
-            if (resize) {
-                // Do not recycle a bitmap still referenced by a GPU display list.
-                liquidGifSnapshot = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
-            }
-            liquidGifSnapshot.eraseColor(android.graphics.Color.TRANSPARENT);
-            Canvas snapshotCanvas = new Canvas(liquidGifSnapshot);
-            snapshotCanvas.scale(scale, scale);
-            snapshotCanvas.translate(-photoImage.getImageX(), -photoImage.getImageY());
-            photoImage.setSkipUpdateFrame(true);
-            try {
-                photoImage.draw(snapshotCanvas);
-            } finally {
-                photoImage.setSkipUpdateFrame(skipFrameUpdate || drawForBlur);
-            }
-            liquidGifSnapshotMessage = currentMessageObject;
-            liquidGifSnapshotTime = now;
-        }
-        canvas.drawBitmap(liquidGifSnapshot, null, new android.graphics.RectF(
-                photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageX2(), photoImage.getImageY2()),
-                liquidGifSnapshotPaint);
-        return true;
-    }
-
     public boolean flipImage;
     public boolean visibleOnScreen = true;
     public boolean shouldCheckVisibleOnScreen;
@@ -6532,9 +6485,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     protected void onDetachedFromWindow() {
-        liquidGifSnapshot = null;
-        liquidGifSnapshotMessage = null;
-        liquidGifSnapshotTime = 0;
         super.onDetachedFromWindow();
 
         if (observersGroup != null) {
@@ -15617,7 +15567,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         if (currentMessageObject.needDrawBluredPreview()) {
-            drawPhotoWithLiquidGlassSnapshot(canvas);
+            photoImage.draw(canvas);
         } else {
             blurredPhotoImage.setImageCoords(photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageWidth(), photoImage.getImageHeight());
             blurredPhotoImage.setRoundRadius(photoImage.getRoundRadius());
@@ -15957,7 +15907,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (alpha != 1f) {
                         photoImage.setAlpha(alpha);
                         if (allowDrawPhotoImage()) {
-                            imageDrawn = drawPhotoWithLiquidGlassSnapshot(canvas);
+                            imageDrawn = photoImage.draw(canvas);
                         } else {
                             imageDrawn = true;
                         }
@@ -15969,7 +15919,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         photoImage.setAlpha(1f);
                     } else {
                         if (allowDrawPhotoImage()) {
-                            imageDrawn = drawPhotoWithLiquidGlassSnapshot(canvas);
+                            imageDrawn = photoImage.draw(canvas);
                         } else {
                             imageDrawn = true;
                         }
@@ -16155,7 +16105,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (alpha != 1f) {
                             photoImage.setAlpha(alpha);
                             if (allowDrawPhotoImage()) {
-                                imageDrawn = drawPhotoWithLiquidGlassSnapshot(canvas);
+                                imageDrawn = photoImage.draw(canvas);
                             } else {
                                 imageDrawn = true;
                             }
@@ -16167,7 +16117,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             photoImage.setAlpha(1f);
                         } else {
                             if (allowDrawPhotoImage()) {
-                                imageDrawn = drawPhotoWithLiquidGlassSnapshot(canvas);
+                                imageDrawn = photoImage.draw(canvas);
                             } else {
                                 imageDrawn = true;
                             }
@@ -16299,7 +16249,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (alpha != 1f) {
                         photoImage.setAlpha(alpha);
                         if (allowDrawPhotoImage()) {
-                            imageDrawn = drawPhotoWithLiquidGlassSnapshot(canvas);
+                            imageDrawn = photoImage.draw(canvas);
                         } else {
                             imageDrawn = true;
                         }
@@ -16311,7 +16261,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         photoImage.setAlpha(1f);
                     } else {
                         if (allowDrawPhotoImage()) {
-                            imageDrawn = drawPhotoWithLiquidGlassSnapshot(canvas);
+                            imageDrawn = photoImage.draw(canvas);
                         } else {
                             imageDrawn = true;
                         }
@@ -26228,7 +26178,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                 canvas.clipPath(rectPath);
                                 float wasAlpha = photoImage.getAlpha();
                                 photoImage.setAlpha(.5f * wasAlpha);
-                                drawPhotoWithLiquidGlassSnapshot(canvas);
+                                photoImage.draw(canvas);
                                 photoImage.setAlpha(wasAlpha);
                                 canvas.restore();
                                 canvas.drawRoundRect(rect, r, r, getThemedPaint(Theme.key_paint_chatTimeBackground));
@@ -27652,7 +27602,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         canvas.clipPath(rectPath);
         float wasAlpha = photoImage.getAlpha();
         photoImage.setAlpha((currentMessageObject.isRoundOnce() ? 1f : .5f) * wasAlpha);
-        drawPhotoWithLiquidGlassSnapshot(canvas);
+        photoImage.draw(canvas);
         photoImage.setAlpha(wasAlpha);
         canvas.restore();
         Paint dimPaint = getThemedPaint(Theme.key_paint_chatTimeBackground);
@@ -29613,19 +29563,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (imageAlpha > 0) {
                     boolean r = true;
                     if (imageAlpha < 1) {
-                        r = drawPhotoWithLiquidGlassSnapshot(canvas);
+                        r = photoImage.draw(canvas);
                     }
                     photoImage.setForceNotMedia(true);
                     final float wasAlpha = photoImage.getAlpha();
                     photoImage.setAlpha(wasAlpha * imageAlpha);
-                    drawPhotoWithLiquidGlassSnapshot(canvas);
+                    photoImage.draw(canvas);
                     photoImage.setAlpha(wasAlpha);
                     photoImage.setForceNotMedia(false);
                     return r;
                 }
             }
         }
-        return drawPhotoWithLiquidGlassSnapshot(canvas);
+        return photoImage.draw(canvas);
     }
 
     public boolean areTags() {
