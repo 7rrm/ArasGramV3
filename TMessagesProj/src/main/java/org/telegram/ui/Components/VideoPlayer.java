@@ -1853,6 +1853,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     @Override
     public void onSurfaceTextureUpdated(SurfaceTexture surfaceTexture) {
+        ChatRenderDiagnostics.media(this, "videoSurface", false, false);
         delegate.onSurfaceTextureUpdated(surfaceTexture);
     }
 

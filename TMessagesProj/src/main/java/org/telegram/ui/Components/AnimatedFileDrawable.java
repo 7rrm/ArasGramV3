@@ -1311,6 +1311,8 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
             || !isRunning && decodeSingleFrame;
 
         if (isRunning) {
+            ChatRenderDiagnostics.media(this, "GIF-draw", skipFrameUpdate,
+                    canSwapBuffers && !skipFrameUpdate && pendingSeekToUI < 0 && nextRenderingBuffer == null);
             if (renderingBuffer == null && nextRenderingBuffer == null) {
                 scheduleNextGetFrame();
             } else if (nextRenderingBuffer != null && (renderingBuffer == null || (canSwapBuffers && !skipFrameUpdate && pendingSeekToUI < 0))) {
@@ -1325,6 +1327,7 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void swapBuffers(long now) {
+        ChatRenderDiagnostics.media(this.mUiThreadChoreographerCallback, "GIF-swap", false, false);
         if (renderingBuffer != null) {
             unusedBuffers.add(renderingBuffer);
         }

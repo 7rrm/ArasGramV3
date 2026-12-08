@@ -3848,6 +3848,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        org.telegram.ui.Components.ChatRenderDiagnostics.stop();
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
@@ -4310,6 +4311,10 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(final int id) {
+                if (id == 984731) {
+                    showDialog(org.telegram.ui.Components.ChatRenderDiagnostics.dialog(getParentActivity()));
+                    return;
+                }
                 if (id == -1) {
                     if (isInPollAddOptionMode()) {
                         pollAddOptionModeClose();
@@ -5021,6 +5026,7 @@ public class ChatActivity extends BaseFragment implements
                 userFull = getMessagesController().getUserFull(currentUser.id);
             }
             headerItem = menu.addItem(chat_menu_options, otherIcon);
+            headerItem.addSubItem(984731, R.drawable.msg_info, "تشخيص أداء المحادثة");
             headerItem.configureNavigationMenu(getString(R.string.ChannelAdministrators),
                     new int[]{shortcuts_administrators, shortcuts_recent_actions, shortcuts_statistics, shortcuts_permissions, shortcuts_members},
                     getString(R.string.AccDescrMoreOptions),
@@ -5295,6 +5301,7 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
+            headerItem.addSubItem(984731, R.drawable.msg_info, "تشخيص أداء المحادثة");
             otherIcon.addView(headerItem.getIconView());
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
 
@@ -7713,6 +7720,7 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                org.telegram.ui.Components.ChatRenderDiagnostics.onScroll(dx, dy);
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
                 chatListView.invalidate();
@@ -17496,6 +17504,15 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void updateTextureViewPosition(boolean needVisibleUpdate, boolean needScroll) {
+            final long diagnosticStart = org.telegram.ui.Components.ChatRenderDiagnostics.begin();
+            try {
+                updateTextureViewPositionMeasuredImpl(needVisibleUpdate, needScroll);
+            } finally {
+                org.telegram.ui.Components.ChatRenderDiagnostics.end(1, diagnosticStart);
+            }
+        }
+
+        public void updateTextureViewPositionMeasuredImpl(boolean needVisibleUpdate, boolean needScroll) {
         if (fragmentView == null || paused) {
             return;
         }
@@ -19320,6 +19337,15 @@ public class ChatActivity extends BaseFragment implements
         }
 
         private void drawListImpl(Canvas blurCanvas, RectF position) {
+            final long diagnosticStart = org.telegram.ui.Components.ChatRenderDiagnostics.begin();
+            try {
+                drawListImplMeasuredImpl(blurCanvas, position);
+            } finally {
+                org.telegram.ui.Components.ChatRenderDiagnostics.end(0, diagnosticStart);
+            }
+        }
+
+        private void drawListImplMeasuredImpl(Canvas blurCanvas, RectF position) {
             final long drawingTime = SystemClock.uptimeMillis();
 
             // with OVER_SCROLL_NEVER capture() only queues cells in drawReactionsAfter etc. and they get drawn again in the next frame
