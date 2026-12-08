@@ -1327,11 +1327,11 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void swapBuffers(long now) {
-        InlinePlaybackDiagnostics.onSwap(this, metaData[5]);
         if (renderingBuffer != null) {
             unusedBuffers.add(renderingBuffer);
         }
         renderingBuffer = nextRenderingBuffer;
+        InlinePlaybackDiagnostics.onSwap(this, metaData[5], renderingBuffer.time);
         nextRenderingBuffer = nextRenderingBuffer2;
         nextRenderingBuffer2 = null;
         lastFrameTime = now;
@@ -1382,6 +1382,7 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void onChoreographerFrame(long frameTimeNanos) {
+        InlinePlaybackDiagnostics.onTick(this, metaData[5], frameTimeNanos);
         checkChoreographerAfterFrameCall();
         if (isChoreographerRegistered) {
             swapBuffersAllowedByChoreographer = true;
