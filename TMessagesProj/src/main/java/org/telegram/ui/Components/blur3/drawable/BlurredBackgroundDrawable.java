@@ -818,7 +818,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     @Override
     public void buildDisplayList() {
-        if (isDiagnosticRenderingBypassed()) return;
         updateDisplayList();
     }
 
@@ -853,7 +852,6 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        if (isDiagnosticRenderingBypassed()) return;
         checkThemeColors();
         checkGlassSettings();
         if (boundProps.boundsWithPadding.isEmpty()) {

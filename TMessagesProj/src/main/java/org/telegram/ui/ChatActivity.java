@@ -3848,7 +3848,6 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
-        setChatBackgroundIsolation(false);
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
@@ -4311,10 +4310,6 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(final int id) {
-                if (id == 984731) {
-                    showChatBackgroundIsolationDialog();
-                    return;
-                }
                 if (id == -1) {
                     if (isInPollAddOptionMode()) {
                         pollAddOptionModeClose();
@@ -5026,7 +5021,6 @@ public class ChatActivity extends BaseFragment implements
                 userFull = getMessagesController().getUserFull(currentUser.id);
             }
             headerItem = menu.addItem(chat_menu_options, otherIcon);
-            headerItem.addSubItem(984731, R.drawable.msg_info, "اختبار عزل معالجة الخلفية");
             headerItem.configureNavigationMenu(getString(R.string.ChannelAdministrators),
                     new int[]{shortcuts_administrators, shortcuts_recent_actions, shortcuts_statistics, shortcuts_permissions, shortcuts_members},
                     getString(R.string.AccDescrMoreOptions),
@@ -5301,7 +5295,6 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
-            headerItem.addSubItem(984731, R.drawable.msg_info, "اختبار عزل معالجة الخلفية");
             otherIcon.addView(headerItem.getIconView());
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
 
@@ -19327,10 +19320,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         private void drawListImpl(Canvas blurCanvas, RectF position) {
-            if (getGlassEngine().isDiagnosticRenderingBypassed()) {
-                return;
-            }
-
             final long drawingTime = SystemClock.uptimeMillis();
 
             // with OVER_SCROLL_NEVER capture() only queues cells in drawReactionsAfter etc. and they get drawn again in the next frame
@@ -32983,7 +32972,6 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
-        setChatBackgroundIsolation(false);
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();
@@ -53055,10 +53043,6 @@ public class ChatActivity extends BaseFragment implements
     private int glassDrawablesPositionsCount;
 
     private void invalidateMergedVisibleBlurredPositionsAndSourcesImpl(int flags) {
-            if (getGlassEngine().isDiagnosticRenderingBypassed()) {
-                return;
-            }
-
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null) {
             return;
         }
@@ -53236,32 +53220,6 @@ private GlassEngine getGlassEngine() {
 
 public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
         return glassBackgroundDrawableFactory;
-    }
-
-private void setChatBackgroundIsolation(boolean enabled) {
-        final GlassEngine engine = getGlassEngine();
-        if (engine.isDiagnosticRenderingBypassed() == enabled) return;
-        engine.setDiagnosticRenderingBypassed(enabled);
-        if (contentView != null) invalidateAllGlassAttachedViews();
-        if (chatListView != null) chatListView.invalidate();
-        if (actionBar != null) actionBar.invalidate();
-        if (!enabled && invalidateBlurredSourcesView != null) {
-            invalidateBlurCaptures(0);
-        }
-    }
-
-    private void showChatBackgroundIsolationDialog() {
-        final GlassEngine engine = getGlassEngine();
-        final boolean enabled = engine.isDiagnosticRenderingBypassed();
-        showDialog(new AlertDialog.Builder(getParentActivity())
-                .setTitle("اختبار عزل معالجة الخلفية — مؤقت")
-                .setMessage((enabled ? "الحالة: العزل مفعّل" : "الحالة: العرض الطبيعي")
-                        + "\nمراحل معالجة المحرك المتجاوزة: " + engine.getDiagnosticSkippedStages()
-                        + "\n\nللمقارنة فقط: العزل يوقف التقاط المحادثة ومعالجة ورسم الخلفيات المسجلة بمحرك الزجاج لهذه المحادثة، بما فيها طبقة التلاشي. قد تختفي خلفيات بعض الأزرار مؤقتًا. لا يغيّر تشغيل الفيديو أو الإطارات أو الإعدادات المحفوظة، ولا يعزل كل مؤثرات التطبيق."
-                        + "\n\nقارن نفس المقطع ونفس التمرير بالوضعين. يرجع العرض الطبيعي عند مغادرة المحادثة أو انتقال التطبيق للخلفية.")
-                .setPositiveButton(enabled ? "إيقاف العزل / رجوع طبيعي" : "تشغيل العزل مؤقتًا",
-                        (dialog, which) -> setChatBackgroundIsolation(!enabled))
-                .setNegativeButton("إغلاق", null).create());
     }
 
 private void invalidateBlurCaptures(int flags) { invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL | BLUR_INVALIDATE_FLAG_CLIP); }

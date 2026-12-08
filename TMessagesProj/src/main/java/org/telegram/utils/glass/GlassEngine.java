@@ -32,32 +32,6 @@ import me.vkryl.core.BitwiseUtils;
 import me.vkryl.core.reference.ReferenceList;
 
 public class GlassEngine {
-    private boolean diagnosticRenderingBypassed;
-    private long diagnosticSkippedStages;
-
-    public boolean isDiagnosticRenderingBypassed() {
-        return diagnosticRenderingBypassed;
-    }
-
-    public long getDiagnosticSkippedStages() {
-        return diagnosticSkippedStages;
-    }
-
-    public void setDiagnosticRenderingBypassed(boolean bypassed) {
-        if (diagnosticRenderingBypassed == bypassed) return;
-        diagnosticRenderingBypassed = bypassed;
-        if (bypassed) diagnosticSkippedStages = 0;
-        for (int i = 0; i < viewPositionStates.size(); i++) {
-            ViewPositionState state = viewPositionStates.get(i);
-            state.drawable.setDiagnosticRenderingBypassed(bypassed);
-            state.invalidated = true;
-            state.view.invalidate();
-        }
-        // Force fresh bounds and content when normal rendering resumes.
-        externalCapturePositionInvalidated = true;
-        otherGenerationId++;
-    }
-
     public static final int FLAG_INVALIDATED_SCROLL = 1;
     public static final int FLAG_INVALIDATED_SCROLL_EDGES = 1 << 1;
     public static final int FLAG_INVALIDATED_POSITIONS = 1 << 2;
@@ -101,13 +75,11 @@ public class GlassEngine {
     }
 
     public void registerDrawable(@NonNull View view, @NonNull GlassDrawable drawable) {
-        drawable.setDiagnosticRenderingBypassed(diagnosticRenderingBypassed);
         viewPositionStates.add(new ViewPositionState(view, drawable));
     }
 
     /** A glass that goes away before the screen, e.g. of a bulletin: its area is not captured any more. */
     public void unregisterDrawable(@NonNull GlassDrawable drawable) {
-        drawable.setDiagnosticRenderingBypassed(false);
         for (int a = viewPositionStates.size() - 1; a >= 0; a--) {
             if (viewPositionStates.get(a).drawable == drawable) {
                 // the capture goes without its area on the next frame
@@ -351,11 +323,6 @@ public class GlassEngine {
     private int onDrawUpdateFlags;
 
     private void onDraw() {
-        if (diagnosticRenderingBypassed) {
-            diagnosticSkippedStages++;
-            return;
-        }
-
         int flags = 0;
         if (lastGlassSettingsGenerationId != glassSettingsGenerationId) {
             lastGlassSettingsGenerationId = glassSettingsGenerationId;
@@ -405,11 +372,6 @@ public class GlassEngine {
     }
 
     private void onPostDraw() {
-        if (diagnosticRenderingBypassed) {
-            diagnosticSkippedStages++;
-            return;
-        }
-
         Trace.beginSection("G.CheckPositions");
         hasInvalidatedDrawables = false;
         final boolean hasInvalidatedPositionsOrVisibility = checkDrawablePositionsIfNeeded();

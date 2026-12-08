@@ -172,7 +172,6 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        if (isDiagnosticRenderingBypassed()) return;
         final Rect bounds = getBounds();
         if (bounds.isEmpty() || getAlpha() <= 0) {
             return;
@@ -243,7 +242,6 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
     @Override
     public void buildDisplayList() {
-        if (isDiagnosticRenderingBypassed()) return;
         final Rect bounds = getBounds();
         if (bounds.isEmpty()) {
             impl.discard();
