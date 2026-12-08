@@ -4141,6 +4141,7 @@ public class ChatActivity extends BaseFragment implements
     public View createView(Context context) {
         Timer t = Timer.create("ChatActivity.createView");
 
+        glassCaptureGeometryInitialized = false;
         final GlassEngine glassEngine = getGlassEngine();
         if (parentChatActivity == null) {
             glassEngine.setGlassInvalidationListener(this::invalidateBlurCaptures);
@@ -53248,7 +53249,25 @@ public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
         return glassBackgroundDrawableFactory;
     }
 
-private void invalidateBlurCaptures(int flags) { invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL | BLUR_INVALIDATE_FLAG_CLIP); }
+private boolean glassCaptureGeometryInitialized;
+
+private void invalidateBlurCaptures(int flags) {
+        // Content still refreshes on every notification. A scroll/content change
+        // does not by itself mean the glass bounds or keyboard clip changed.
+        int captureFlags = BLUR_INVALIDATE_FLAG_SCROLL;
+        final int geometryChanges = GlassEngine.FLAG_INVALIDATED_POSITIONS
+                | GlassEngine.FLAG_INVALIDATED_SCROLL_EDGES
+                | GlassEngine.FLAG_INVALIDATED_THEMED
+                | GlassEngine.FLAG_INVALIDATED_LITE_MODE;
+        final int knownFlags = geometryChanges | GlassEngine.FLAG_INVALIDATED_SCROLL
+                | GlassEngine.FLAG_INVALIDATED_OTHER;
+        if (!glassCaptureGeometryInitialized || (flags & geometryChanges) != 0
+                || (flags & ~knownFlags) != 0) {
+            captureFlags |= BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_CLIP;
+            glassCaptureGeometryInitialized = true;
+        }
+        invalidateMergedVisibleBlurredPositionsAndSources(captureFlags);
+    }
 
 private int bottomOverlayProgressColorKey = Theme.key_featuredStickers_buttonText;
 
