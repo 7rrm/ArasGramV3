@@ -8,6 +8,20 @@ import androidx.annotation.NonNull;
 import java.util.Objects;
 
 public abstract class GlassDrawable extends Drawable {
+    // Temporary, per-engine diagnostic state; never saved to preferences.
+    private boolean diagnosticRenderingBypassed;
+
+    public final boolean isDiagnosticRenderingBypassed() {
+        return diagnosticRenderingBypassed;
+    }
+
+    public final void setDiagnosticRenderingBypassed(boolean bypassed) {
+        if (diagnosticRenderingBypassed != bypassed) {
+            diagnosticRenderingBypassed = bypassed;
+            invalidateSelf();
+        }
+    }
+
 
     public abstract void updateColors();
 

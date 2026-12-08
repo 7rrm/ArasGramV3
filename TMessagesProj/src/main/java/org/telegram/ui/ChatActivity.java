@@ -3848,7 +3848,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
-        org.telegram.ui.Components.ChatRenderDiagnostics.stop();
+        setChatBackgroundIsolation(false);
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         TranscribeButton.stopLocal(dialog_id); // [DICTATION] on-device transcriptions of this chat's voice messages
         getMessagesController().setSkipPeerDialogOnLoad(classGuid, false);
@@ -4141,7 +4141,6 @@ public class ChatActivity extends BaseFragment implements
     public View createView(Context context) {
         Timer t = Timer.create("ChatActivity.createView");
 
-        glassCaptureGeometryInitialized = false;
         final GlassEngine glassEngine = getGlassEngine();
         if (parentChatActivity == null) {
             glassEngine.setGlassInvalidationListener(this::invalidateBlurCaptures);
@@ -4313,7 +4312,7 @@ public class ChatActivity extends BaseFragment implements
             @Override
             public void onItemClick(final int id) {
                 if (id == 984731) {
-                    showDialog(org.telegram.ui.Components.ChatRenderDiagnostics.dialog(getParentActivity()));
+                    showChatBackgroundIsolationDialog();
                     return;
                 }
                 if (id == -1) {
@@ -5027,7 +5026,7 @@ public class ChatActivity extends BaseFragment implements
                 userFull = getMessagesController().getUserFull(currentUser.id);
             }
             headerItem = menu.addItem(chat_menu_options, otherIcon);
-            headerItem.addSubItem(984731, R.drawable.msg_info, "تشخيص أداء المحادثة");
+            headerItem.addSubItem(984731, R.drawable.msg_info, "اختبار عزل معالجة الخلفية");
             headerItem.configureNavigationMenu(getString(R.string.ChannelAdministrators),
                     new int[]{shortcuts_administrators, shortcuts_recent_actions, shortcuts_statistics, shortcuts_permissions, shortcuts_members},
                     getString(R.string.AccDescrMoreOptions),
@@ -5302,7 +5301,7 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
-            headerItem.addSubItem(984731, R.drawable.msg_info, "تشخيص أداء المحادثة");
+            headerItem.addSubItem(984731, R.drawable.msg_info, "اختبار عزل معالجة الخلفية");
             otherIcon.addView(headerItem.getIconView());
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
 
@@ -7721,7 +7720,6 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
-                org.telegram.ui.Components.ChatRenderDiagnostics.onScroll(dx, dy);
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
                 chatListView.invalidate();
@@ -17505,15 +17503,6 @@ public class ChatActivity extends BaseFragment implements
     }
 
     public void updateTextureViewPosition(boolean needVisibleUpdate, boolean needScroll) {
-            final long diagnosticStart = org.telegram.ui.Components.ChatRenderDiagnostics.begin();
-            try {
-                updateTextureViewPositionMeasuredImpl(needVisibleUpdate, needScroll);
-            } finally {
-                org.telegram.ui.Components.ChatRenderDiagnostics.end(1, diagnosticStart);
-            }
-        }
-
-        public void updateTextureViewPositionMeasuredImpl(boolean needVisibleUpdate, boolean needScroll) {
         if (fragmentView == null || paused) {
             return;
         }
@@ -19338,15 +19327,10 @@ public class ChatActivity extends BaseFragment implements
         }
 
         private void drawListImpl(Canvas blurCanvas, RectF position) {
-            final long diagnosticStart = org.telegram.ui.Components.ChatRenderDiagnostics.begin();
-            try {
-                drawListImplMeasuredImpl(blurCanvas, position);
-            } finally {
-                org.telegram.ui.Components.ChatRenderDiagnostics.end(0, diagnosticStart);
+            if (getGlassEngine().isDiagnosticRenderingBypassed()) {
+                return;
             }
-        }
 
-        private void drawListImplMeasuredImpl(Canvas blurCanvas, RectF position) {
             final long drawingTime = SystemClock.uptimeMillis();
 
             // with OVER_SCROLL_NEVER capture() only queues cells in drawReactionsAfter etc. and they get drawn again in the next frame
@@ -32999,6 +32983,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
+        setChatBackgroundIsolation(false);
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();
@@ -53070,6 +53055,10 @@ public class ChatActivity extends BaseFragment implements
     private int glassDrawablesPositionsCount;
 
     private void invalidateMergedVisibleBlurredPositionsAndSourcesImpl(int flags) {
+            if (getGlassEngine().isDiagnosticRenderingBypassed()) {
+                return;
+            }
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || scrollableViewNoiseSuppressor == null) {
             return;
         }
@@ -53249,25 +53238,33 @@ public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
         return glassBackgroundDrawableFactory;
     }
 
-private boolean glassCaptureGeometryInitialized;
-
-private void invalidateBlurCaptures(int flags) {
-        // Content still refreshes on every notification. A scroll/content change
-        // does not by itself mean the glass bounds or keyboard clip changed.
-        int captureFlags = BLUR_INVALIDATE_FLAG_SCROLL;
-        final int geometryChanges = GlassEngine.FLAG_INVALIDATED_POSITIONS
-                | GlassEngine.FLAG_INVALIDATED_SCROLL_EDGES
-                | GlassEngine.FLAG_INVALIDATED_THEMED
-                | GlassEngine.FLAG_INVALIDATED_LITE_MODE;
-        final int knownFlags = geometryChanges | GlassEngine.FLAG_INVALIDATED_SCROLL
-                | GlassEngine.FLAG_INVALIDATED_OTHER;
-        if (!glassCaptureGeometryInitialized || (flags & geometryChanges) != 0
-                || (flags & ~knownFlags) != 0) {
-            captureFlags |= BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_CLIP;
-            glassCaptureGeometryInitialized = true;
+private void setChatBackgroundIsolation(boolean enabled) {
+        final GlassEngine engine = getGlassEngine();
+        if (engine.isDiagnosticRenderingBypassed() == enabled) return;
+        engine.setDiagnosticRenderingBypassed(enabled);
+        if (contentView != null) invalidateAllGlassAttachedViews();
+        if (chatListView != null) chatListView.invalidate();
+        if (actionBar != null) actionBar.invalidate();
+        if (!enabled && invalidateBlurredSourcesView != null) {
+            invalidateBlurCaptures(0);
         }
-        invalidateMergedVisibleBlurredPositionsAndSources(captureFlags);
     }
+
+    private void showChatBackgroundIsolationDialog() {
+        final GlassEngine engine = getGlassEngine();
+        final boolean enabled = engine.isDiagnosticRenderingBypassed();
+        showDialog(new AlertDialog.Builder(getParentActivity())
+                .setTitle("اختبار عزل معالجة الخلفية — مؤقت")
+                .setMessage((enabled ? "الحالة: العزل مفعّل" : "الحالة: العرض الطبيعي")
+                        + "\nمراحل معالجة المحرك المتجاوزة: " + engine.getDiagnosticSkippedStages()
+                        + "\n\nللمقارنة فقط: العزل يوقف التقاط المحادثة ومعالجة ورسم الخلفيات المسجلة بمحرك الزجاج لهذه المحادثة، بما فيها طبقة التلاشي. قد تختفي خلفيات بعض الأزرار مؤقتًا. لا يغيّر تشغيل الفيديو أو الإطارات أو الإعدادات المحفوظة، ولا يعزل كل مؤثرات التطبيق."
+                        + "\n\nقارن نفس المقطع ونفس التمرير بالوضعين. يرجع العرض الطبيعي عند مغادرة المحادثة أو انتقال التطبيق للخلفية.")
+                .setPositiveButton(enabled ? "إيقاف العزل / رجوع طبيعي" : "تشغيل العزل مؤقتًا",
+                        (dialog, which) -> setChatBackgroundIsolation(!enabled))
+                .setNegativeButton("إغلاق", null).create());
+    }
+
+private void invalidateBlurCaptures(int flags) { invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL | BLUR_INVALIDATE_FLAG_CLIP); }
 
 private int bottomOverlayProgressColorKey = Theme.key_featuredStickers_buttonText;
 
