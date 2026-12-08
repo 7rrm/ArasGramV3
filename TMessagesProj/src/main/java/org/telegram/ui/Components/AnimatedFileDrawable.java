@@ -1311,6 +1311,8 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
             || !isRunning && decodeSingleFrame;
 
         if (isRunning) {
+            InlinePlaybackDiagnostics.onDraw(this, nextRenderingBuffer != null,
+                    canSwapBuffers, skipFrameUpdate, pendingSeekToUI >= 0);
             if (renderingBuffer == null && nextRenderingBuffer == null) {
                 scheduleNextGetFrame();
             } else if (nextRenderingBuffer != null && (renderingBuffer == null || (canSwapBuffers && !skipFrameUpdate && pendingSeekToUI < 0))) {
@@ -1325,6 +1327,7 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void swapBuffers(long now) {
+        InlinePlaybackDiagnostics.onSwap(this, metaData[5]);
         if (renderingBuffer != null) {
             unusedBuffers.add(renderingBuffer);
         }

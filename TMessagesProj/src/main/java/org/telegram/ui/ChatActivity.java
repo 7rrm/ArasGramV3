@@ -4310,6 +4310,10 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(final int id) {
+                if (id == 984731) {
+                    showDialog(org.telegram.ui.Components.InlinePlaybackDiagnostics.dialog(getParentActivity()));
+                    return;
+                }
                 if (id == -1) {
                     if (isInPollAddOptionMode()) {
                         pollAddOptionModeClose();
@@ -5021,6 +5025,7 @@ public class ChatActivity extends BaseFragment implements
                 userFull = getMessagesController().getUserFull(currentUser.id);
             }
             headerItem = menu.addItem(chat_menu_options, otherIcon);
+            headerItem.addSubItem(984731, R.drawable.msg_info, "تشخيص المتحركة — مؤقت");
             headerItem.configureNavigationMenu(getString(R.string.ChannelAdministrators),
                     new int[]{shortcuts_administrators, shortcuts_recent_actions, shortcuts_statistics, shortcuts_permissions, shortcuts_members},
                     getString(R.string.AccDescrMoreOptions),
@@ -5295,6 +5300,7 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (chatMode == MODE_EDIT_BUSINESS_LINK) {
             headerItem = menu.addItem(chat_menu_options, otherIcon);
+            headerItem.addSubItem(984731, R.drawable.msg_info, "تشخيص المتحركة — مؤقت");
             otherIcon.addView(headerItem.getIconView());
             headerItem.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
 
@@ -7713,6 +7719,7 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                org.telegram.ui.Components.InlinePlaybackDiagnostics.onScroll(dx, dy);
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
                 chatListView.invalidate();
