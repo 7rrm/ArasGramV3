@@ -34,6 +34,9 @@ object NaConfig {
             if (ApplicationLoader.applicationContext == null) return
 
             loadConfig(false)
+            if (!getPreferences().contains("ChannelBottomButton")) {
+                channelBottomButton.setConfigInt(if (disableChannelMuteButton.Bool()) 0 else 1)
+            }
             updatePreferredTranslateTargetLangList()
             fixConfig()
             if (!BuildVars.LOGS_ENABLED) {
@@ -430,7 +433,7 @@ object NaConfig {
     // Keep the prior hide/show choice when upgrading from the boolean control.
     val channelBottomButton = addConfig(
         "ChannelBottomButton", ConfigItem.configTypeInt,
-        if (disableChannelMuteButton.Bool()) 0 else 1
+        1
     )
     val disablePreviewVideoSoundShortcut =
         addConfig(
