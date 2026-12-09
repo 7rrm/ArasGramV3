@@ -3549,6 +3549,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return applyPaddingToSections ? getHeight() - getPaddingBottom() : getHeight() + sectionRadius;
     }
 
+    private boolean isVisualSectionItem(View view) {
+        if (bitmapSectionsItemDecoration != null) {
+            return bitmapSectionsItemDecoration.isSectionItem(view);
+        }
+        return sectionsItemDecoration != null && sectionsItemDecoration.isSectionItem.run(view);
+    }
+
     private boolean isSectionNeighbour(View neighbour, boolean above) {
         return neighbour != null && isVisualSectionItem(neighbour);
     }
@@ -3560,7 +3567,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private SectionsDrawingMode bitmapSectionsDrawingMode = SectionsDrawingMode.OPTIMIZED_BACKGROUND;
     private int bitmapSectionsBackgroundColorKey = Theme.key_windowBackgroundGray;
 
-    
+
 
     public static final int TAG_NOT_SECTION = -33024;
 
@@ -4216,7 +4223,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return selectorDrawableColor;
     }
 
-    
+
 
 
     // ArasGram: ported member for 13.2.1 compatibility
@@ -4224,13 +4231,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return bitmapSectionsDrawBackground;
     }
 
-    
+
 
     /** Draws the backgrounds of the sections for a glass capture, whichever decoration draws them. */
-    
+
 
     /** Rows laid out above the list's top (drawn into a glass capture there): their sections reach so far up too. */
-    
+
 
     public void setLegacySections(boolean legacySections) {
         if (this.legacySections == legacySections) {
@@ -4262,9 +4269,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
 
     // ArasGram: ported for 13.2.1 compatibility
-    
 
-    
+
+
 
     private void installSectionsDecoration() {
         if (sectionsItemDecoration != null) {
@@ -4297,16 +4304,16 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
-    
+
 
     private int selectorDrawableColor;
 
     // ArasGram: ported for 13.2.1 compatibility
-    
 
-    
+
+
     private Utilities.CallbackReturn<View, Boolean> isSectionView;
-    
+
     private int sectionPadding;
     private boolean sectionTopPadding;
 
@@ -4335,7 +4342,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     ) {
         setSections(isSectionView, isViewTypeSection, padding, roundRadius, this::drawBackgroundRect, topPadding);
     }
-    
+
 
 protected void captureChild(Canvas canvas, View child, long drawingTime) { drawChild(canvas, child, drawingTime); }
 }
