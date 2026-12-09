@@ -179,9 +179,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private BlurredBackgroundDrawable tabsViewBackground;
     private View fadeView;
     private boolean lastHideContacts = MainTabsHelper.isContactsTabHidden();
-    private boolean lastNewsTab = tw.nekomimi.nekogram.NekoConfig.meeroNewsTab.Bool();
+    private int lastSecondTab = secondTabDestination();
 
-    private boolean isNewsTab() { return tw.nekomimi.nekogram.NekoConfig.meeroNewsTab.Bool(); }
+    private int secondTabDestination() { return tw.nekomimi.nekogram.NekoConfig.meeroSecondTab.Int(); }
+    private boolean isNewsTab() { return secondTabDestination() == 2; }
+    private boolean isFeedTab() { return secondTabDestination() == 1; }
 
     public MainTabsActivity() {
         super();
@@ -350,7 +352,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkContactsTabBadge() {
         if (tabsView != null && tabs != null && tabs[INDEX_CONTACTS] != null) {
-            if (isNewsTab()) {
+            if (isNewsTab() || isFeedTab()) {
                 tabs[INDEX_CONTACTS].setCounter(null, false, true);
                 return;
             }
@@ -417,8 +419,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider,
                 iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CHATS : GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider,
-                isNewsTab() ? GlassTabView.TabAnimation.NEWS : (iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CONTACTS : GlassTabView.TabAnimation.CONTACTS),
-                isNewsTab() ? R.string.NewsTitle : R.string.MainTabsContacts);
+                isNewsTab() || isFeedTab() ? GlassTabView.TabAnimation.NEWS : (iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_CONTACTS : GlassTabView.TabAnimation.CONTACTS),
+                isNewsTab() ? R.string.NewsTitle : isFeedTab() ? R.string.MeeroChannelFeed : R.string.MainTabsContacts);
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider,
                 iosIcons ? GlassTabView.TabAnimation.MEERO_IOS_SETTINGS : GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider,
@@ -432,7 +434,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     GlassTabView.TabAnimation.MEERO_SEARCH, R.string.Search);
         }
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
-        tabs[INDEX_CONTACTS].setOnLongClickListener(anchor -> isNewsTab() ? openNewsSettings(anchor) : openContactsSelector(anchor));
+        tabs[INDEX_CONTACTS].setOnLongClickListener(this::openSecondTabShortcuts);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
         for (GlassTabView tab : tabs) {
@@ -640,6 +642,36 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         } else {
             tabs[INDEX_CHATS].setCounter(null, false, animated);
         }
+    }
+
+    private boolean openSecondTabShortcuts(View anchor) {
+        if (getContext() == null || getParentActivity() == null) return false;
+        ItemOptions.makeOptions(this, anchor)
+                .add(R.drawable.msg_contacts, getString(R.string.MainTabsContacts), () -> openSecondTabShortcut(0))
+                .add(R.drawable.msg_channel, getString(R.string.MeeroChannelFeed), () -> openSecondTabShortcut(1))
+                .add(R.drawable.msg_channel, getString(R.string.NewsTitle), () -> openSecondTabShortcut(2))
+                .add(R.drawable.msg_settings, getString(R.string.MeeroSecondTabSettings), this::openSecondTabSettings)
+                .show();
+        return true;
+    }
+
+    // Shortcuts deliberately do not write meeroSecondTab or the legacy News flag.
+    private void openSecondTabShortcut(int destination) {
+        if (destination == 1) { presentFragment(new ChannelFeedActivity()); return; }
+        if (destination == 2) { presentFragment(new NewsActivity()); return; }
+        Bundle args = new Bundle();
+        args.putBoolean("needPhonebook", true);
+        args.putBoolean("needFinishFragment", true);
+        presentFragment(new ContactsActivity(args));
+    }
+
+    private void openSecondTabSettings() {
+        showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                .setTitle(getString(R.string.MeeroSecondTabDefault))
+                .setItems(new CharSequence[]{getString(R.string.MainTabsContacts), getString(R.string.MeeroChannelFeed), getString(R.string.NewsTitle)}, (dialog, which) -> {
+                    tw.nekomimi.nekogram.NekoConfig.meeroSecondTab.setConfigInt(which);
+                    if (parentLayout != null) parentLayout.rebuildFragments(0);
+                }).setNegativeButton(getString(R.string.Cancel), null).create());
     }
 
     public boolean openContactsSelector(View anchor) {
@@ -1057,6 +1089,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     protected BaseFragment createBaseFragmentAt(int position) {
         if (!MainTabsHelper.isContactsTabHidden() && position == MainTabsHelper.getContactsPosition()) {
             if (isNewsTab()) return new NewsActivity();
+            if (isFeedTab()) return new ChannelFeedActivity();
             Bundle args = new Bundle();
             args.putBoolean("needPhonebook", true);
             args.putBoolean("needFinishFragment", false);
@@ -1098,7 +1131,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void clearViews() {
         final boolean hideContacts = MainTabsHelper.isContactsTabHidden();
-        if (hideContacts != lastHideContacts || isNewsTab() != lastNewsTab) {
+        if (hideContacts != lastHideContacts || secondTabDestination() != lastSecondTab) {
             if (viewPager != null) {
                 // Ensure ViewPagerFixed is not left with an out-of-range position on rebuild.
                 viewPager.setPosition(getStartPosition());
@@ -1111,7 +1144,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             dropCallsFragmentAfterPageScroll = false;
             lastHideContacts = hideContacts;
-            lastNewsTab = isNewsTab();
+            lastSecondTab = secondTabDestination();
         }
 
         super.clearViews();
@@ -1698,7 +1731,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return true;
         }
         if (index == INDEX_CONTACTS) {
-            return openContactsSelector(button);
+            return openSecondTabShortcuts(button);
         }
         if (index == INDEX_CALLS) {
             return openCallsSelector(button);

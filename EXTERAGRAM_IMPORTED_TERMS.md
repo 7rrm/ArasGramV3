@@ -44,3 +44,7 @@ Copyright @exteraGram, 2022-2026
 Licensed under the GNU GPL v. 3 or later, with the additional terms
 in ADDITIONAL_TERMS.md at the root of the repository.
 ```
+
+## MeeroX integration notice
+
+The channel-feed data engine in `com.exteragram.messenger.feed` is adapted from exteraGram revision `b4d852f48f2734a0bee1a74a0939be621612262a`. MeeroX uses an isolated native-cell host and real-ID action copies rather than replacing its fork ChatActivity. Feed advertisements and tracking are not imported. This modified integration is not exteraGram and is not endorsed by its authors. The existing visible About attribution also covers this component.

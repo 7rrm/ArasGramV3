@@ -41,7 +41,7 @@ public final class MainTabsHelper {
     }
 
     public static boolean isContactsTabHidden() {
-        return !tw.nekomimi.nekogram.NekoConfig.meeroNewsTab.Bool()
+        return tw.nekomimi.nekogram.NekoConfig.meeroSecondTab.Int() == 0
                 && NaConfig.INSTANCE.getMainTabsHideContacts().Bool();
     }
 

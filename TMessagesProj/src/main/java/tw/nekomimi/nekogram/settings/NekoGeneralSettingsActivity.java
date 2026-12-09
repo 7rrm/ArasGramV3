@@ -265,7 +265,9 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     // Main Tabs
     private final AbstractConfigCell headerMainTabs = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.MainTabsSettingsHeader)));
     private final AbstractConfigCell hideTitlesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMainTabsHideTitles()));
-    private final AbstractConfigCell newsTabRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroNewsTab, null, getString(R.string.MeeroNewsTab)));
+    private final AbstractConfigCell newsTabRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NekoConfig.meeroSecondTab, new String[]{
+            getString(R.string.MainTabsContacts), getString(R.string.MeeroChannelFeed), getString(R.string.NewsTitle)
+    }, null));
     private final AbstractConfigCell hideContactsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMainTabsHideContacts()));
     private final AbstractConfigCell hideBottomNavigationBarRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideBottomNavigationBar()));
     private final AbstractConfigCell dividerMainTabs = cellGroup.appendCell(new ConfigCellDivider());
@@ -360,7 +362,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
 
         // Cells: Set OnSettingChanged Callbacks
         cellGroup.callBackSettingsChanged = (key, newValue) -> {
-            if (key.equals(NekoConfig.meeroNewsTab.getKey())) {
+            if (key.equals(NekoConfig.meeroSecondTab.getKey())) {
                 if (parentLayout != null) parentLayout.rebuildFragments(0);
                 return;
             }

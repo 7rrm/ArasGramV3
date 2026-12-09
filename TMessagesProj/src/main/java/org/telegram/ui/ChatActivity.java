@@ -880,6 +880,7 @@ public class ChatActivity extends BaseFragment implements
     public static final int SEARCH_MY_MESSAGES = 1;
     public static final int SEARCH_PUBLIC_POSTS = 2;
     public static final int SEARCH_CHANNEL_POSTS = 3;
+    public static final int SEARCH_FEED = 4; // isolated channel-feed host
     private int searchType;
 
     public TL_account.TL_businessChatLink businessLink = null;

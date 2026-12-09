@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MeeroChannelFeed">Channel feed</string>
+    <string name="MeeroSecondTabDefault">Default destination for the second tab</string>
+    <string name="MeeroSecondTabSettings">Tab settings</string>
+    <string name="MeeroFeedSettings">Feed settings</string>
+    <string name="MeeroFeedChannels">Choose channels</string>
+    <string name="MeeroFeedArchived">Include archived channels</string>
+    <string name="MeeroFeedRefresh">Refresh feed</string>
+    <string name="MeeroFeedMarkRead">Mark all feed posts as read</string>
+    <string name="MeeroFeedLoading">Loading channel posts…</string>
+    <string name="MeeroFeedEmpty">No posts yet. Join a channel or check the selected channels.</string>
+    <string name="MeeroFeedFailed">Could not load posts. Tap to retry.</string>
+    <string name="MeeroFeedEnd">You have reached the end of the feed</string>
+    <string name="MeeroFeedMore">Load older posts</string>
+    <string name="MeeroFeedOpenPost">Open original post</string>
+    <string name="MeeroFeedAll">All channels</string>
+    <string name="MeeroFeedCategories">Feed categories</string>
+    <string name="MeeroFeedNewCategory">Create category</string>
+    <string name="MeeroFeedCategoryName">Category name</string>
+    <string name="MeeroFeedEditCategory">Edit category</string>
+    <string name="MeeroFeedDeleteCategory">Delete category</string>
+    <string name="MeeroFeedManageCategories">Manage categories</string>
+    <string name="MeeroFeedNoCategories">No categories yet</string>
+    <string name="MeeroFeedChooseFirst">Choose the channels to show in this feed.</string>
+    <string name="MeeroFeedUnread">Unread posts</string>
+</resources>

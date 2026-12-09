@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MeeroChannelFeed">الخلاصة</string>
+    <string name="MeeroSecondTabDefault">الوجهة الافتراضية للتبويب الثاني</string>
+    <string name="MeeroSecondTabSettings">إعدادات هذا التبويب</string>
+    <string name="MeeroFeedSettings">إعدادات الخلاصة</string>
+    <string name="MeeroFeedChannels">اختيار القنوات</string>
+    <string name="MeeroFeedArchived">تضمين القنوات المؤرشفة</string>
+    <string name="MeeroFeedRefresh">تحديث الخلاصة</string>
+    <string name="MeeroFeedMarkRead">تعليم منشورات الخلاصة كمقروءة</string>
+    <string name="MeeroFeedLoading">جارٍ تحميل منشورات القنوات…</string>
+    <string name="MeeroFeedEmpty">لا توجد منشورات بعد. انضم إلى قناة أو تحقّق من القنوات المختارة.</string>
+    <string name="MeeroFeedFailed">تعذّر تحميل المنشورات. اضغط لإعادة المحاولة.</string>
+    <string name="MeeroFeedEnd">وصلت إلى نهاية الخلاصة</string>
+    <string name="MeeroFeedMore">تحميل منشورات أقدم</string>
+    <string name="MeeroFeedOpenPost">فتح المنشور الأصلي</string>
+    <string name="MeeroFeedAll">كل القنوات</string>
+    <string name="MeeroFeedCategories">تصنيفات الخلاصة</string>
+    <string name="MeeroFeedNewCategory">إنشاء تصنيف</string>
+    <string name="MeeroFeedCategoryName">اسم التصنيف</string>
+    <string name="MeeroFeedEditCategory">تعديل التصنيف</string>
+    <string name="MeeroFeedDeleteCategory">حذف التصنيف</string>
+    <string name="MeeroFeedManageCategories">إدارة التصنيفات</string>
+    <string name="MeeroFeedNoCategories">لا توجد تصنيفات بعد</string>
+    <string name="MeeroFeedChooseFirst">اختر القنوات التي تريد عرض منشوراتها في الخلاصة.</string>
+    <string name="MeeroFeedUnread">المنشورات غير المقروءة</string>
+</resources>

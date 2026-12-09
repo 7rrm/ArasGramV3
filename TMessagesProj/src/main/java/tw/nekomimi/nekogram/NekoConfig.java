@@ -113,6 +113,8 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
     public static ConfigItem meeroIosAnim = addConfig("meeroIosAnim", configTypeBool, true);
     public static ConfigItem meeroCards = addConfig("meeroCards", configTypeBool, true);
     public static ConfigItem meeroNewsTab = addConfig("meeroNewsTab", configTypeBool, false);
+    // 0 contacts, 1 channel feed, 2 news; migrate the old News switch once.
+    public static ConfigItem meeroSecondTab = addConfig("meeroSecondTab", configTypeInt, -1);
     public static ConfigItem meeroDialogsStyle = addConfig("meeroDialogsStyle", configTypeBool, true);
     public static ConfigItem meeroIosIcons = addConfig("meeroIosIcons", configTypeBool, true);
     public static ConfigItem meeroIosSounds = addConfig("meeroIosSounds", configTypeBool, true);
@@ -534,6 +536,9 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
                 getPreferences().registerOnSharedPreferenceChangeListener(CloudSettingsHelper.listener);
             for (int a = 1; a <= 5; a++) {
                 datacenterInfos.add(new DatacenterInfo(a));
+            }
+            if (meeroSecondTab.Int() < 0) {
+                meeroSecondTab.setConfigInt(meeroNewsTab.Bool() ? 2 : 0);
             }
             configLoaded = true;
         }
