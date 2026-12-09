@@ -3504,6 +3504,63 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private float sectionRadius;
     private float[] sectionRadiusTop, sectionRadiusBottom;
     public boolean applyPaddingToSections = false;
+    /**
+     * A section item showing content of its own above its top, e.g. pages scrolled under the header: the top of its section
+     * has no rounded corners there, and that content covers the corners of the rows behind it.
+     */
+    public interface SectionContentAboveTop {
+        /** How far above its top the item draws its content, 0 if it does not. */
+        int getSectionContentAboveTop();
+    }
+
+    static int getSectionContentAboveTop(View child) {
+        return child instanceof SectionContentAboveTop && child.getVisibility() == View.VISIBLE ? Math.max(0, ((SectionContentAboveTop) child).getSectionContentAboveTop()) : 0;
+    }
+
+    static boolean hasSectionContentAboveTop(View child) {
+        return getSectionContentAboveTop(child) > 0;
+    }
+
+    private int sectionsOverscanTop;
+
+    public int getSectionsOverscanTop() {
+        return sectionsOverscanTop;
+    }
+
+    /** Draws the backgrounds of the sections for a glass capture, whichever decoration draws them. */
+    public void captureSectionsBackgrounds(Canvas canvas, RectF position) {
+        if (bitmapSectionsItemDecoration != null) {
+            bitmapSectionsItemDecoration.capture(canvas, position);
+        } else if (sectionsItemDecoration != null) {
+            sectionsItemDecoration.capture(canvas, position);
+        }
+    }
+
+    /** Rows laid out above the list's top (drawn into a glass capture there): their sections reach so far up too. */
+    public void setSectionsOverscanTop(int overscanTop) {
+        sectionsOverscanTop = overscanTop;
+    }
+
+    private float sectionsEdgeTop() {
+        return applyPaddingToSections ? getPaddingTop() : -sectionRadius - sectionsOverscanTop;
+    }
+
+    private float sectionsEdgeBottom() {
+        return applyPaddingToSections ? getHeight() - getPaddingBottom() : getHeight() + sectionRadius;
+    }
+
+    private boolean isSectionNeighbour(View neighbour, boolean above) {
+        return neighbour != null && isVisualSectionItem(neighbour);
+    }
+
+    private BitmapSectionsItemDecoration bitmapSectionsItemDecoration;
+    /** The redesigned simple screens are the only ones without it, see {@link #setCaptureSectionsDecoratorAllowed}, {@link #setSectionsDrawBackground}. */
+    private boolean legacySections = true;
+    private boolean bitmapSectionsDrawBackground;
+    private SectionsDrawingMode bitmapSectionsDrawingMode = SectionsDrawingMode.OPTIMIZED_BACKGROUND;
+    private int bitmapSectionsBackgroundColorKey = Theme.key_windowBackgroundGray;
+
+    
 
     public static final int TAG_NOT_SECTION = -33024;
 
@@ -4159,9 +4216,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return selectorDrawableColor;
     }
 
-    static boolean hasSectionContentAboveTop(View child) {
-        return child instanceof SectionContentAboveTop && ((SectionContentAboveTop) child).hasSectionContentAboveTop();
-    }
+    
 
 
     // ArasGram: ported member for 13.2.1 compatibility
@@ -4169,23 +4224,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         return bitmapSectionsDrawBackground;
     }
 
-    public int getSectionsOverscanTop() {
-        return sectionsOverscanTop;
-    }
+    
 
     /** Draws the backgrounds of the sections for a glass capture, whichever decoration draws them. */
-    public void captureSectionsBackgrounds(Canvas canvas, RectF position) {
-        if (bitmapSectionsItemDecoration != null) {
-            bitmapSectionsItemDecoration.capture(canvas, position);
-        } else if (sectionsItemDecoration != null) {
-            sectionsItemDecoration.capture(canvas, position);
-        }
-    }
+    
 
     /** Rows laid out above the list's top (drawn into a glass capture there): their sections reach so far up too. */
-    public void setSectionsOverscanTop(int overscanTop) {
-        sectionsOverscanTop = overscanTop;
-    }
+    
 
     public void setLegacySections(boolean legacySections) {
         if (this.legacySections == legacySections) {
@@ -4217,9 +4262,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
 
     // ArasGram: ported for 13.2.1 compatibility
-    private boolean bitmapSectionsDrawBackground;
+    
 
-    private BitmapSectionsItemDecoration bitmapSectionsItemDecoration;
+    
 
     private void installSectionsDecoration() {
         if (sectionsItemDecoration != null) {
@@ -4252,18 +4297,16 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
-    private int sectionsOverscanTop;
+    
 
     private int selectorDrawableColor;
 
     // ArasGram: ported for 13.2.1 compatibility
-    public interface SectionContentAboveTop {
-        boolean hasSectionContentAboveTop();
-    }
+    
 
-    private SectionsDrawingMode bitmapSectionsDrawingMode = SectionsDrawingMode.OPTIMIZED_BACKGROUND;
+    
     private Utilities.CallbackReturn<View, Boolean> isSectionView;
-    private boolean legacySections = true;
+    
     private int sectionPadding;
     private boolean sectionTopPadding;
 
@@ -4292,7 +4335,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     ) {
         setSections(isSectionView, isViewTypeSection, padding, roundRadius, this::drawBackgroundRect, topPadding);
     }
-    private int bitmapSectionsBackgroundColorKey = Theme.key_windowBackgroundGray;
+    
 
 protected void captureChild(Canvas canvas, View child, long drawingTime) { drawChild(canvas, child, drawingTime); }
 }
