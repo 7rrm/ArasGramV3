@@ -45,6 +45,7 @@ import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.ReactionsContainerLayout;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 
 /**
@@ -62,6 +63,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     private int playerInset;
     private final ArrayList<MessageObject> rows = new ArrayList<>();
     private final HashMap<String, MessageObject> nativeMessages = new HashMap<>();
+    private final HashSet<Long> requestedChatInfo = new HashSet<>();
     private int loadIndex;
     private boolean destroyed;
     private boolean resumed;
@@ -297,12 +299,18 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     private void toggleReaction(ChatMessageCell cell, TLRPC.ReactionCount reaction, boolean longPress) {
         MessageObject message = cell.getMessageObject();
         if (message == null) return;
-        if (longPress || reaction == null || reaction.reaction instanceof TLRPC.TL_reactionPaid) { openOriginal(message); return; }
-        ReactionsLayoutInBubble.VisibleReaction visible = ReactionsLayoutInBubble.VisibleReaction.fromTL(reaction.reaction);
-        boolean added = message.selectReaction(visible, false, false);
+        if (longPress || reaction == null) { showPostMenu(message); return; }
+        if (reaction.reaction instanceof TLRPC.TL_reactionPaid) { openOriginal(message); return; }
+        sendReaction(message, ReactionsLayoutInBubble.VisibleReaction.fromTL(reaction.reaction), false, true);
+    }
+
+    private void sendReaction(MessageObject message, ReactionsLayoutInBubble.VisibleReaction visible, boolean big, boolean addToRecent) {
+        if (destroyed || message == null || visible == null) return;
+        if (visible.isStar) { openOriginal(message); return; }
+        boolean added = message.selectReaction(visible, big, false);
         ArrayList<ReactionsLayoutInBubble.VisibleReaction> chosen = new ArrayList<>(message.getChoosenReactions());
-        // The native copy's ID is the server ID, not the store's synthetic ID.
-        getSendMessagesHelper().sendReaction(message, chosen, added ? visible : null, false, true, this, () -> {
+        // This native copy has the server ID; synthetic IDs never reach the RPC.
+        getSendMessagesHelper().sendReaction(message, chosen, added ? visible : null, big, addToRecent, this, () -> {
             if (!destroyed) { feed.replaceMessage(message, message); updateRows(); }
         });
         feed.replaceMessage(message, message);
@@ -311,10 +319,33 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
 
     private void showPostMenu(MessageObject message) {
         if (getParentActivity() == null || message == null) return;
-        showDialog(new AlertDialog.Builder(getParentActivity())
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider())
                 .setTitle(getString(R.string.MeeroChannelFeed))
-                .setItems(new CharSequence[]{getString(R.string.MeeroFeedOpenPost)}, (dialog, which) -> openOriginal(message))
-                .setNegativeButton(getString(R.string.Cancel), null).create());
+                .setPositiveButton(getString(R.string.MeeroFeedOpenPost), (dialog, which) -> openOriginal(message))
+                .setNegativeButton(getString(R.string.Cancel), null);
+        TLRPC.ChatFull info = getMessagesController().getChatFull(-message.getDialogId());
+        if (info == null) {
+            getMessagesController().loadFullChat(-message.getDialogId(), classGuid, false);
+            showDialog(builder.create());
+            return;
+        }
+        ReactionsContainerLayout picker = new ReactionsContainerLayout(ReactionsContainerLayout.TYPE_DEFAULT,
+                this, getParentActivity(), currentAccount, getResourceProvider());
+        picker.forceAttachToParent = true;
+        picker.skipEnterAnimation = true;
+        final AlertDialog[] dialog = new AlertDialog[1];
+        picker.setDelegate(new ReactionsContainerLayout.ReactionsContainerDelegate() {
+            @Override public void onReactionClicked(View view, ReactionsLayoutInBubble.VisibleReaction visible, boolean longpress, boolean addToRecent) {
+                if (picker.getReactionsWindow() != null) picker.getReactionsWindow().dismiss(false);
+                if (dialog[0] != null) dialog[0].dismiss();
+                sendReaction(message, visible, longpress, addToRecent);
+            }
+            @Override public void hideMenu() { if (dialog[0] != null) dialog[0].dismiss(); }
+        });
+        picker.setMessage(message, info, false);
+        picker.setTransitionProgress(1);
+        dialog[0] = builder.setView(picker, dp(80)).create();
+        showDialog(dialog[0]);
     }
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
@@ -538,6 +569,10 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             }
             ChatMessageCell cell = (ChatMessageCell) holder.itemView;
             MessageObject message = nativeMessage(rows.get(position));
+            long chatId = -message.getDialogId();
+            if (getMessagesController().getChatFull(chatId) == null && requestedChatInfo.add(chatId)) {
+                getMessagesController().loadFullChat(chatId, classGuid, false);
+            }
             cell.isChat = true;
             cell.setMessageObject(message, null, false, false, true, false);
             cell.setCheckPressed(true, false);
