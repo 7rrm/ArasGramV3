@@ -635,6 +635,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return;
         }
 
+        if (isFeedTab() && tabs[INDEX_CONTACTS] != null) {
+            int feedUnread = NekoConfig.meeroFeedUnreadCounter.Bool()
+                    ? com.exteragram.messenger.feed.FeedController.getInstance(currentAccount).getUnreadCount() : 0;
+            tabs[INDEX_CONTACTS].setCounter(feedUnread > 0 ? LocaleController.formatNumber(feedUnread, ',') : null, false, animated);
+        }
         final int unreadCount = MessagesStorage.getInstance(currentAccount).getMainUnreadCount();
         if (unreadCount > 0) {
             final String unreadCountFmt = LocaleController.formatNumber(unreadCount, ',');

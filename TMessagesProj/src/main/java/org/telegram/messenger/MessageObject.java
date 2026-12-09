@@ -363,6 +363,7 @@ public class MessageObject {
     public int emojiOnlyCount, animatedEmojiCount;
     public int totalAnimatedEmojiCount;
     private boolean layoutCreated;
+    private int widePostsTextWidth;
     private int generatedWithMinSize;
     private float generatedWithDensity;
     private boolean generatedWithCompactMode;
@@ -7182,6 +7183,17 @@ public class MessageObject {
         layoutCreated = false;
     }
 
+    /** exteraGram feed width override; zero leaves every ordinary chat layout unchanged. */
+    public void setWidePostsTextWidth(int width) {
+        width = Math.max(0, width);
+        if (widePostsTextWidth != width) {
+            widePostsTextWidth = width;
+            cachedTextHeight = null;
+            cachedApproximateHeight = null;
+            resetLayout();
+        }
+    }
+
     public String getMimeType() {
         TLRPC.Document document = getDocumentFast();
         if (document != null) {
@@ -8921,7 +8933,7 @@ public class MessageObject {
         if (emojiOnlyCount >= 1 && totalAnimatedEmojiCount <= 100 && (emojiOnlyCount - totalAnimatedEmojiCount) < (SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH ? 100 : 50) && (hasValidReplyMessageObject() || isForwarded())) {
             maxWidth = Math.min(maxWidth, (int) (generatedWithMinSize * .65f));
         }
-        return maxWidth;
+        return widePostsTextWidth > 0 ? widePostsTextWidth : maxWidth;
     }
 
     public boolean updateSideMenuEnabled(boolean enabled) {
@@ -9107,6 +9119,7 @@ public class MessageObject {
                     old.detach(old.view);
                 }
             }
+            if (widePostsTextWidth > 0) textWidth = widePostsTextWidth;
             return;
         }
         if (type != TYPE_TEXT && type != TYPE_EMOJIS && type != TYPE_STORY_MENTION || messageOwner.peer_id == null || TextUtils.isEmpty(messageText) && !isBotPendingDraft) {
@@ -9547,6 +9560,7 @@ public class MessageObject {
 
         hasWideCode = hasCode && textWidth > generatedWithMinSize - dp(80 + (needDrawAvatarInternal() && !isOutOwner() && !messageOwner.isThreadMessage ? 52 : 0));
         factCheckText = null;
+        if (widePostsTextWidth > 0) textWidth = widePostsTextWidth;
     }
 
     private Integer cachedTextHeight;

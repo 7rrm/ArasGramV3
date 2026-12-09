@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="FeedBottomTab">Show in Bottom Tabs</string>
+  <string name="FeedBottomTabInfo">Show the feed as a bottom navigation tab in place of the Contacts tab.</string>
+  <string name="FeedCategories">Categories</string>
+  <string name="FeedCategoriesInfo">Categories appear as tabs at the top of the feed. Drag to reorder, tap the eye to hide a tab.</string>
+  <string name="FeedCategoryChannelsInfo">Posts from the selected channels appear when this category is open, even if a channel is hidden from All. A channel can be in several categories.</string>
+  <string name="FeedCategoryCreate">Create Category</string>
+  <string name="FeedCategoryDelete">Delete Category</string>
+  <string name="FeedCategoryDeleteConfirm">Delete the category **%1$s**? Its channels will stay in the feed.</string>
+  <string name="FeedCategoryEdit">Edit Category</string>
+  <string name="FeedCategoryHide">Hide Category</string>
+  <string name="FeedCategoryName">Category name</string>
+  <string name="FeedCategoryNew">New Category</string>
+  <string name="FeedCategoryShow">Show Category</string>
+  <string name="FeedCategoryUnsavedChanges">You have edited this category. Save changes?</string>
+  <string name="FeedChannels">Channels</string>
+  <string name="FeedChannelsInfo">Uncheck a channel to hide its posts from All. Categories still show it. New channels are shown automatically.</string>
+  <string name="FeedHiddenChannels">Hidden</string>
+  <string name="FeedHiddenFromAll">Hidden from All</string>
+  <string name="FeedIncludeArchived">Show Chats From Archive</string>
+  <string name="FeedIncludeArchivedInfo">Also include channels from your archived chats in the feed.</string>
+  <string name="FeedSettings">Feed Settings</string>
+  <string name="FeedShownChannels">Shown in feed</string>
+  <string name="FeedUnreadCounter">Unread Post Counter</string>
+  <string name="WidePostsInFeed">Wide Posts in Feed</string>
+  <string name="FeedChannelHidden">**%1$s** hidden from feed</string>
+</resources>

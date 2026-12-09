@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="FeedBottomTab">إظهار في علامات التبويب السفلية</string>
+  <string name="FeedBottomTabInfo">إظهار الخلاصة كعلامة تبويب تنقّل سفلية بدلًا من علامة تبويب جهات الاتصال.</string>
+  <string name="WidePostsInFeed">منشورات عريضة في الخلاصة</string>
+  <string name="FeedUnreadCounter">عدّاد المنشورات غير المقروءة</string>
+  <string name="FeedIncludeArchived">إظهار المحادثات من الأرشيف</string>
+  <string name="FeedIncludeArchivedInfo">تضمين القنوات من محادثاتك المؤرشفة في الخلاصة.</string>
+  <string name="FeedSettings">إعدادات الخلاصة</string>
+  <string name="FeedCategories">التصنيفات</string>
+  <string name="FeedCategoriesInfo">تظهر التصنيفات كتبويبات أعلى الخلاصة. اسحب لإعادة ترتيبها، أو اضغط على العين لإخفاء تبويب.</string>
+  <string name="FeedCategoryCreate">إنشاء تصنيف</string>
+  <string name="FeedCategoryNew">تصنيف جديد</string>
+  <string name="FeedCategoryEdit">تعديل التصنيف</string>
+  <string name="FeedCategoryDelete">حذف التصنيف</string>
+  <string name="FeedCategoryDeleteConfirm">هل تريد حذف التصنيف **%1$s**؟ لن تُحذف قنواته أو منشوراته.</string>
+  <string name="FeedCategoryHide">إخفاء التصنيف</string>
+  <string name="FeedCategoryShow">إظهار التصنيف</string>
+  <string name="FeedCategoryName">اسم التصنيف</string>
+  <string name="FeedCategoryChannelsInfo">اختر القنوات التي تريد إضافتها إلى هذا التصنيف.</string>
+  <string name="FeedCategoryUnsavedChanges">لديك تغييرات غير محفوظة في هذا التصنيف. هل تريد حفظها؟</string>
+  <string name="FeedChannels">القنوات</string>
+  <string name="FeedShownChannels">ظاهرة في الخلاصة</string>
+  <string name="FeedHiddenChannels">مخفية من الخلاصة</string>
+  <string name="FeedHiddenFromAll">مخفية من تبويب الكل</string>
+  <string name="FeedChannelsInfo">حدّد القنوات التي تريد ظهور منشوراتها في الخلاصة.</string>
+  <string name="FeedChannelHidden">أُخفيت قناة **%1$s** من الخلاصة</string>
+</resources>

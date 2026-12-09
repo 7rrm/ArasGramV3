@@ -20470,6 +20470,7 @@ public class ChatActivity extends BaseFragment implements
                 || child == blurredView || child == searchViewPager
                 || child == fireworksOverlay || child == chatActivityFadeView
                 || child == messagesSearchListContainer
+                || child == topicsPanel // Overlay owns its status/header insets; do not offset it below the chat header.
             );
         }
 

@@ -15,12 +15,93 @@
 package com.exteragram.messenger.feed;
 
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.LocaleController;
+import java.util.Calendar;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ChatActivity;
 
 /** Modified integration: synthetic IDs stay in FeedStore, never reach native API actions. */
 public final class FeedMessageUtils {
     private FeedMessageUtils() {}
+    public static boolean isPostRow(MessageObject row) {
+        return row != null && !row.isDateObject && row.type != MessageObject.TYPE_LOADING && !row.isSponsored();
+    }
+
+    public static TLRPC.Chat resolveDisplayChannel(MessageObject messageObject) {
+        if (messageObject == null
+                || messageObject.messageOwner == null
+                || messageObject.searchType != ChatActivity.SEARCH_FEED
+                || messageObject.preview
+                || messageObject.isSponsored()
+                || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL
+                || !messageObject.messageOwner.post
+                || messageObject.messageOwner.action != null
+                || messageObject.messageOwner.peer_id == null
+                || messageObject.messageOwner.peer_id.channel_id == 0) {
+            return null;
+        }
+        TLRPC.Chat channel = MessagesController.getInstance(messageObject.currentAccount)
+                .getChat(messageObject.messageOwner.peer_id.channel_id);
+        return ChatObject.isChannelAndNotMegaGroup(channel) ? channel : null;
+    }
+
+    public static boolean hasProfileSignature(MessageObject messageObject) {
+        TLRPC.Chat channel = resolveDisplayChannel(messageObject);
+        return channel != null && channel.signature_profiles;
+    }
+
+    public static boolean shouldMergePosts(
+            MessageObject upper,
+            TLRPC.Chat upperChannel,
+            MessageObject lower,
+            TLRPC.Chat lowerChannel
+    ) {
+        return upperChannel != null
+                && lowerChannel != null
+                && upperChannel.id == lowerChannel.id
+                && upper.contentType == lower.contentType
+                && !(upper.messageOwner.reply_markup instanceof TLRPC.TL_replyInlineMarkup)
+                && upper.isOutOwner() == lower.isOutOwner()
+                && Math.abs(upper.messageOwner.date - lower.messageOwner.date) <= 5 * 60
+                && lower.messageOwner.paid_message_stars <= 0
+                && DialogObject.getPeerDialogId(upper.messageOwner.guestchat_via_from)
+                    == DialogObject.getPeerDialogId(lower.messageOwner.guestchat_via_from);
+    }
+
+    public static MessageObject createUnreadDivider(int currentAccount, int stableId) {
+        TLRPC.Message dateMsg = new TLRPC.TL_message();
+        dateMsg.message = "";
+        dateMsg.id = 0;
+        MessageObject dateObj = new MessageObject(currentAccount, dateMsg, false, false);
+        dateObj.type = MessageObject.TYPE_LOADING;
+        dateObj.contentType = 2;
+        dateObj.stableId = stableId;
+        return dateObj;
+    }
+
+    public static MessageObject createDateHeader(int currentAccount, MessageObject baseMsg, int stableId) {
+        TLRPC.Message dateMsg = new TLRPC.TL_message();
+        dateMsg.message = LocaleController.formatDateChat(baseMsg.messageOwner.date);
+        dateMsg.id = 0;
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(((long) baseMsg.messageOwner.date) * 1000);
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+        dateMsg.date = (int) (calendar.getTimeInMillis() / 1000);
+        MessageObject dateObj = new MessageObject(currentAccount, dateMsg, false, false);
+        dateObj.type = MessageObject.TYPE_DATE;
+        dateObj.contentType = 1;
+        dateObj.isDateObject = true;
+        dateObj.stableId = stableId;
+        return dateObj;
+    }
+
+
     static MessageObject createReplacementFor(int account, MessageObject old, MessageObject source) {
         TLRPC.Message message = copyMessage(source.messageOwner);
         message.id = old.getId();

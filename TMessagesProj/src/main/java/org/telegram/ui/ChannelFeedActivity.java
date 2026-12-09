@@ -22,11 +22,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.exteragram.messenger.feed.FeedConfig;
 import com.exteragram.messenger.feed.FeedController;
+import com.exteragram.messenger.feed.FeedChatIntegration;
 import com.exteragram.messenger.feed.FeedMessageUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.ChatMessageSharedResources;
@@ -41,8 +41,13 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
-import org.telegram.ui.Cells.TextCheckCell;
-import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Cells.ChatActionCell;
+import org.telegram.ui.Components.ChatSearchTabs;
+import com.exteragram.messenger.feed.ui.FeedCategoryTabsView;
+import com.exteragram.messenger.feed.ui.FeedCategoryEditActivity;
+import com.exteragram.messenger.feed.ui.FeedChannelsActivity;
+import com.exteragram.messenger.feed.FeedUiPreferences;
+import org.telegram.messenger.LocaleController;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ReactionsContainerLayout;
@@ -53,10 +58,17 @@ import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
  * actions always receive a separate real-ID message. Synthetic feed IDs are only
  * RecyclerView identities and are never submitted to Telegram APIs.
  */
-public class ChannelFeedActivity extends BaseFragment implements MainTabsActivity.TabFragmentDelegate, NotificationCenter.NotificationCenterDelegate {
+public class ChannelFeedActivity extends BaseFragment implements MainTabsActivity.TabFragmentDelegate, NotificationCenter.NotificationCenterDelegate, FeedChatIntegration.Host {
     private FeedController feed;
     private RecyclerListView list;
     private LinearLayoutManager layout;
+    private FeedCategoryTabsView categoryTabs;
+    private ChatSearchTabs categoryTabsHost;
+    private FeedChatIntegration integration;
+    private TextView pageDown;
+    private int nextRowStableId = 1;
+    private final HashMap<Integer, Integer> dateStableIds = new HashMap<>();
+    private int displayedTimeline = -1;
     private FeedAdapter adapter;
     private ChatMessageSharedResources sharedResources;
     private int bottomInset;
@@ -95,34 +107,41 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     }
 
     @Override public View createView(Context context) {
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setBackButtonImage(R.drawable.msg_channel);
         actionBar.setTitle(getString(R.string.MeeroChannelFeed));
         actionBar.setAllowOverlayTitle(true);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
                 if (id == -1) finishFragment();
                 else if (id == 1) openFeedSettings();
-                else if (id == 2) showCategories();
+                else if (id == 2) { integration.markAllRead(); updateRows(); }
             }
         });
-        actionBar.createMenu().addItem(2, R.drawable.msg_channel).setContentDescription(getString(R.string.MeeroFeedCategories));
+        actionBar.createMenu().addItem(2, R.drawable.msg_select).setContentDescription(getString(R.string.MeeroFeedMarkRead));
         actionBar.createMenu().addItem(1, R.drawable.msg_settings).setContentDescription(getString(R.string.MeeroFeedSettings));
         FrameLayout root = new FrameLayout(context) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 if (list != null) {
                     int top = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
-                    list.setPadding(0, top + dp(6), 0, Math.max(dp(92), bottomInset + dp(72)) + playerInset);
+                    list.setPadding(0, top + dp(56), 0, Math.max(dp(92), bottomInset + dp(72)) + playerInset);
+                    if (categoryTabsHost != null) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) categoryTabsHost.getLayoutParams();
+                        lp.topMargin = top;
+                    }
                 }
                 super.onMeasure(widthSpec, heightSpec);
             }
         };
         sharedResources = new ChatMessageSharedResources(context);
         fragmentView = root;
-        root.setBackgroundColor(getThemedColor(Theme.key_chat_wallpaper));
+        android.graphics.drawable.Drawable wallpaper = Theme.getCachedWallpaperNonBlocking();
+        if (wallpaper != null) root.setBackground(wallpaper.getConstantState() == null ? wallpaper : wallpaper.getConstantState().newDrawable().mutate());
+        else root.setBackgroundColor(getThemedColor(Theme.key_chat_wallpaper));
         list = new RecyclerListView(context, getResourceProvider());
         list.setClipToPadding(false);
         list.setPadding(0, dp(6), 0, dp(92)); // Capsule/mini-player clearance; tab count is unchanged.
-        layout = new LinearLayoutManager(context);
+        // FeedStore is newest-first; reverse layout places the newest post at the bottom, like exteraGram.
+        layout = new LinearLayoutManager(context, RecyclerView.VERTICAL, true);
         list.setLayoutManager(layout);
         list.setItemAnimator(null);
         restoreScroll = true;
@@ -136,14 +155,61 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         });
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (dy > 0 && layout.findLastVisibleItemPosition() >= rows.size() - 5) list.post(ChannelFeedActivity.this::loadOlder);
+                if (dy < 0 && layout.findLastVisibleItemPosition() >= rows.size() - 5) list.post(ChannelFeedActivity.this::loadOlder);
+                if (integration != null) integration.onScrolled(dy);
                 if (resumed) markVisibleRead();
             }
             @Override public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int state) {
-                if (state == RecyclerView.SCROLL_STATE_IDLE && resumed) markVisibleRead();
+                if (state == RecyclerView.SCROLL_STATE_IDLE && resumed) {
+                    markVisibleRead(); integration.onScrollAnimationFinished();
+                }
             }
         });
         root.addView(list, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        integration = new FeedChatIntegration(currentAccount, this, true);
+        pageDown = new TextView(context);
+        pageDown.setText("↓");
+        pageDown.setTextSize(20);
+        pageDown.setGravity(Gravity.CENTER);
+        pageDown.setTextColor(getThemedColor(Theme.key_chat_serviceText));
+        pageDown.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_chat_serviceBackground)));
+        pageDown.setContentDescription(getString(R.string.AccDescrGoDown));
+        pageDown.setVisibility(View.GONE);
+        pageDown.setOnClickListener(v -> {
+            if (!integration.scrollToUnreadDividerIfAbove()) list.smoothScrollToPosition(0);
+        });
+        root.addView(pageDown, LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 16, 116));
+
+        categoryTabsHost = new ChatSearchTabs(context);
+        categoryTabsHost.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_chat_inBubble)));
+        categoryTabs = new FeedCategoryTabsView(context, this, currentAccount, getResourceProvider(), new FeedCategoryTabsView.Delegate() {
+            @Override public void onCategorySelected(int id) {
+                saveScroll();
+                if (feed.selectCategory(id)) {
+                    feed.activateSelectedTimeline();
+                    restoreScroll = true;
+                    feed.loadInitial(classGuid, loadIndex++);
+                    updateRows();
+                }
+            }
+            @Override public void onCreateCategory() { presentFragment(new FeedCategoryEditActivity(0, true)); }
+            @Override public void onEditCategory(FeedConfig.Category category) { presentFragment(new FeedCategoryEditActivity(category.getId(), false)); }
+            @Override public void onHideCategory(FeedConfig.Category category) {
+                FeedConfig.getInstance(currentAccount).setCategoryHidden(category.getId(), true);
+                feed.notifyCategoriesChanged(); feed.activateSelectedTimeline(); applyFilterChange();
+            }
+            @Override public void onDeleteCategory(FeedConfig.Category category) {
+                FeedCategoryEditActivity.showDeleteDialog(ChannelFeedActivity.this, category, () -> {
+                    feed.activateSelectedTimeline(); applyFilterChange();
+                });
+            }
+        });
+        categoryTabs.attachTo(categoryTabsHost);
+        categoryTabsHost.setShown(1f);
+        root.addView(categoryTabsHost, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 50, Gravity.TOP, 7, 0, 7, 0));
+        getBaseSimpleGlass().setViews(root, list, actionBar, getResourceProvider());
+        actionBar.setupGlass(getBaseSimpleGlass().factory, org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.topPanelChatActivity(getResourceProvider()));
+
         if (!active) { feed.setUiActive(true); active = true; }
         updateRows();
         feed.loadInitial(classGuid, loadIndex++);
@@ -154,13 +220,20 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     @Override public void onResume() {
         super.onResume();
         if (!resumed) { resumed = true; feed.setUiResumed(true); }
-        feed.refreshReadState(() -> { if (!destroyed) updateRows(); });
+        feed.activateSelectedTimeline();
+        feed.applyConfigChange(ignored -> {
+            if (!destroyed) { feed.loadInitial(classGuid, loadIndex++); updateRows(); }
+        });
+        integration.setViewportActive(true);
+        integration.onHostResumed();
+        feed.refreshReadState(() -> { if (!destroyed) { updateRows(); integration.onReadStateRefreshed(); } });
         updateRows();
         scheduleRefresh();
     }
 
     @Override public void onPause() {
         saveScroll();
+        if (integration != null) integration.setViewportActive(false);
         if (resumed) { resumed = false; feed.setUiResumed(false); }
         AndroidUtilities.cancelRunOnUIThread(refreshRunnable);
         refreshPending = false;
@@ -170,6 +243,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     @Override public void onFragmentDestroy() {
         destroyed = true;
         saveScroll();
+        if (integration != null) integration.destroy();
         if (resumed) { resumed = false; feed.setUiResumed(false); }
         if (active) { feed.setUiActive(false); active = false; }
         AndroidUtilities.cancelRunOnUIThread(refreshRunnable);
@@ -211,48 +285,131 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     }
 
     private void updateRows() {
-        if (destroyed || adapter == null) return;
+        if (destroyed || adapter == null || integration == null) return;
         if (list.isComputingLayout()) { list.post(this::updateRows); return; }
-        rows.clear();
-        rows.addAll(feed.getStore().getVisibleMessages());
-        nativeMessages.clear();
-        adapter.notifyDataSetChanged();
-        FeedConfig.Category category = FeedConfig.getInstance(currentAccount).getSelectedCategory();
-        actionBar.setTitle(category == null ? getString(R.string.MeeroChannelFeed) : category.getTitle());
-        actionBar.setSubtitle(feed.getUnreadCount() > 0 ? getString(R.string.MeeroFeedUnread) + ": " + feed.getUnreadCount() : null);
-        if (restoreScroll && !rows.isEmpty()) {
+        boolean followNewest = !restoreScroll && !list.canScrollVertically(1);
+        if (displayedTimeline != feed.getActiveTimelineId() || restoreScroll) {
+            displayedTimeline = feed.getActiveTimelineId();
+            rows.clear();
+            nativeMessages.clear();
+            integration.resetUiState(true);
+            adapter.notifyDataSetChanged();
             restoreScroll = false;
-            FeedController.SavedScrollPosition saved = feed.getSavedScrollPosition();
-            if (saved != null) {
-                for (int i = 0; i < rows.size(); i++) {
-                    MessageObject m = rows.get(i);
-                    if (m.getDialogId() == saved.dialogId && m.getRealId() == saved.messageId) {
-                        layout.scrollToPositionWithOffset(i, saved.offsetTop); break;
-                    }
+        }
+        // Keep controller replacements (edits/reactions) while preserving upstream row identity and anchors.
+        for (int i = 0; i < rows.size(); i++) {
+            MessageObject row = rows.get(i);
+            if (!FeedMessageUtils.isPostRow(row)) continue;
+            MessageObject latest = feed.getMessage(row.getDialogId(), row.getRealId());
+            if (latest != null && latest != row) rows.set(i, latest);
+        }
+        nativeMessages.clear();
+        boolean hasPost = false;
+        for (MessageObject row : rows) if (FeedMessageUtils.isPostRow(row)) { hasPost = true; break; }
+        if (!hasPost) {
+            rows.clear();
+            ArrayList<MessageObject> initial = feed.getStore().getVisibleMessages();
+            for (int i = 0; i < initial.size(); i++) {
+                MessageObject row = initial.get(i);
+                materializeRow(row); rows.add(row);
+                if (i + 1 == initial.size() || initial.get(i + 1).dateKeyInt != row.dateKeyInt) {
+                    rows.add(FeedMessageUtils.createDateHeader(currentAccount, row, stableIdForDateHeader(row.dateKeyInt)));
                 }
+            }
+        } else {
+            integration.reconcileWithStore();
+        }
+        adapter.notifyDataSetChanged();
+        integration.onMessagesLoaded();
+        actionBar.setTitle(getString(R.string.MeeroChannelFeed));
+        int unread = FeedUiPreferences.getShowFeedUnreadCounter() ? feed.getUnreadCount() : 0;
+        actionBar.setSubtitle(unread > 0 ? getString(R.string.MeeroFeedUnread) + ": " + unread : null);
+        if (categoryTabs != null) {
+            categoryTabs.setSelectedCategory(feed.getActiveTimelineId()); categoryTabs.update();
+        }
+        if (followNewest) layout.scrollToPositionWithOffset(0, 0);
+        list.post(this::markVisibleRead);
+    }
+
+    private void saveScroll() {
+        if (integration != null && feed != null) integration.saveScrollPosition(feed.getActiveTimelineId());
+    }
+
+    private void markVisibleRead() {
+        if (!resumed || list == null || integration == null) return;
+        integration.onVisiblePartInvalidated();
+        boolean atNewest = !list.canScrollVertically(1);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View view = list.getChildAt(i);
+            int position = list.getChildAdapterPosition(view);
+            if (position < 0 || position >= rows.size()) continue;
+            MessageObject row = rows.get(position);
+            if (FeedMessageUtils.isPostRow(row) && view.getBottom() > list.getPaddingTop()
+                    && view.getTop() < list.getHeight() - list.getPaddingBottom()) {
+                integration.onPostCellVisible(row, view.getBottom() <= list.getHeight() - list.getPaddingBottom(), atNewest);
             }
         }
     }
 
-    private void saveScroll() {
-        if (layout == null || feed == null) return;
-        int index = layout.findFirstVisibleItemPosition();
-        if (index < 0 || index >= rows.size()) return;
-        MessageObject m = rows.get(index);
-        View child = layout.findViewByPosition(index);
-        feed.saveScrollPosition(feed.getActiveTimelineId(), m.getDialogId(), m.getRealId(), child == null ? 0 : child.getTop() - list.getPaddingTop());
+    @Override public ArrayList<MessageObject> getMessages() { return rows; }
+    @Override public boolean isListReady() { return list != null && adapter != null; }
+    @Override public void notifyMessageRemoved(int i) { adapter.notifyItemRemoved(i); }
+    @Override public void notifyMessageInserted(int i) { adapter.notifyItemInserted(i); }
+    @Override public void notifyAllMessagesChanged() { adapter.notifyDataSetChanged(); }
+    @Override public void scrollToMessage(int i, int offset) { layout.scrollToPositionWithOffset(i, offset); }
+    @Override public void scrollToMessageAnimated(int i, int offset) { list.smoothScrollToPosition(i); }
+    @Override public int getLastVisibleMessageIndex() {
+        int i = layout.findLastVisibleItemPosition(); return i < 0 ? Integer.MIN_VALUE : i;
     }
-
-    private void markVisibleRead() {
-        // Never mark a prefetched/off-screen row read.
-        if (!resumed || list == null || !list.isShown()) return;
-        int first = Math.max(0, layout.findFirstVisibleItemPosition());
-        int last = Math.min(rows.size() - 1, layout.findLastVisibleItemPosition());
-        for (int i = first; i <= last; i++) {
-            View child = layout.findViewByPosition(i);
-            if (child != null && child.getBottom() > list.getPaddingTop() && child.getTop() < list.getHeight() - list.getPaddingBottom()) feed.onPostSeen(rows.get(i));
+    @Override public int getNewestVisibleMessageIndex() {
+        int i = layout.findFirstVisibleItemPosition(); return i < 0 ? Integer.MIN_VALUE : i;
+    }
+    @Override public boolean canScrollToNewer() { return list.canScrollVertically(1); }
+    @Override public int getDistanceToNewerPx() {
+        return list.canScrollVertically(1) ? Math.max(dp(200), list.computeVerticalScrollRange() - list.computeVerticalScrollOffset() - list.computeVerticalScrollExtent()) : 0;
+    }
+    @Override public boolean isListScrollIdle() { return list.getScrollState() == RecyclerView.SCROLL_STATE_IDLE; }
+    @Override public boolean isScrollAnimationRunning() { return list.getScrollState() == RecyclerView.SCROLL_STATE_SETTLING; }
+    @Override public void setPagedownCount(int count) { if (pageDown != null) pageDown.setText(count > 0 ? count + " ↓" : "↓"); }
+    @Override public void setPagedownButtonVisible(boolean visible) { if (pageDown != null) pageDown.setVisibility(visible ? View.VISIBLE : View.GONE); }
+    @Override public boolean isPagedownButtonVisible() { return pageDown != null && pageDown.getVisibility() == View.VISIBLE; }
+    @Override public void invalidateVisiblePart() { if (list != null) list.post(this::markVisibleRead); }
+    @Override public int nextStableId() { return nextRowStableId++; }
+    @Override public boolean isFirstLoadComplete() { return !feed.isLoading(); }
+    @Override public void reloadFeed() { restoreScroll = true; feed.loadInitial(classGuid, loadIndex++); updateRows(); }
+    @Override public void requestOlderFeedPage() { if (list != null) list.post(this::loadOlder); }
+    @Override public FeedChatIntegration.ScrollAnchor captureScrollAnchor() {
+        if (layout == null) return null;
+        for (int i = layout.findFirstVisibleItemPosition(); i >= 0 && i < rows.size(); i++) {
+            MessageObject row = rows.get(i);
+            View view = layout.findViewByPosition(i);
+            if (FeedMessageUtils.isPostRow(row) && view != null) return new FeedChatIntegration.ScrollAnchor(row,
+                list.getHeight() - list.getPaddingBottom() - view.getBottom());
+        }
+        return null;
+    }
+    @Override public void restoreScrollAnchor(FeedChatIntegration.ScrollAnchor anchor) {
+        if (anchor == null) return;
+        int i = rows.indexOf(anchor.row);
+        if (i >= 0) layout.scrollToPositionWithOffset(i, anchor.offsetTop);
+    }
+    @Override public void materializeRow(MessageObject row) { row.stableId = nextStableId(); }
+    @Override public void dematerializeRow(MessageObject row) { nativeMessages.clear(); }
+    @Override public void deleteRows(ArrayList<Integer> ids) {
+        HashSet<Integer> deleted = new HashSet<>(ids);
+        for (int i = rows.size() - 1; i >= 0; i--) if (FeedMessageUtils.isPostRow(rows.get(i)) && deleted.contains(rows.get(i).getId())) {
+            rows.remove(i); adapter.notifyItemRemoved(i);
         }
     }
+    @Override public int stableIdForDateHeader(int dateKey) {
+        Integer id = dateStableIds.get(dateKey);
+        if (id == null) { id = nextStableId(); dateStableIds.put(dateKey, id); }
+        return id;
+    }
+    @Override public void onFeedListChanged() { nativeMessages.clear(); }
+    @Override public void showEmptyFeedState() { if (adapter != null) adapter.notifyDataSetChanged(); }
+    @Override public void showEmptyFeedProgress() { if (adapter != null) adapter.notifyDataSetChanged(); }
+    @Override public BaseFragment getFragment() { return this; }
 
     private MessageObject nativeMessage(MessageObject source) {
         String key = source.getDialogId() + ":" + source.getRealId();
@@ -289,7 +446,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         if (message.isMusic()) {
             ArrayList<MessageObject> playlist = new ArrayList<>();
             // Native playlist history loaders expect a single source dialog.
-            for (MessageObject row : rows) if (row.getDialogId() == message.getDialogId() && row.isMusic()) playlist.add(nativeMessage(row));
+            for (MessageObject row : rows) if (row != null && row.getDialogId() == message.getDialogId() && row.isMusic()) playlist.add(nativeMessage(row));
             return MediaController.getInstance().setPlaylist(playlist, message, 0);
         }
         if (message.isVoice() || message.isRoundVideo()) return MediaController.getInstance().playMessage(message);
@@ -387,21 +544,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         }
     }
 
-    public void openFeedSettings() {
-        if (getParentActivity() == null) return;
-        FeedConfig config = FeedConfig.getInstance(currentAccount);
-        showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(R.string.MeeroFeedSettings))
-                .setItems(new CharSequence[]{getString(R.string.MeeroFeedRefresh), getString(R.string.MeeroFeedChannels),
-                        (config.isIncludeArchived() ? "✓ " : "") + getString(R.string.MeeroFeedArchived),
-                        getString(R.string.MeeroFeedCategories), getString(R.string.MeeroFeedManageCategories), getString(R.string.MeeroFeedMarkRead)}, (dialog, which) -> {
-                    if (which == 0) { failed = false; scheduleRefresh(); }
-                    else if (which == 1) chooseChannels(null, null);
-                    else if (which == 2) { config.setIncludeArchived(!config.isIncludeArchived()); applyFilterChange(); }
-                    else if (which == 3) showCategories();
-                    else if (which == 4) manageCategories();
-                    else { feed.markAllRead(); updateRows(); }
-                }).setNegativeButton(getString(R.string.Cancel), null).create());
-    }
+    public void openFeedSettings() { presentFragment(new FeedChannelsActivity()); }
 
     private void applyFilterChange() {
         if (destroyed) return;
@@ -413,121 +556,18 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         });
     }
 
-    private void showCategories() {
-        if (getParentActivity() == null) return;
-        List<FeedConfig.Category> categories = FeedConfig.getInstance(currentAccount).getVisibleCategories();
-        CharSequence[] names = new CharSequence[categories.size() + 2];
-        names[0] = getString(R.string.MeeroFeedAll);
-        for (int i = 0; i < categories.size(); i++) names[i + 1] = categories.get(i).getTitle();
-        names[names.length - 1] = getString(R.string.MeeroFeedNewCategory);
-        showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(R.string.MeeroFeedCategories))
-                .setItems(names, (dialog, which) -> {
-                    if (which == names.length - 1) { editCategory(null); return; }
-                    saveScroll();
-                    if (feed.selectCategory(which == 0 ? 0 : categories.get(which - 1).getId())) {
-                        feed.activateSelectedTimeline();
-                        restoreScroll = true; feed.loadInitial(classGuid, loadIndex++); updateRows();
-                    }
-                }).setNegativeButton(getString(R.string.Cancel), null).create());
-    }
-
-    private void manageCategories() {
-        if (getParentActivity() == null) return;
-        List<FeedConfig.Category> categories = FeedConfig.getInstance(currentAccount).getCategories();
-        if (categories.isEmpty()) { editCategory(null); return; }
-        CharSequence[] names = new CharSequence[categories.size()];
-        for (int i = 0; i < names.length; i++) names[i] = categories.get(i).getTitle();
-        showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(R.string.MeeroFeedManageCategories))
-                .setItems(names, (dialog, which) -> {
-                    FeedConfig.Category category = categories.get(which);
-                    showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(category.getTitle())
-                            .setItems(new CharSequence[]{getString(R.string.MeeroFeedEditCategory), getString(R.string.MeeroFeedDeleteCategory)}, (d, action) -> {
-                                if (action == 0) editCategory(category);
-                                else {
-                                    showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(R.string.MeeroFeedDeleteCategory))
-                                            .setMessage(category.getTitle()).setPositiveButton(getString(R.string.Delete), (confirm, button) -> {
-                                                FeedConfig.getInstance(currentAccount).deleteCategory(category.getId());
-                                                feed.activateSelectedTimeline(); applyFilterChange();
-                                            }).setNegativeButton(getString(R.string.Cancel), null).create());
-                                }
-                            }).setNegativeButton(getString(R.string.Cancel), null).create());
-                }).setNegativeButton(getString(R.string.Cancel), null).create());
-    }
-
-    private void editCategory(FeedConfig.Category category) {
-        if (getParentActivity() == null) return;
-        EditTextBoldCursor input = new EditTextBoldCursor(getParentActivity());
-        input.setTextSize(18); input.setSingleLine(true);
-        input.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
-        input.setHintTextColor(getThemedColor(Theme.key_dialogTextHint));
-        input.setHint(getString(R.string.MeeroFeedCategoryName));
-        input.setPadding(dp(24), dp(12), dp(24), dp(12));
-        if (category != null) input.setText(category.getTitle());
-        showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(category == null ? R.string.MeeroFeedNewCategory : R.string.MeeroFeedEditCategory))
-                .setView(input).setPositiveButton(getString(R.string.Next), (dialog, which) -> {
-                    String title = input.getText().toString().trim();
-                    if (!title.isEmpty()) chooseChannels(category, title);
-                }).setNegativeButton(getString(R.string.Cancel), null).create());
-    }
-
-    private void chooseChannels(FeedConfig.Category category, String title) {
-        if (getParentActivity() == null) return;
-        feed.loadChannels(true, (channels, includedCount, loadFailed, snapshot) -> {
-            if (destroyed || getParentActivity() == null) return;
-            if (loadFailed) {
-                showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(R.string.MeeroFeedChannels))
-                        .setMessage(getString(R.string.MeeroFeedFailed)).setPositiveButton(getString(R.string.OK), null).create());
-                return;
-            }
-            FeedConfig config = FeedConfig.getInstance(currentAccount);
-            HashSet<Long> selected = new HashSet<>();
-            for (TLRPC.Chat channel : channels) {
-                long did = -channel.id;
-                if (title == null ? !config.isExcluded(did) : category != null && category.getChannels().contains(did)) selected.add(did);
-            }
-            RecyclerListView chooser = new RecyclerListView(getParentActivity(), getResourceProvider());
-            chooser.setLayoutManager(new LinearLayoutManager(getParentActivity()));
-            chooser.setAdapter(new RecyclerListView.SelectionAdapter() {
-                @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return true; }
-                @Override public int getItemCount() { return channels.size(); }
-                @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
-                    TextCheckCell cell = new TextCheckCell(parent.getContext());
-                    cell.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                    return new RecyclerListView.Holder(cell);
-                }
-                @Override public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
-                    TLRPC.Chat chat = channels.get(position);
-                    ((TextCheckCell) holder.itemView).setTextAndCheck(chat.title, selected.contains(-chat.id), position < channels.size() - 1);
-                }
-            });
-            chooser.setOnItemClickListener((view, position) -> {
-                long did = -channels.get(position).id;
-                if (!selected.remove(did)) selected.add(did);
-                ((TextCheckCell) view).setChecked(selected.contains(did));
-            });
-            if (channels.isEmpty()) {
-                showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(getString(R.string.MeeroFeedChannels))
-                        .setMessage(getString(R.string.MeeroFeedEmpty)).setPositiveButton(getString(R.string.OK), null).create());
-                return;
-            }
-            showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(title == null ? getString(R.string.MeeroFeedChannels) : title)
-                    .setView(chooser, dp(360)).setPositiveButton(getString(R.string.Save), (dialog, which) -> {
-                        if (title == null) {
-                            for (TLRPC.Chat channel : channels) config.setExcluded(-channel.id, !selected.contains(-channel.id));
-                        } else {
-                            config.saveCategory(category == null ? 0 : category.getId(), title, category == null ? 0 : category.getEmojiId(), selected);
-                            feed.notifyCategoriesChanged();
-                        }
-                        applyFilterChange();
-                    }).setNegativeButton(getString(R.string.Cancel), null).create());
-        });
-    }
-
     private final class FeedAdapter extends RecyclerListView.SelectionAdapter {
+        FeedAdapter() { setHasStableIds(true); }
+        @Override public long getItemId(int position) { return position < rows.size() ? rows.get(position).stableId : Long.MIN_VALUE; }
         @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return holder.getItemViewType() == 1; }
         @Override public int getItemCount() { return rows.size() + 1; }
-        @Override public int getItemViewType(int position) { return position < rows.size() ? 0 : 1; }
+        @Override public int getItemViewType(int position) { return position >= rows.size() ? 1 : !FeedMessageUtils.isPostRow(rows.get(position)) ? 2 : 0; }
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
+            if (type == 2) {
+                ChatActionCell service = new ChatActionCell(parent.getContext(), false, getResourceProvider());
+                service.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(service);
+            }
             if (type == 1) {
                 TextView footer = new TextView(parent.getContext());
                 footer.setGravity(Gravity.CENTER); footer.setTextSize(14);
@@ -566,6 +606,11 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
                 int text = feed.isLoading() ? R.string.MeeroFeedLoading : failed ? R.string.MeeroFeedFailed : rows.isEmpty() ? R.string.MeeroFeedEmpty : feed.getStore().isEndReached() ? R.string.MeeroFeedEnd : R.string.MeeroFeedMore;
                 ((TextView) holder.itemView).setText(getString(text));
                 return;
+            }
+            if (!FeedMessageUtils.isPostRow(rows.get(position))) {
+                MessageObject service = rows.get(position);
+                ((ChatActionCell) holder.itemView).setCustomText(service.type == MessageObject.TYPE_LOADING
+                        ? getString(R.string.UnreadMessages) : service.messageText); return;
             }
             ChatMessageCell cell = (ChatMessageCell) holder.itemView;
             MessageObject message = nativeMessage(rows.get(position));

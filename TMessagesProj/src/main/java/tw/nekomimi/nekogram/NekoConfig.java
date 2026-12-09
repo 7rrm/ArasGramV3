@@ -115,6 +115,8 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
     public static ConfigItem meeroNewsTab = addConfig("meeroNewsTab", configTypeBool, false);
     // 0 contacts, 1 channel feed, 2 news; migrate the old News switch once.
     public static ConfigItem meeroSecondTab = addConfig("meeroSecondTab", configTypeInt, -1);
+    public static ConfigItem meeroFeedWidePosts = addConfig("meeroFeedWidePosts", configTypeBool, true);
+    public static ConfigItem meeroFeedUnreadCounter = addConfig("meeroFeedUnreadCounter", configTypeBool, true);
     public static ConfigItem meeroDialogsStyle = addConfig("meeroDialogsStyle", configTypeBool, true);
     public static ConfigItem meeroIosIcons = addConfig("meeroIosIcons", configTypeBool, true);
     public static ConfigItem meeroIosSounds = addConfig("meeroIosSounds", configTypeBool, true);

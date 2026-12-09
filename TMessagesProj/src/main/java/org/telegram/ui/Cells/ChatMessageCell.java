@@ -1617,6 +1617,22 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public int sideMenuWidth;
 
     public int backgroundWidth = 100;
+    private boolean feedWidePost;
+    private int feedMeasuredWidth;
+
+    private static boolean isFeedWidePost(MessageObject message) {
+        return message != null && message.searchType == ChatActivity.SEARCH_FEED
+                && !message.isSponsored() && !message.isOutOwner()
+                && tw.nekomimi.nekogram.NekoConfig.meeroFeedWidePosts.Bool()
+                && message.messageOwner != null && message.messageOwner.post;
+    }
+
+    private int feedWideBubbleWidth() {
+        // Pinned exteraGram WidePosts#getBubbleRight: available width minus 9dp.
+        int width = feedMeasuredWidth > 0 ? feedMeasuredWidth : getParentWidth();
+        return Math.max(dp(120), width - dp(18));
+    }
+
     private boolean hasNewLineForTime;
 
     public int layoutWidth;
@@ -6897,6 +6913,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public MultiLayoutTypingAnimator botDraftTypingAnimator;
 
     private void setMessageContent(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat, boolean lastInChatList) {
+        boolean nextFeedWide = isFeedWidePost(messageObject);
+        if (feedWidePost != nextFeedWide) messageObject.forceUpdate = true;
+        feedWidePost = nextFeedWide;
+        messageObject.setWidePostsTextWidth(feedWidePost && groupedMessages == null
+                && !messageObject.shouldDrawWithoutBackground() ? Math.max(dp(10), feedWideBubbleWidth() - dp(31)) : 0);
+
         if (messageObject.checkLayout() || currentPosition != null && lastHeight != AndroidUtilities.displaySize.y) {
             currentMessageObject = null;
         }
@@ -10641,6 +10663,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     blurredPhotoImage.setImageBitmap(Utilities.stackBlurBitmapMax(photoImage.getBitmap(), currentMessageObject.isRoundVideo()));
                     blurredPhotoImage.setColorFilter(getFancyBlurFilter());
                 }
+                if (feedWidePost && currentPosition == null && photoWidth > 0 && photoHeight > 0
+                        && (messageObject.isPhoto() || messageObject.isVideo() || messageObject.isGif())
+                        && !messageObject.isRoundVideo()) {
+                    int expandedWidth = Math.max(dp(120), feedWideBubbleWidth() - dp(mediaBackground ? 0 : 9));
+                    photoHeight = Math.max(dp(1), Math.round(photoHeight * (expandedWidth / (float) photoWidth)));
+                    photoWidth = expandedWidth;
+                    backgroundWidth = feedWideBubbleWidth();
+                }
                 setMessageObjectInternal(messageObject);
 
                 if (drawForwardedName && messageObject.needDrawForwarded() && (currentPosition == null || currentPosition.minY == 0)) {
@@ -11541,6 +11571,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         transitionParams.updatePhotoImageX = true;
 
         highlightCaptionToSetStart = highlightCaptionToSetEnd = -1;
+        if (feedWidePost && currentMessagesGroup == null && !messageObject.shouldDrawWithoutBackground()) {
+            backgroundWidth = feedWideBubbleWidth();
+        }
 
         updateFlagSecure();
     }
@@ -13948,6 +13981,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int measuredFeedWidth = MeasureSpec.getSize(widthMeasureSpec);
+        if (feedWidePost && measuredFeedWidth > 0 && feedMeasuredWidth != measuredFeedWidth) {
+            feedMeasuredWidth = measuredFeedWidth;
+            if (currentMessageObject != null) currentMessageObject.forceUpdate = true;
+            forceResetMessageObject();
+        }
         if (currentMessageObject != null && (currentMessageObject.checkLayout() || lastHeight != AndroidUtilities.displaySize.y)) {
             inLayout = true;
             MessageObject messageObject = currentMessageObject;
@@ -19053,6 +19092,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     protected boolean checkNeedDrawShareButton(MessageObject messageObject) {
+        if (isFeedWidePost(messageObject)) return false;
         if (!messageObject.isSaved && NaConfig.INSTANCE.getHideShareButtonInChannel().Bool()) return false;
         if (currentMessageObject.isAyuDeleted()) return false;
         if (isReportChat) return false;
@@ -20335,6 +20375,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     protected boolean isNeedAuthorName() {
+        if (currentMessageObject != null && currentMessageObject.searchType == ChatActivity.SEARCH_FEED
+                && !currentMessageObject.isAnyKindOfSticker() && !currentMessageObject.isRoundVideo()) return true;
         if (currentMessageObject.forceAvatar || currentMessageObject.getDialogId() == UserObject.VERIFY && currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.fwd_from != null) {
             return true;
         }
@@ -20366,6 +20408,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private String getAuthorName() {
+        if (currentMessageObject != null && currentMessageObject.searchType == ChatActivity.SEARCH_FEED) {
+            TLRPC.Chat feedChannel = MessagesController.getInstance(currentAccount).getChat(-currentMessageObject.getDialogId());
+            if (feedChannel != null) return feedChannel.title;
+        }
         if (currentUser != null) {
             return UserObject.getUserName(currentUser);
         } else if (currentChat != null) {
@@ -29317,6 +29363,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public boolean needDrawAvatar() {
+        if (feedWidePost) return false;
         if (isCompactIn()) {
             // compact mode draws the avatar next to the name instead of at the side
             return false;
