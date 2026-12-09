@@ -288,16 +288,6 @@ public final class MeeroCore {
     /* batch 3C: motion/engine family brain (sealed table dom 'C') */
     public static native boolean nMotionReady();
 
-    public static native int[] nMixerAccents();
-
-    public static native int[] nMixerBackgrounds();
-
-    public static native int[] nMixerInBubble();
-
-    public static native int[] nMixerColors();
-
-    public static native float[] nMixerRecipe();
-
     public static native String[] nFonts();
 
     public static native float[] nJanitorPolicy();

@@ -189,7 +189,6 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     // Appearance
     private final AbstractConfigCell headerAppearance = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.Appearance)));
     private final AbstractConfigCell typefaceRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.typeface));
-    private final AbstractConfigCell newsTabRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroNewsTab, null, getString(R.string.MeeroNewsTab)));
     private final AbstractConfigCell hideDividers = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideDividers()));
     private final AbstractConfigCell alwaysShowDownloadIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getAlwaysShowDownloadIcon()));
     private final AbstractConfigCell showStickersInTopLevelRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowStickersRowToplevel()));
@@ -266,6 +265,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     // Main Tabs
     private final AbstractConfigCell headerMainTabs = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.MainTabsSettingsHeader)));
     private final AbstractConfigCell hideTitlesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMainTabsHideTitles()));
+    private final AbstractConfigCell newsTabRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroNewsTab, null, getString(R.string.MeeroNewsTab)));
     private final AbstractConfigCell hideContactsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMainTabsHideContacts()));
     private final AbstractConfigCell hideBottomNavigationBarRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideBottomNavigationBar()));
     private final AbstractConfigCell dividerMainTabs = cellGroup.appendCell(new ConfigCellDivider());
@@ -672,6 +672,7 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
                 cellGroup.rows.remove(hideTitlesRow);
                 cellGroup.rows.remove(hideContactsRow);
             }
+            placeNewsAfterTitles();
             return;
         }
         boolean changed = false;
@@ -702,9 +703,22 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
                 changed = true;
             }
         }
+        if (placeNewsAfterTitles()) {
+            changed = true;
+            listAdapter.notifyDataSetChanged();
+        }
         if (changed) {
             addRowsToMap(cellGroup);
         }
+    }
+
+    private boolean placeNewsAfterTitles() {
+        final int titlesIndex = cellGroup.rows.indexOf(hideTitlesRow);
+        final int newsIndex = cellGroup.rows.indexOf(newsTabRow);
+        if (titlesIndex < 0 || newsIndex < 0 || newsIndex == titlesIndex + 1) return false;
+        cellGroup.rows.remove(newsTabRow);
+        cellGroup.rows.add(cellGroup.rows.indexOf(hideTitlesRow) + 1, newsTabRow);
+        return true;
     }
 
     private boolean shouldShowPersian() {

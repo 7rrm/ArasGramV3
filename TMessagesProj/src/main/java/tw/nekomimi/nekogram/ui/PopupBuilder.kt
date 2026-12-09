@@ -52,14 +52,14 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
 
         try {
 
-            redrawPopup(MeeroGlassTheme.sheetBg())
+            redrawPopup(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground))
 
             // v132 drew a gradient EdgeRing as the popup's foreground. The
             // iOS Sheet has no ring at all - clear it so a popup re-shown
             // after a theme change never keeps a stale ring.
             getPopupLayout().foreground = null
 
-            val hairColor = if (MeeroGlassTheme.isNight()) 0x268C8CA0 else 0x1F141428
+            val hairColor = if (Theme.isCurrentThemeDark()) 0x268C8CA0 else 0x1F141428
 
             for (i in 0 until itemViews.size) {
 
@@ -69,7 +69,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
                 // Press feedback is its own layer, the separator sits on top
                 // of it so a pressed row's tint runs underneath the hairline
                 // exactly like iOS draws it. Last row carries no separator.
-                val press = Theme.createSelectorDrawable(MeeroGlassTheme.press(), 1)
+                val press = Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 1)
                 tv.background = if (i < itemViews.size - 1) {
                     LayerDrawable(arrayOf(press, Hairline(hairColor)))
                 } else {
@@ -84,7 +84,7 @@ class PopupBuilder @JvmOverloads constructor(anchor: View, dialog: Boolean = fal
                     tv.compoundDrawablePadding = AndroidUtilities.dp(8f)
                     tv.setCompoundDrawablesRelative(null, null, mark, null)
                 } else {
-                    tv.setTextColor(MeeroGlassTheme.ink())
+                    tv.setTextColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuItem))
                     tv.paint.isFakeBoldText = false
                     tv.setCompoundDrawablesRelative(null, null, null, null)
                 }

@@ -113,10 +113,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     private int hunterRow;
     /** MeeroX v105: keyword alert + view-once guard entries. */
     private int keywordRow;
-    /** MeeroX v161: theme mixer entry (his approved pick). v232: the smart
-     * folders entry went away on his order («احذف ميزة المجلدات الذكية»)
-     * after the page exited the app on press. */
-    private int mixerRow;
+
     private int onceGuardRow;
     /** MeeroX v106: chat lock entry. */
     private int lockRow;
@@ -156,7 +153,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         iosHeroRow = iosGapOne = iosGapTwo = iosGapThree = iosFooterRow = -1;
         if (iosRowsMode) {
             // Root is now category navigation. Subpages retain the original feature callbacks.
-            meeroRow = autoReplyRow = autoPostRow = userBotRow = activityStatsRow = watchRow = hunterRow = keywordRow = mixerRow = onceGuardRow = lockRow = generalRow = translatorRow = chatRow = passcodeRow = experimentRow = fontsRow = categoriesEndRow = importSettingsRow = exportSettingsRow = resetSettingsRow = appRestartRow = nSettingsEndRow = aboutRow = -1;
+            meeroRow = autoReplyRow = autoPostRow = userBotRow = activityStatsRow = watchRow = hunterRow = keywordRow = onceGuardRow = lockRow = generalRow = translatorRow = chatRow = passcodeRow = experimentRow = fontsRow = categoriesEndRow = importSettingsRow = exportSettingsRow = resetSettingsRow = appRestartRow = nSettingsEndRow = aboutRow = -1;
             meeroHeaderCategories = meeroHeaderData = meeroHeaderInfo = -1;
             java.util.Arrays.fill(organizedRows, -1);
             iosHeroRow = organizedCategory == 0 ? addRow() : -1;
@@ -173,7 +170,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                 resetSettingsRow = addRow(); appRestartRow = addRow();
                 organizedAboutGap = addRow(); organizedAboutHeader = addRow(); aboutRow = addRow();
             } else if (organizedCategory == 1) {
-                meeroRow = addRow(); generalRow = addRow(); mixerRow = addRow(); fontsRow = addRow();
+                meeroRow = addRow(); generalRow = addRow(); fontsRow = addRow();
             } else if (organizedCategory == 2) {
                 generalRow = addRow(); chatRow = addRow();
             } else if (organizedCategory == 3) {
@@ -201,7 +198,6 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         watchRow = addRow();
         hunterRow = addRow();
         keywordRow = addRow();
-        mixerRow = addRow();
         onceGuardRow = addRow();
         lockRow = addRow();
         generalRow = addRow();
@@ -662,8 +658,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new MeeroDeleteHunterActivity());
         } else if (position == keywordRow) {
             presentFragment(new MeeroKeywordAlertActivity());
-        } else if (position == mixerRow) {
-            presentFragment(new MeeroThemeMixerActivity());
+
         } else if (position == onceGuardRow) {
             // MeeroX v109: legal/religious consent first (user-requested) -
             // "موافق" opens the screen and is remembered; any declined entry
@@ -803,8 +798,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                         textCell.setTextAndIcon(MeeroStrings.s(128), R.drawable.baseline_delete_forever_24, true);
                     } else if (position == keywordRow) {
                         textCell.setTextAndIcon(MeeroStrings.s(162), R.drawable.msg_search_solar, true);
-                    } else if (position == mixerRow) {
-                        textCell.setTextAndIcon(MeeroStrings.s(336), R.drawable.filter_palette_solar, true);
+
                     } else if (position == onceGuardRow) {
                         textCell.setTextAndIcon(getString(R.string.MeeroOnceTitle), R.drawable.msg_download_solar, true);
                     } else if (position == lockRow) {
@@ -856,7 +850,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                     position == chatRow || position == generalRow || position == passcodeRow || position == experimentRow || position == translatorRow ||
                     position == autoReplyRow || position == autoPostRow || position == userBotRow ||
                     position == activityStatsRow || position == watchRow || position == hunterRow ||
-                    position == keywordRow || position == mixerRow ||
+                    position == keywordRow ||
                     position == onceGuardRow || position == lockRow ||
                     position == fontsRow ||
                     position == importSettingsRow || position == exportSettingsRow || position == resetSettingsRow || position == appRestartRow ||

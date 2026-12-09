@@ -14293,7 +14293,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                                 attachButtonAnimator = null;
                             }
                             if (sideButtons != null && (!NekoConfig.useChatAttachMediaMenu.Bool() || isStories)) {
-                                sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+                                sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, shouldShowFloatingAttach(captionNearAttach), true);
                                 if (attachButton != null) {
                                     // MeeroX v134: iOS keeps the attach circle while typing.
                                     final boolean meeroHide = captionNearAttach && !meeroKeepAttachVisible();
@@ -14475,7 +14475,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             updateFieldRight(0);
 
                             if (sideButtons != null) {
-                                sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach, true);
+                                sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, shouldShowFloatingAttach(captionNearAttach), true);
                                 if (attachButton != null) {
                                     // MeeroX v134: iOS keeps the attach circle while typing.
                                     final boolean meeroHide = captionNearAttach && !meeroKeepAttachVisible();
@@ -14507,7 +14507,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             } else {
                 if (sideButtons != null && (!NekoConfig.useChatAttachMediaMenu.Bool() || isStories)) {
-                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !voiceLiveClipActive(), true);
+                    sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, shouldShowFloatingAttach(captionNearAttach), true);
                     if (attachButton != null) {
                         if (attachButtonAnimator != null) {
                             attachButtonAnimator.cancel();
@@ -22484,6 +22484,13 @@ public class ChatActivityEnterView extends FrameLayout implements
      * button lives in its transplanted wrap. Record/voice and slow-mode
      * flows keep the stock hide - those legitimately replace the composer.
      */
+    private boolean shouldShowFloatingAttach(boolean captionNearAttach) {
+        final boolean commentComposer = parentFragment != null
+                && (parentFragment.isComments || parentFragment.isReplyChatComment());
+        return captionNearAttach && !voiceLiveClipActive()
+                && !(commentComposer && meeroKeepAttachVisible());
+    }
+
     private boolean meeroKeepAttachVisible() {
         return meeroAttachWrap != null;
     }
@@ -22930,7 +22937,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         final boolean captionNearAttach = sideButtons != null && isCaptionNearAttach();
         final boolean inInput = sideButtons != null && !captionNearAttach;
         if (sideButtons != null) {
-            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, captionNearAttach && !voiceLiveClipActive(), true);
+            sideButtons.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_ATTACH, shouldShowFloatingAttach(captionNearAttach), true);
         }
         if (attachButtonAnimator != null) {
             attachButtonAnimator.cancel();

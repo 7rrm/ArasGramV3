@@ -118,7 +118,6 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
     public static ConfigItem meeroIosSounds = addConfig("meeroIosSounds", configTypeBool, true);
     public static ConfigItem meeroGlassBorders = addConfig("meeroGlassBorders", configTypeBool, true);
     public static ConfigItem meeroIosLoading = addConfig("meeroIosLoading", configTypeBool, true);
-    public static ConfigItem meeroIosCode = addConfig("meeroIosCode", configTypeBool, true);
     public static ConfigItem meeroIosIntro = addConfig("meeroIosIntro", configTypeBool, true);
     // v207 (owner order: "زيله منحتاجه اصلا"): the v205 meeroChatHeaderAvatar
     // switch is REMOVED - key, settings row and ChatAvatarContainer hook.
@@ -149,7 +148,6 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
     public static ConfigItem meeroSepFade = addConfig("meeroSepFade", configTypeBool, true);
     public static ConfigItem meeroFlexWidth = addConfig("meeroFlexWidth", configTypeBool, true);
     public static ConfigItem meeroAmoledBubbles = addConfig("meeroAmoledBubbles", configTypeBool, true);
-    public static ConfigItem meeroUnifiedRadii = addConfig("meeroUnifiedRadii", configTypeBool, true);
     // MeeroX v164 (his two approved picks from preview-ideas-v164):
     // 1. AMOLED bubble edge - a faint 1px hairline around pure-black
     //    incoming bubbles so they separate from true-black backgrounds.
@@ -174,11 +172,6 @@ public static ConfigItem unreadBadgeOnBackButton = addConfig("unreadBadgeOnBackB
     public static ConfigItem meeroJanitorLastRun = addConfig("meeroJanitorLastRun", configTypeLong, 0L);
     // Bytes freed by the last automatic pass, shown as the "freed X" report.
     public static ConfigItem meeroJanitorFreed = addConfig("meeroJanitorFreed", configTypeLong, 0L);
-    // MeeroX v161: Theme Mixer composition state (indices into
-    // MeeroThemeMixer.accents()/backgrounds() + the incoming-bubble choice).
-    public static ConfigItem meeroMixerAccent = addConfig("meeroMixerAccent", configTypeInt, 1);
-    public static ConfigItem meeroMixerBg = addConfig("meeroMixerBg", configTypeInt, 0);
-    public static ConfigItem meeroMixerInBubble = addConfig("meeroMixerInBubble", configTypeInt, 0);
     public static ConfigItem meeroIosInputPill = addConfig("meeroIosInputPill", configTypeBool, true);
 
     // MeeroX v254 — glass chat-header capsule pack (his sealed order)

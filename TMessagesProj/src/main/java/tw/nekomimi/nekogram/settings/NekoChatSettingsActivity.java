@@ -125,8 +125,6 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
             getString(R.string.MeeroLegacyBackDesc), getString(R.string.MeeroLegacyBackTitle));
     private final ConfigCellTextCheck hdrGlareRow = new ConfigCellTextCheck(NekoConfig.meeroGlare,
             getString(R.string.MeeroHdrGlareDesc), getString(R.string.MeeroHdrGlareTitle));
-    private final ConfigCellTextCheck hdrBadgeRow = new ConfigCellTextCheck(NekoConfig.unreadBadgeOnBackButton,
-            MeeroStrings.s("MeeroHdrBadgeDesc"), MeeroStrings.s("MeeroHdrBadgeTitle"));
     // MeeroX v260 (his final verdict: feature-with-a-switch, not a silent
     // weld): Telegram 12's white community disc on avatars lives here now.
     private final ConfigCellTextCheck hdrCommunityRow = new ConfigCellTextCheck(NekoConfig.meeroCommunityBadge,
@@ -157,7 +155,6 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
         meeroHdrSubRows.add(cherryProfileRow);
         meeroHdrSubRows.add(hdrLegacyBackRow);
         meeroHdrSubRows.add(hdrGlareRow);
-        meeroHdrSubRows.add(hdrBadgeRow);
         meeroHdrSubRows.add(hdrCommunityRow);
         for (AbstractConfigCell c : meeroHdrSubRows) {
             c.bindCellGroup(cellGroup);
@@ -192,11 +189,9 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
     private final AbstractConfigCell iosInputPillRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroIosInputPill, MeeroStrings.s("MeeroIosInputPillInfo")));
     private final AbstractConfigCell devProfileBgRow = null; // Removed per user request
     private final AbstractConfigCell iosWaveformRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroIosWaveform, MeeroStrings.s("MeeroIosWaveformInfo")));
-    private final AbstractConfigCell iosCodeRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroIosCode, MeeroStrings.s("MeeroIosCodeInfo")));
     private final AbstractConfigCell iosSelectionRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroIosSelection, MeeroStrings.s("MeeroIosSelectionInfo")));
     private final AbstractConfigCell amoledBubblesRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroAmoledBubbles, MeeroStrings.s("MeeroAmoledBubblesInfo")));
     private final AbstractConfigCell amoledStrokeRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroAmoledStroke, MeeroStrings.s("MeeroAmoledStrokeInfo")));
-    private final AbstractConfigCell unifiedRadiiRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroUnifiedRadii, MeeroStrings.s("MeeroUnifiedRadiiInfo")));
     private final AbstractConfigCell ticksSwitchRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.meeroTicksSwitch, MeeroStrings.s("MeeroTicksSwitchInfo")) {
         @Override
         public void onClick(org.telegram.ui.Cells.TextCheckCell cell) {
@@ -276,7 +271,6 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
         add(new ConfigCellCheckBox(NaConfig.INSTANCE.getPremiumItemBoosts()));
     }}, null));
     ArrayList<ConfigCellCheckBox> premiumElementsRows = ((ConfigCellTextCheck2) premiumElementsToggleRow).getCheckBox();
-    private final AbstractConfigCell unreadBadgeOnBackButton = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.unreadBadgeOnBackButton));
     private final AbstractConfigCell sendCommentAfterForwardRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.sendCommentAfterForward));
     private final AbstractConfigCell useChatAttachMediaMenuRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useChatAttachMediaMenu, getString(R.string.UseChatAttachEnterMenuNotice)));
     private final AbstractConfigCell fixLinkPreviewRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getFixLinkPreview(), "x.com -> fixupx.com"));
