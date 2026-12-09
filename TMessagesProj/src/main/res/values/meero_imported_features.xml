@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MeeroChannelBottomButton">Channel bottom button</string>
+    <string name="MeeroChannelDiscussion">Discussion</string>
+    <string name="MeeroSavedSidebar">Saved messages chats</string>
+    <string name="MeeroExteraAttribution">Includes modified features based on exteraGram (GPL v3 or later). This is ArasGram, not an official exteraGram build.</string>
+</resources>

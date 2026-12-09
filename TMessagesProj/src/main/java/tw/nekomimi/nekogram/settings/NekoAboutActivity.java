@@ -68,6 +68,10 @@ public class NekoAboutActivity extends BaseFragment {
         section(root,tr(R.string.HmsaAboutChannels));LinearLayout channels=card(context);entry(channels,R.drawable.ic_ios_megaphone,tr(R.string.HmsaAboutMainChannel),"@InaRaS5",()->open("InaRaS5"),true);entry(channels,R.drawable.ic_ios_megaphone,tr(R.string.HmsaAboutFirstChannel),"@aRRaS_iD",()->open("aRRaS_iD"),false);root.addView(channels);
         TextView love=text(context,"♡  "+tr(R.string.HmsaAboutMadeWithLove),15,0xffeeb1c8,true);love.setGravity(Gravity.CENTER);love.setPadding(dp(20),dp(13),dp(20),dp(13));love.setBackground(rounded(0x30ffffff,30));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.gravity=Gravity.CENTER_HORIZONTAL;lp.topMargin=dp(30);root.addView(love,lp);love.setOnClickListener(v->open("Lx5x5"));
+        TextView attribution=text(context,tr(R.string.MeeroExteraAttribution)+"\nhttps://github.com/exteraSquad/exteraGram",13,muted,false);
+        attribution.setGravity(Gravity.CENTER);attribution.setPadding(dp(8),dp(24),dp(8),dp(8));
+        attribution.setOnClickListener(v->org.telegram.messenger.browser.Browser.openUrl(getParentActivity(), "https://github.com/exteraSquad/exteraGram"));
+        root.addView(attribution);
         fragmentView=scroll;return fragmentView;
     }
 }

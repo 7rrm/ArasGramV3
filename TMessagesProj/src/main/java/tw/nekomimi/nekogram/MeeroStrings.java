@@ -1476,6 +1476,7 @@ public final class MeeroStrings {
     }
 
     public static String title(String key) {
+        if ("DisableChannelMuteButton".equals(key)) return org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.MeeroChannelBottomButton);
         ensure();
         final Integer id = IDX.get(key);
         if (id != null) {

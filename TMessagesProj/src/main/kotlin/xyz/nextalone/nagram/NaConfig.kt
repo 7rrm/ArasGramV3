@@ -427,6 +427,11 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    // Keep the prior hide/show choice when upgrading from the boolean control.
+    val channelBottomButton = addConfig(
+        "ChannelBottomButton", ConfigItem.configTypeInt,
+        if (disableChannelMuteButton.Bool()) 0 else 1
+    )
     val disablePreviewVideoSoundShortcut =
         addConfig(
             "DisablePreviewVideoSoundShortcut",

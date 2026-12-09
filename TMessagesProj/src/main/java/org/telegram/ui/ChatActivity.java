@@ -4322,6 +4322,10 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(final int id) {
+                if (id == MEERO_SAVED_PANEL_ID) {
+                    meeroOpenSavedPanel();
+                    return;
+                }
                 if (id == -1) {
                     if (isInPollAddOptionMode()) {
                         pollAddOptionModeClose();
@@ -4964,6 +4968,10 @@ public class ChatActivity extends BaseFragment implements
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setCenteredTitle(isTitleCentered() && chatMode != MODE_QUICK_REPLIES);
+        if (meeroIsSavedSidebar()) {
+            ActionBarMenuItem savedPanelButton = menu.addItem(MEERO_SAVED_PANEL_ID, R.drawable.menu_sidebar_right);
+            savedPanelButton.setContentDescription(LocaleController.getString(R.string.MeeroSavedSidebar));
+        }
 
         if (isThreadChat() && threadMessageId != 0 && !isTopic) {
             viewInChatItem = menu.addItem(nkbtn_view_in_chat, R.drawable.msg_viewreplies);
@@ -5171,7 +5179,7 @@ public class ChatActivity extends BaseFragment implements
 
             if (currentChat != null) {
                 headerItem.lazilyAddSubItem(open_direct, R.drawable.msg_markunread, getString(R.string.ChannelOpenDirect));
-                headerItem.setSubItemShown(open_direct, ChatObject.isChannel(currentChat) && !ChatObject.isMonoForum(currentChat) && currentChat.linked_monoforum_id != 0 && (NaConfig.INSTANCE.getDisableChannelMuteButton().Bool() || ChatObject.canManageMonoForum(currentAccount, -currentChat.linked_monoforum_id)));
+                headerItem.setSubItemShown(open_direct, ChatObject.isChannel(currentChat) && !ChatObject.isMonoForum(currentChat) && currentChat.linked_monoforum_id != 0 && ((NaConfig.INSTANCE.getChannelBottomButton().Int() == 0) || ChatObject.canManageMonoForum(currentAccount, -currentChat.linked_monoforum_id)));
             }
             if (currentUser != null && chatMode != MODE_SAVED) {
                 headerItem.lazilyAddSubItem(call, R.drawable.msg_callback, LocaleController.getString(R.string.Call));
@@ -9361,7 +9369,7 @@ public class ChatActivity extends BaseFragment implements
             }
         });
         bottomChannelButtonsLayout.setButtonOnFullyVisibleListener(ChatActivityChannelButtonsLayout.BUTTON_GIFT, (v, id, firstTime) -> {
-            if (!NaConfig.INSTANCE.getDisableChannelMuteButton().Bool() && bottomGiftHintView == null && firstTime && (bottomSuggestHintView == null || !bottomSuggestHintView.shown()) && HintsController.Hint.ChannelGiftHint.show()) {
+            if ((NaConfig.INSTANCE.getChannelBottomButton().Int() != 0) && bottomGiftHintView == null && firstTime && (bottomSuggestHintView == null || !bottomSuggestHintView.shown()) && HintsController.Hint.ChannelGiftHint.show()) {
                 AndroidUtilities.runOnUIThread(() -> {
                     if (getContext() == null) return;
                     final float offset = windowInsetsStateHolder.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / AndroidUtilities.density;
@@ -9380,7 +9388,7 @@ public class ChatActivity extends BaseFragment implements
             }
         });
         bottomChannelButtonsLayout.setButtonOnFullyVisibleListener(ChatActivityChannelButtonsLayout.BUTTON_DIRECT, (v, id, firstTime) -> {
-            if (!NaConfig.INSTANCE.getDisableChannelMuteButton().Bool() && bottomSuggestHintView == null && firstTime && HintsController.Hint.ChannelSuggestHint.show()) {
+            if ((NaConfig.INSTANCE.getChannelBottomButton().Int() != 0) && bottomSuggestHintView == null && firstTime && HintsController.Hint.ChannelSuggestHint.show()) {
                 AndroidUtilities.runOnUIThread(() -> {
                     if (getContext() == null) return;
                     final float offset = windowInsetsStateHolder.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom / AndroidUtilities.density;
@@ -9594,6 +9602,8 @@ public class ChatActivity extends BaseFragment implements
                         changeChannelNews(false, false);
                     } else if (isNewsChannel()) {
                         showChannelMembershipMenu();
+                    } else if (NaConfig.INSTANCE.getChannelBottomButton().Int() == 2 && meeroHasChannelDiscussion()) {
+                        meeroOpenChannelDiscussion();
                     } else {
                         toggleMute(true);
                     }
@@ -24536,7 +24546,7 @@ public class ChatActivity extends BaseFragment implements
                 updateTopPanel(true);
             }
             if (headerItem != null) {
-                headerItem.setSubItemShown(open_direct, ChatObject.isChannel(currentChat) && !ChatObject.isMonoForum(currentChat) && currentChat.linked_monoforum_id != 0 && (NaConfig.INSTANCE.getDisableChannelMuteButton().Bool() || ChatObject.canManageMonoForum(currentAccount, -currentChat.linked_monoforum_id)));
+                headerItem.setSubItemShown(open_direct, ChatObject.isChannel(currentChat) && !ChatObject.isMonoForum(currentChat) && currentChat.linked_monoforum_id != 0 && ((NaConfig.INSTANCE.getChannelBottomButton().Int() == 0) || ChatObject.canManageMonoForum(currentAccount, -currentChat.linked_monoforum_id)));
             }
         } else if (id == NotificationCenter.didReceiveNewMessages) {
             FileLog.d("ChatActivity didReceiveNewMessages start");
@@ -30588,13 +30598,13 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean shouldHideBottomFor3ButtonNav() {
-        return NaConfig.INSTANCE.getDisableChannelMuteButton().Bool() && !isGesture() &&
+        return (NaConfig.INSTANCE.getChannelBottomButton().Int() == 0) && !isGesture() &&
                 chatMode == MODE_DEFAULT && !isReport() && currentChat != null &&
                 ChatObject.isChannelAndNotMegaGroup(currentChat) && !ChatObject.canWriteToChat(currentChat) && !ChatObject.isNotInChat(currentChat);
     }
 
     private boolean shouldHideBottomForGesture() {
-        if (!NaConfig.INSTANCE.getDisableChannelMuteButton().Bool()) {
+        if ((NaConfig.INSTANCE.getChannelBottomButton().Int() != 0)) {
             return false;
         }
         if (currentChat == null || !ChatObject.isChannelAndNotMegaGroup(currentChat)) {
@@ -30758,6 +30768,9 @@ public class ChatActivity extends BaseFragment implements
                             offer ? "add_chats" : (currentChat.in_news ? "in_news" : "in_chats") + (getMessagesController().isDialogMuted(dialog_id, 0) ? "_muted" : ""));
                         // the offer uses the settled state's white glass pill
                         bottomOverlayChatText.setEnabled(!channelMembershipRequest);
+                    } else if (NaConfig.INSTANCE.getChannelBottomButton().Int() == 2 && meeroHasChannelDiscussion()) {
+                        bottomOverlayChatText.setText(LocaleController.getString(R.string.MeeroChannelDiscussion), false);
+                        bottomOverlayChatText.setEnabled(true);
                     } else if (!getMessagesController().isDialogMuted(dialog_id, getTopicId())) {
                         bottomOverlayChatText.setText(LocaleController.getString(R.string.ChannelMuteNoCaps), false);
                         bottomOverlayChatText.setEnabled(true);
@@ -53668,4 +53681,100 @@ private float getTopicsPanelPush() {
     }
 
 private TopicsSidePanel topicsPanel;
+
+    private static final int MEERO_SAVED_PANEL_ID = 29721;
+
+    private boolean meeroIsSavedSidebar() {
+        return (chatMode == MODE_DEFAULT && threadMessageId == 0 || chatMode == MODE_SAVED)
+                && dialog_id == getUserConfig().getClientUserId() && !isReport();
+    }
+
+    private void meeroOpenSavedPanel() {
+        if (!meeroIsSavedSidebar() || contentView == null || getContext() == null) return;
+        AndroidUtilities.hideKeyboard(contentView);
+        if (topicsPanel == null) {
+            topicsPanel = new TopicsSidePanel(getContext(), currentAccount, getDialogId(), themeDelegate, new TopicsSidePanel.Delegate() {
+                @Override public void onTopicSelected(long id) {
+                    openSavedDialogFromSidebar(id);
+                    topicsPanel.close();
+                }
+                @Override public void onProgressChanged(float progress) { contentView.invalidate(); }
+                @Override public void onNewTopic() { }
+                @Override public void onOpenProfile() {
+                    topicsPanel.close();
+                    Bundle args = new Bundle();
+                    args.putLong("dialog_id", getUserConfig().getClientUserId());
+                    presentFragment(new MediaActivity(args, null));
+                }
+                @Override public void onOpenMenu(View button) {
+                    if (headerItem != null) headerItem.toggleSubMenu();
+                }
+            });
+            contentView.addView(topicsPanel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+        topicsPanel.setCurrentTopic(getSavedDialogId());
+        topicsPanel.setMenuAvailable(headerItem != null);
+        topicsPanel.bringToFront();
+        if (topicsPanel.isOpen()) topicsPanel.close(); else topicsPanel.open();
+    }
+
+    // Saved-dialog switching adapted from exteraGram, Copyright exteraGram 2022-2026.
+    // GPL-3.0-or-later; see EXTERAGRAM_IMPORTED_TERMS.md. This is a modified ArasGram integration.
+    private void openSavedDialogFromSidebar(long savedDialogId) {
+        if (savedDialogId == getSavedDialogId()) return;
+
+        getConnectionsManager().cancelRequestsForGuid(classGuid);
+        getMessagesStorage().cancelTasksForGuid(classGuid);
+        classGuid = ConnectionsManager.generateClassGuid();
+
+        saveDraft();
+        messagePreviewParams = null;
+        startLoadFromMessageId = 0;
+        clearOnLoadAndScrollMessageId = -1;
+        firstMessagesLoaded = false;
+        clearOnLoad = true;
+        waitingForLoad.clear();
+
+        chatMode = savedDialogId != 0 ? MODE_SAVED : MODE_DEFAULT;
+        setSavedDialog(savedDialogId);
+        if (chatMode == MODE_SAVED) {
+            getMessagesController().getSavedMessagesController().checkSavedDialogCount(getTopicId());
+        }
+
+        firstLoadMessages();
+
+        updateTitle(true);
+        if (avatarContainer != null) {
+            avatarContainer.updateSubtitle(true);
+            avatarContainer.checkAndUpdateAvatar();
+        }
+        if (topicsPanel != null) {
+            topicsPanel.setCurrentTopic(savedDialogId);
+            topicsPanel.setMenuAvailable(headerItem != null);
+        }
+        updateTopPanel(true);
+        updateBottomOverlay(true);
+        hideFloatingDateView(true);
+        hideFieldPanel(true);
+        if (chatActivityEnterView != null) {
+            chatActivityEnterView.hidePopup(false);
+            chatActivityEnterView.updateFieldHint(true);
+        }
+        applyDraftMaybe(true, true);
+        if (searchItemListener != null && actionBar.isSearchFieldVisible()) {
+            searchItemListener.onSearchPressed(null);
+        }
+    }
+
+    private boolean meeroHasChannelDiscussion() {
+        return currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat)
+                && chatInfo != null && chatInfo.linked_chat_id != 0;
+    }
+
+    private void meeroOpenChannelDiscussion() {
+        if (!meeroHasChannelDiscussion()) return;
+        Bundle args = new Bundle();
+        args.putLong("chat_id", chatInfo.linked_chat_id);
+        if (getMessagesController().checkCanOpenChat(args, this)) presentFragment(new ChatActivity(args));
+    }
 }

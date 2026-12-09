@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="MeeroChannelBottomButton">زر القناة السفلي</string>
+    <string name="MeeroChannelDiscussion">المناقشة</string>
+    <string name="MeeroSavedSidebar">محادثات الرسائل المحفوظة</string>
+    <string name="MeeroExteraAttribution">يتضمن ميزات معدّلة مبنية على exteraGram بترخيص GPL الإصدار الثالث أو أحدث. هذه نسخة آراس كرام وليست إصدارًا رسميًا من exteraGram.</string>
+</resources>
