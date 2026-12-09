@@ -18,6 +18,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Context;
+import org.telegram.utils.settings.SharedSettings;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;

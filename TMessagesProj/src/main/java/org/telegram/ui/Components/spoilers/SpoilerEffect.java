@@ -58,7 +58,43 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import tw.nekomimi.nekogram.NekoConfig;
 
+import org.telegram.ui.Components.SizeNotifierFrameLayout;
+import java.util.WeakHashMap;
+
 public class SpoilerEffect extends Drawable {
+    private static WeakHashMap<Layout, ArrayList<RectF>> lazyLayoutLines;
+public static void layoutDrawMaybe(Layout layout, Canvas canvas) {
+        if (canvas instanceof SizeNotifierFrameLayout.SimplerCanvas) {
+            final int wasAlpha = layout.getPaint().getAlpha();
+            layout.getPaint().setAlpha((int) (wasAlpha * .4f));
+            if (lazyLayoutLines == null) {
+                lazyLayoutLines = new WeakHashMap<>();
+            }
+            ArrayList<RectF> linesRect = lazyLayoutLines.get(layout);
+            if (linesRect == null) {
+                linesRect = new ArrayList<>();
+                final int lineCount = layout.getLineCount();
+                for (int i = 0; i < lineCount; ++i) {
+                    linesRect.add(new RectF(
+                        layout.getLineLeft(i),
+                        layout.getLineTop(i),
+                        layout.getLineRight(i),
+                        layout.getLineBottom(i)
+                    ));
+                }
+                lazyLayoutLines.put(layout, linesRect);
+            }
+            if (linesRect != null) {
+                for (int i = 0; i < linesRect.size(); ++i) {
+                    canvas.drawRect(linesRect.get(i), layout.getPaint());
+                }
+            }
+            layout.getPaint().setAlpha(wasAlpha);
+        } else {
+            layout.draw(canvas);
+        }
+    }
+
     public final static int MAX_PARTICLES_PER_ENTITY = measureMaxParticlesCount();
     public final static int PARTICLES_PER_CHARACTER = measureParticlesPerCharacter();
     private final static float VERTICAL_PADDING_DP = 2.5f;

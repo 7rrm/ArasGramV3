@@ -3242,6 +3242,8 @@ public class Theme {
     public static final int key_chat_inTextSelectionHighlight = colorsCount++;
     public static final int key_chat_TextSelectionCursor = colorsCount++;
     public static final int key_chat_inBubbleLocationPlaceholder = colorsCount++;
+    public static final int key_chat_BlurAlpha = colorsCount++;
+    public static final int key_chat_BlurAlphaSlow = colorsCount++;
     public static final int key_chat_editMediaButton = colorsCount++;
 
     public static final int key_chat_msgIvButtonDefaultIn = colorsCount++;

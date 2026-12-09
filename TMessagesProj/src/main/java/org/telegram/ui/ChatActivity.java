@@ -53342,104 +53342,17 @@ public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
 
     @Override
     public void onThemeColorsChanged() {
-        try {
-            super.onThemeColorsChanged();
-            invalidateGlassSources();
-            if (actionBarBackgroundPaint != null) {
-                actionBarBackgroundPaint.setColor(getThemedColor(Theme.key_actionBarDefault));
-            }
-            if (progressBar != null) {
-                progressBar.setProgressColor(getThemedColor(isCompactMode() ? Theme.key_chat_compact_progress : Theme.key_chat_serviceText));
-            }
-            if (bottomChannelButtonsLayout != null) {
-                bottomChannelButtonsLayout.setAccentColor(getThemedColor(Theme.key_featuredStickers_addButton));
-            }
-            if (bottomOverlayStartButton != null && bottomOverlayStartButton.getBackground() != null) {
-                final int color = getThemedColor(Theme.key_featuredStickers_addButton);
-                if (color != bottomOverlayStartButtonColor || bottomOverlayStartButtonDark != Theme.isCurrentThemeDark()) {
-                    bottomOverlayStartButtonColor = color;
-                    bottomOverlayStartButtonDark = Theme.isCurrentThemeDark(); // the ripple shade depends on dark / light
-                    recolorFilledRect(bottomOverlayStartButton.getBackground(), color);
-                }
-            }
-            selectedBackgroundDelegateThemeColors();
-
-        } catch (Exception e) {
-            FileLog.e(e);
+        super.onThemeColorsChanged();
+        // This fork still owns legacy ThemeDescriptions. Reapply those bindings as well as
+        // the newly migrated upstream child components; do not duplicate upstream-only state.
+        for (ThemeDescription description : getThemeDescriptions()) {
+            description.setColor(Theme.getColor(description.getCurrentKey(), resourcesProvider), false, false);
         }
-        updateThemeColorsExtra();
-    }
-
-    private ActionBarMenuItem.Item trackRedHeaderItem(ActionBarMenuItem.Item item, boolean global) {
-        if (item != null) {
-            (global ? redHeaderItemsGlobal : redHeaderItems).add(item);
-        }
-        return item;
-    }
-
-    private void updateThemeColorsExtra() {
-        try {
-            if (bottomOverlayProgress != null) {
-                bottomOverlayProgress.setProgressColor(getThemedColor(bottomOverlayProgressColorKey));
-            }
-            if (pinnedCounterTextView != null) {
-                pinnedCounterTextView.setTextColor(getThemedColor(Theme.key_chat_topPanelTitle));
-            }
-            if (pinnedProgress != null) {
-                pinnedProgress.setProgressColor(getThemedColor(Theme.key_chat_topPanelLine));
-            }
-            if (emojiStatusSpamHint != null && emojiStatusSpamHintEmojiThemed) {
-                emojiStatusSpamHint.setEmojiColor(getThemedColor(Theme.key_chat_topPanelMessage));
-            }
-            if (bottomOverlayLockDrawable != null) {
-                final int color = getThemedColor(Theme.key_windowBackgroundWhiteGrayText);
-                if (color != bottomOverlayLockColor) {
-                    bottomOverlayLockColor = color;
-                    bottomOverlayLockDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
-                }
-            }
-            if (bottomOverlayBoostDrawable != null) {
-                final int color = getThemedColor(Theme.key_featuredStickers_addButton);
-                if (color != bottomOverlayBoostColor) {
-                    bottomOverlayBoostColor = color;
-                    DrawableCompat.setTint(bottomOverlayBoostDrawable, color);
-                }
-            }
-            if (titleHiddenRightIcon != null) {
-                final int color = getThemedColor(Theme.key_windowBackgroundWhiteHintText);
-                if (color != titleHiddenRightIconColor) {
-                    titleHiddenRightIconColor = color;
-                    titleHiddenRightIcon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-                }
-            }
-            if (pollAddOptionFieldLayout != null && pollAddOptionColorKey >= 0) {
-                pollAddOptionFieldLayout.setColor(getThemedColor(pollAddOptionColorKey));
-            }
-            if (!redHeaderItems.isEmpty()) {
-                final int red = getThemedColor(Theme.key_text_RedRegular);
-                for (ActionBarMenuItem.Item item : redHeaderItems) {
-                    if (item != null) {
-                        item.setColors(red, red);
-                    }
-                }
-            }
-            if (!redHeaderItemsGlobal.isEmpty()) {
-                final int red = Theme.getColor(Theme.key_text_RedRegular);
-                for (ActionBarMenuItem.Item item : redHeaderItemsGlobal) {
-                    if (item != null) {
-                        item.setColors(red, red);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
+        invalidateGlassSources();
+        selectedBackgroundDelegateThemeColors();
     }
 
     private void selectedBackgroundDelegateThemeColors() {
-        if (themeDelegate != null) {
-            themeDelegate.updateCompactResources();
-        }
         if (blurredBackgroundButtonsColorProvider != null) {
             blurredBackgroundButtonsColorProvider.updateColors();
         }

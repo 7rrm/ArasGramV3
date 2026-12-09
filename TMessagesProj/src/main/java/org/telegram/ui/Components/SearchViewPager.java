@@ -1727,7 +1727,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
         hideActionMode();
         MediaController.saveFilesFromMessages(getContext(), AccountInstance.getInstance(currentAccount), messageObjects, (count) -> {
             if (count > 0 && getContext() != null) {
-                BulletinFactory.of(fragmentView, null).createDownloadBulletin(BulletinFactory.FileType.UNKNOWNS, count, null).show();
+                BulletinFactory.of(SearchViewPager.this, null).createDownloadBulletin(BulletinFactory.FileType.UNKNOWNS, count, null).show();
             }
         });
     }
