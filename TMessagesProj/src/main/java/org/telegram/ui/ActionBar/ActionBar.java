@@ -22,6 +22,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
+import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
