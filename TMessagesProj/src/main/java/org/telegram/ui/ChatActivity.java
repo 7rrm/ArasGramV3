@@ -22980,7 +22980,11 @@ public class ChatActivity extends BaseFragment implements
 
         boolean universalNotify = false;
         HashMap<Integer, MessageObject> oldMessages = null;
-        if (clearOnLoad && (mode == MODE_DEFAULT || mode == MODE_SUGGESTIONS)) {
+        // Saved-source switches reuse this fragment: discard the previous source's
+        // rows just as we do when switching regular history. Only an expected load
+        // may consume the reset; stale responses must not clear the current source.
+        if (clearOnLoad && (mode == MODE_DEFAULT || mode == MODE_SUGGESTIONS
+                || mode == MODE_SAVED && chatMode == MODE_SAVED && index != -1)) {
             final boolean isBotForum = isInBotForumMode();
             clearOnLoad = false;
             oldMessages = new HashMap();
