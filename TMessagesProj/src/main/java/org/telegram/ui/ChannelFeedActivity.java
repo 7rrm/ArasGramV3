@@ -137,7 +137,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         FrameLayout root = new FrameLayout(context) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 if (list != null) {
-                    int top = ActionBar.getCurrentActionBarHeight() + actionBar.getExtraHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+                    int top = ActionBar.getCurrentActionBarHeight() + dp(6) + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
                     list.setPadding(0, top + dp(56), 0, Math.max(dp(92), bottomInset + dp(72)) + playerInset);
                     if (categoryTabsHost != null) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) categoryTabsHost.getLayoutParams();
