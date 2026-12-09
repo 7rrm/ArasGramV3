@@ -25,4 +25,5 @@
   <string name="FeedHiddenFromAll">مخفية من تبويب الكل</string>
   <string name="FeedChannelsInfo">حدّد القنوات التي تريد ظهور منشوراتها في الخلاصة.</string>
   <string name="FeedChannelHidden">أُخفيت قناة **%1$s** من الخلاصة</string>
+  <string name="FeedMarkAllReadConfirm">هل تريد تعليم كل منشورات الخلاصة كمقروءة؟</string>
 </resources>

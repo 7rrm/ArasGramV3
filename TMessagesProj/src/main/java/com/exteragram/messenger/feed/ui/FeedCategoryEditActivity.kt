@@ -130,7 +130,7 @@ class FeedCategoryEditActivity(
         })
 
         val menu = actionBar.createMenu()
-        val searchItem = menu.addItem(0, R.drawable.ic_ab_search)
+        val searchItem = menu.addItem(0, R.drawable.msg_search)
             .setIsSearchField(true)
             .setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                 override fun onSearchExpand() {
@@ -317,7 +317,7 @@ class FeedCategoryEditActivity(
         if (!filtering) {
             items.add(UItem.asCustomShadow(iconCell))
             items.add(UItem.asCustom(titleCell))
-            items.add(UItem.asShadow())
+            items.add(UItem.asShadow(null))
         }
 
         val shown = ArrayList<UItem>()
@@ -335,7 +335,7 @@ class FeedCategoryEditActivity(
         }
         if (hidden.isNotEmpty()) {
             if (shown.isNotEmpty()) {
-                items.add(UItem.asShadow())
+                items.add(UItem.asShadow(null))
             }
             items.add(UItem.asHeader(getString(R.string.FeedHiddenFromAll)))
             items.addAll(hidden)

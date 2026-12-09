@@ -43,6 +43,8 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.ChatActionCell;
 import org.telegram.ui.Components.ChatSearchTabs;
+import org.telegram.ui.Components.ChatAvatarContainer;
+import org.telegram.ui.Components.AvatarDrawable;
 import com.exteragram.messenger.feed.ui.FeedCategoryTabsView;
 import com.exteragram.messenger.feed.ui.FeedCategoryEditActivity;
 import com.exteragram.messenger.feed.ui.FeedChannelsActivity;
@@ -64,6 +66,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     private LinearLayoutManager layout;
     private FeedCategoryTabsView categoryTabs;
     private ChatSearchTabs categoryTabsHost;
+    private ChatAvatarContainer feedHeader;
     private FeedChatIntegration integration;
     private TextView pageDown;
     private int nextRowStableId = 1;
@@ -107,17 +110,29 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     }
 
     @Override public View createView(Context context) {
-        actionBar.setBackButtonImage(R.drawable.msg_channel);
-        actionBar.setTitle(getString(R.string.MeeroChannelFeed));
+        boolean insideMainTabs = getParentLayout() != null && getParentLayout().getLastFragment() instanceof MainTabsActivity;
+        actionBar.setBackButtonImage(insideMainTabs ? 0 : R.drawable.ic_ab_back);
+        actionBar.setTitle(null);
+        feedHeader = new ChatAvatarContainer(context, this, false, getResourceProvider());
+        feedHeader.setActionBar(actionBar);
+        feedHeader.setOccupyStatusBar(actionBar.getOccupyStatusBar());
+        feedHeader.setTitle(getString(R.string.MeeroChannelFeed));
+        AvatarDrawable feedAvatar = new AvatarDrawable();
+        feedAvatar.setInfo(getUserConfig().getClientUserId());
+        feedAvatar.setAvatarType(AvatarDrawable.AVATAR_TYPE_SAVED);
+        feedAvatar.setCustomIcon(context.getResources().getDrawable(R.drawable.ic_feed_filled).mutate());
+        feedHeader.getAvatarImageView().setImageDrawable(feedAvatar);
+        actionBar.addView(feedHeader, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, insideMainTabs ? 12 : 52, 0, 108, 0));
+        actionBar.setChatAvatarContainer(feedHeader);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
                 if (id == -1) finishFragment();
                 else if (id == 1) openFeedSettings();
-                else if (id == 2) { integration.markAllRead(); updateRows(); }
+                else if (id == 2) showMarkAllReadDialog();
             }
         });
-        actionBar.createMenu().addItem(2, R.drawable.msg_select).setContentDescription(getString(R.string.MeeroFeedMarkRead));
+        actionBar.createMenu().addItem(2, R.drawable.msg_markread).setContentDescription(getString(R.string.MeeroFeedMarkRead));
         actionBar.createMenu().addItem(1, R.drawable.msg_settings).setContentDescription(getString(R.string.MeeroFeedSettings));
         FrameLayout root = new FrameLayout(context) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
@@ -321,9 +336,10 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         }
         adapter.notifyDataSetChanged();
         integration.onMessagesLoaded();
-        actionBar.setTitle(getString(R.string.MeeroChannelFeed));
-        int unread = FeedUiPreferences.getShowFeedUnreadCounter() ? feed.getUnreadCount() : 0;
-        actionBar.setSubtitle(unread > 0 ? getString(R.string.MeeroFeedUnread) + ": " + unread : null);
+        if (feedHeader != null) {
+            feedHeader.setTitle(getString(R.string.MeeroChannelFeed));
+            feedHeader.setSubtitle(LocaleController.formatPluralString("Channels", Math.max(0, feed.getIncludedChannelCount())));
+        }
         if (categoryTabs != null) {
             categoryTabs.setSelectedCategory(feed.getActiveTimelineId()); categoryTabs.update();
         }
@@ -542,6 +558,17 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         } else if (id == NotificationCenter.historyCleared) {
             feed.deleteHistory((Long) args[0], (Integer) args[1]); updateRows();
         }
+    }
+
+    private void showMarkAllReadDialog() {
+        if (getParentActivity() == null) return;
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+            .setTitle(getString(R.string.MarkAllAsRead))
+            .setMessage(getString(R.string.FeedMarkAllReadConfirm))
+            .setPositiveButton(getString(R.string.MarkAsRead), (dialog, which) -> {
+                integration.markAllRead(); updateRows();
+            })
+            .setNegativeButton(getString(R.string.Cancel), null).create());
     }
 
     public void openFeedSettings() { presentFragment(new FeedChannelsActivity()); }

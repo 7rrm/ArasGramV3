@@ -106,7 +106,7 @@ class FeedChannelsActivity : FeedPreferencesActivity(), NotificationCenter.Notif
         })
 
         val menu = actionBar.createMenu()
-        val searchItem = menu.addItem(0, R.drawable.ic_ab_search)
+        val searchItem = menu.addItem(0, R.drawable.msg_search)
             .setIsSearchField(true)
             .setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
                 override fun onSearchExpand() {
@@ -208,7 +208,7 @@ class FeedChannelsActivity : FeedPreferencesActivity(), NotificationCenter.Notif
         }
         if (hidden.isNotEmpty()) {
             if (shown.isNotEmpty()) {
-                items.add(UItem.asShadow())
+                items.add(UItem.asShadow(null))
             }
             items.add(UItem.asHeader(getString(R.string.FeedHiddenChannels)))
             items.addAll(hidden)
@@ -285,7 +285,6 @@ class FeedChannelsActivity : FeedPreferencesActivity(), NotificationCenter.Notif
             addIf(FeedChannelActions.canLeave(chat), R.drawable.msg_leave, getString(R.string.LeaveChannelMenu), true) {
                 FeedChannelActions.leaveChannel(this@FeedChannelsActivity, chat, null, null)
             }
-            setDismissOnMoveOutside(true)
             show()
         }
         return true

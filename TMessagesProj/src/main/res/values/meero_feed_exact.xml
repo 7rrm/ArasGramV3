@@ -25,4 +25,5 @@
   <string name="FeedUnreadCounter">Unread Post Counter</string>
   <string name="WidePostsInFeed">Wide Posts in Feed</string>
   <string name="FeedChannelHidden">**%1$s** hidden from feed</string>
+  <string name="FeedMarkAllReadConfirm">Mark all posts in your feed as read?</string>
 </resources>
