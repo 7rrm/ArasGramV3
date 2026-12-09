@@ -40,8 +40,8 @@ abstract class FeedPreferencesActivity : BaseFragment() {
         listView.setSections()
         listView.adapter.setApplyBackground(false)
         listView.clipToPadding = false
-        layoutManager = LinearLayoutManager(context)
-        listView.layoutManager = layoutManager
+        // Keep RecyclerView and UniversalRecyclerView on the same attached manager.
+        layoutManager = listView.layoutManager
         root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
         return root
     }
