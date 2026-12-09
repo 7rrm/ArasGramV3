@@ -48,3 +48,5 @@ in ADDITIONAL_TERMS.md at the root of the repository.
 ## MeeroX integration notice
 
 The channel-feed data engine in `com.exteragram.messenger.feed` is adapted from exteraGram revision `b4d852f48f2734a0bee1a74a0939be621612262a`. MeeroX uses an isolated native-cell host and real-ID action copies rather than replacing its fork ChatActivity. Feed advertisements and tracking are not imported. This modified integration is not exteraGram and is not endorsed by its authors. The existing visible About attribution also covers this component.
+
+Edition 261 also adapts the FeedChannelsActivity, FeedCategoryEditActivity, FeedCategoryCell, FeedCategoryTabsView, ad-free FeedChatIntegration and generic feed glyph from the same pinned revision. The preferences base and feed-only width hooks are modified for the MeeroX 13.4.6 APIs; they do not replace its ordinary-chat renderer or media playback code.

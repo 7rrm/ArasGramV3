@@ -137,7 +137,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         FrameLayout root = new FrameLayout(context) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 if (list != null) {
-                    int top = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
+                    int top = ActionBar.getCurrentActionBarHeight() + actionBar.getExtraHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
                     list.setPadding(0, top + dp(56), 0, Math.max(dp(92), bottomInset + dp(72)) + playerInset);
                     if (categoryTabsHost != null) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) categoryTabsHost.getLayoutParams();
@@ -188,7 +188,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         pageDown.setGravity(Gravity.CENTER);
         pageDown.setTextColor(getThemedColor(Theme.key_chat_serviceText));
         pageDown.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_chat_serviceBackground)));
-        pageDown.setContentDescription(getString(R.string.AccDescrGoDown));
+        pageDown.setContentDescription(getString(R.string.AccDescrPageDown));
         pageDown.setVisibility(View.GONE);
         pageDown.setOnClickListener(v -> {
             if (!integration.scrollToUnreadDividerIfAbove()) list.smoothScrollToPosition(0);
@@ -224,6 +224,10 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         root.addView(categoryTabsHost, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 50, Gravity.TOP, 7, 0, 7, 0));
         getBaseSimpleGlass().setViews(root, list, actionBar, getResourceProvider());
         actionBar.setupGlass(getBaseSimpleGlass().factory, org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.topPanelChatActivity(getResourceProvider()));
+        actionBar.setCenterTitleAndGlass(false);
+        actionBar.doNotDrawCenterGlass = false;
+        actionBar.setMenuGlass(getBaseSimpleGlass().menuFactory, getBaseSimpleGlass().menuGlassSource);
+
 
         if (!active) { feed.setUiActive(true); active = true; }
         updateRows();

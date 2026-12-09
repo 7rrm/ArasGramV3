@@ -262,7 +262,6 @@ public class FeedCategoryTabsView extends FrameLayout {
                 .add(R.drawable.msg_delete, getString(R.string.FeedCategoryDelete), true, () -> delegate.onDeleteCategory(category))
                 .setScrimViewBackground(new TabScrimDrawable(Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider)))
                 .setGravity(Gravity.CENTER_HORIZONTAL)
-                .setDismissOnMoveOutside(true)
                 .show();
         return true;
     }
