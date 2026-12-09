@@ -24,4 +24,6 @@
     <string name="MeeroFeedNoCategories">لا توجد تصنيفات بعد</string>
     <string name="MeeroFeedChooseFirst">اختر القنوات التي تريد عرض منشوراتها في الخلاصة.</string>
     <string name="MeeroFeedUnread">المنشورات غير المقروءة</string>
+    <string name="MainTabsContacts">جهات الاتصال</string>
+    <string name="NewsTitle">أخبار</string>
 </resources>

@@ -73,6 +73,13 @@ public class FeedChannelRegistry implements NotificationCenter.NotificationCente
                 NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.dialogsNeedReload));
     }
 
+    void resetForLogout() {
+        AndroidUtilities.cancelRunOnUIThread(rebuildRunnable);
+        rebuildScheduled = false;
+        built = false;
+        channelIds.clear();
+    }
+
     public void addListener(Listener listener) {
         ensureBuilt();
         if (!listeners.contains(listener)) {

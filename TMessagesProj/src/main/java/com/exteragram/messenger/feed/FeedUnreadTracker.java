@@ -51,6 +51,14 @@ final class FeedUnreadTracker {
         this.timeline = timeline;
     }
 
+    // Logout must discard pending reads, not send them after UserConfig is cleared.
+    void resetForLogout() {
+        AndroidUtilities.cancelRunOnUIThread(flushRunnable);
+        flushScheduled = false;
+        pendingMaxReadId.clear();
+        readInboxMaxByDialog.clear();
+    }
+
     void clear() {
         if (flushScheduled) {
             AndroidUtilities.cancelRunOnUIThread(flushRunnable);

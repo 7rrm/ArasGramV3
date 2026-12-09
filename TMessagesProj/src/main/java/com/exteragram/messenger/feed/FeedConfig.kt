@@ -91,6 +91,20 @@ class FeedConfig private constructor(account: Int) {
         nextCategoryId = maxOf(preferences.getInt(KEY_NEXT_CATEGORY_ID, FIRST_CATEGORY_ID), (categories.maxOfOrNull { it.id } ?: 0) + 1)
     }
 
+    // Modified integration: do not retain a logged-out account's channel choices.
+    @Synchronized
+    fun resetForLogout() {
+        excludedChannels = emptySet()
+        includeArchived = false
+        categories = emptyList()
+        selectedCategory = null
+        nextCategoryId = FIRST_CATEGORY_ID
+        generation++
+        baseGeneration++
+        categoriesVersion++
+        preferences.edit { clear() }
+    }
+
     fun isIncludeArchived(): Boolean {
         return includeArchived
     }

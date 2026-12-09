@@ -73,13 +73,14 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             NotificationCenter.didReceiveNewMessages, NotificationCenter.replaceMessagesObjects,
             NotificationCenter.didUpdateReactions, NotificationCenter.messagesDeleted, NotificationCenter.historyCleared, NotificationCenter.messagePlayingDidStart,
             NotificationCenter.messagePlayingDidReset, NotificationCenter.messagePlayingPlayStateChanged,
-            NotificationCenter.messagePlayingProgressDidChanged};
+            NotificationCenter.messagePlayingProgressDidChanged, NotificationCenter.appDidLogout, NotificationCenter.didUpdateMessagesViews};
     private final Runnable refreshRunnable = new Runnable() {
         @Override public void run() {
             refreshPending = false;
             if (destroyed || !resumed) return;
             if (feed.isLoading()) { scheduleRefresh(); return; }
-            feed.loadNewer(classGuid, loadIndex++);
+            if (feed.getStore().isEmpty()) feed.loadInitial(classGuid, loadIndex++);
+            else feed.loadNewer(classGuid, loadIndex++);
             updateRows();
         }
     };
@@ -125,9 +126,15 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         restoreScroll = true;
         adapter = new FeedAdapter();
         list.setAdapter(adapter);
+        list.setOnItemClickListener((view, position) -> {
+            if (position < rows.size() || feed.isLoading()) return;
+            failed = false;
+            if (rows.isEmpty()) { feed.loadInitial(classGuid, loadIndex++); updateRows(); }
+            else loadOlder();
+        });
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (dy > 0 && layout.findLastVisibleItemPosition() >= rows.size() - 5) loadOlder();
+                if (dy > 0 && layout.findLastVisibleItemPosition() >= rows.size() - 5) list.post(ChannelFeedActivity.this::loadOlder);
                 if (resumed) markVisibleRead();
             }
             @Override public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int state) {
@@ -203,6 +210,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
 
     private void updateRows() {
         if (destroyed || adapter == null) return;
+        if (list.isComputingLayout()) { list.post(this::updateRows); return; }
         rows.clear();
         rows.addAll(feed.getStore().getVisibleMessages());
         nativeMessages.clear();
@@ -311,7 +319,12 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
         if (destroyed) return;
-        if (id == NotificationCenter.messagePlayingDidStart || id == NotificationCenter.messagePlayingDidReset
+        if (id == NotificationCenter.appDidLogout) {
+            destroyed = true;
+            AndroidUtilities.cancelRunOnUIThread(refreshRunnable);
+            rows.clear(); nativeMessages.clear();
+            if (adapter != null) adapter.notifyDataSetChanged();
+        } else if (id == NotificationCenter.messagePlayingDidStart || id == NotificationCenter.messagePlayingDidReset
                 || id == NotificationCenter.messagePlayingPlayStateChanged || id == NotificationCenter.messagePlayingProgressDidChanged) {
             if (list != null) for (int i = 0; i < list.getChildCount(); i++) {
                 View child = list.getChildAt(i);
@@ -330,19 +343,10 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             updateRows();
         } else if (id == NotificationCenter.didReceiveNewMessages) {
             if (!Boolean.TRUE.equals(args[2]) && feed.isIncludedChannelPost((Long) args[0])) scheduleRefresh();
-        } else if (id == NotificationCenter.replaceMessagesObjects) {
-            long did = (Long) args[0];
-            for (MessageObject updated : (ArrayList<MessageObject>) args[1]) {
-                MessageObject old = feed.getMessage(did, updated.getRealId());
-                if (old != null) feed.replaceMessage(old, updated);
-            }
-            updateRows();
-        } else if (id == NotificationCenter.didUpdateReactions) {
-            MessageObject m = feed.getMessage((Long) args[0], (Integer) args[1]);
-            if (m != null) {
-                MessageObject.updateReactions(m.messageOwner, (TLRPC.TL_messageReactions) args[2]);
-                m.forceUpdate = true; m.reactionsChanged = true; updateRows();
-            }
+        } else if (id == NotificationCenter.replaceMessagesObjects || id == NotificationCenter.didUpdateMessagesViews
+                || id == NotificationCenter.didUpdateReactions) {
+            // Let the controller update every cached timeline before repainting.
+            if (list != null) list.post(this::updateRows);
         } else if (id == NotificationCenter.messagesDeleted) {
             if (Boolean.TRUE.equals(args[2])) return;
             long channel = (Long) args[1];
@@ -489,7 +493,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     }
 
     private final class FeedAdapter extends RecyclerListView.SelectionAdapter {
-        @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return false; }
+        @Override public boolean isEnabled(RecyclerView.ViewHolder holder) { return holder.getItemViewType() == 1; }
         @Override public int getItemCount() { return rows.size() + 1; }
         @Override public int getItemViewType(int position) { return position < rows.size() ? 0 : 1; }
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
@@ -499,7 +503,6 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
                 footer.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
                 footer.setPadding(dp(24), dp(32), dp(24), dp(32));
                 footer.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                footer.setOnClickListener(v -> { if (!feed.isLoading()) { if (rows.isEmpty()) { feed.loadInitial(classGuid, loadIndex++); updateRows(); } else loadOlder(); } });
                 return new RecyclerListView.Holder(footer);
             }
             ChatMessageCell cell = new ChatMessageCell(parent.getContext(), currentAccount, false, sharedResources, getResourceProvider());

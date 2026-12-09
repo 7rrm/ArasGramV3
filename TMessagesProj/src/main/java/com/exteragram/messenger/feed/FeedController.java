@@ -145,6 +145,10 @@ public class FeedController implements NotificationCenter.NotificationCenterDele
         loader = new FeedTimelineLoader(currentAccount);
         backfill = new FeedBackfillCoordinator(currentAccount, this::onBackfillRoundFinished);
         AndroidUtilities.runOnUIThread(() -> {
+            NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.appDidLogout);
+            NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.replaceMessagesObjects);
+            NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.didUpdateReactions);
+            NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.didUpdateMessagesViews);
             NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.messagesDidLoad);
             NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.loadingMessagesFailed);
             NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.messagesDeleted);
@@ -1261,7 +1265,47 @@ public class FeedController implements NotificationCenter.NotificationCenterDele
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.messagesDidLoad) {
+        if (id == NotificationCenter.appDidLogout) {
+            cancelLoads();
+            channelCacheSession++;
+            loader.invalidateChannelCache();
+            AndroidUtilities.cancelRunOnUIThread(closedRefreshRunnable);
+            closedRefreshScheduled = false;
+            unreadTracker.resetForLogout();
+            for (Timeline timeline : timelines.values()) timeline.store.clear();
+            timelines.clear();
+            FeedConfig.getInstance(currentAccount).resetForLogout();
+            FeedChannelRegistry.getInstance(currentAccount).resetForLogout();
+            activeTimeline = obtainTimeline(0, null);
+            store = activeTimeline.store;
+            unreadTracker.setTimeline(store.getMessages());
+            backfill.clearExhausted();
+            hasChannels = hasIncludedChannels = false;
+            cachedIncludedChannelCount = -1;
+            uiActiveClients = resumedUiClients = 0;
+        } else if (id == NotificationCenter.replaceMessagesObjects) {
+            long dialogId = (Long) args[0];
+            for (MessageObject updated : (ArrayList<MessageObject>) args[1]) {
+                MessageObject old = getMessage(dialogId, updated.getRealId());
+                if (old != null) replaceMessage(old, updated);
+                else for (Timeline timeline : timelines.values()) {
+                    MessageObject stale = timeline.store.getMessage(dialogId, updated.getRealId());
+                    if (stale != null) timeline.store.replaceMessage(stale, FeedMessageUtils.createReplacementFor(currentAccount, stale, updated));
+                }
+            }
+        } else if (id == NotificationCenter.didUpdateReactions) {
+            for (Timeline timeline : timelines.values()) {
+                MessageObject message = timeline.store.getMessage((Long) args[0], (Integer) args[1]);
+                if (message != null) {
+                    MessageObject.updateReactions(message.messageOwner, (TLRPC.TL_messageReactions) args[2]);
+                    message.forceUpdate = true;
+                    message.reactionsChanged = true;
+                }
+            }
+        } else if (id == NotificationCenter.didUpdateMessagesViews) {
+            updateViews((LongSparseArray<SparseIntArray>) args[0], (LongSparseArray<SparseIntArray>) args[1],
+                    (LongSparseArray<SparseArray<TLRPC.MessageReplies>>) args[2], (Boolean) args[3]);
+        } else if (id == NotificationCenter.messagesDidLoad) {
             backfill.onMessagesDidLoad(args);
         } else if (id == NotificationCenter.loadingMessagesFailed) {
             backfill.onLoadingMessagesFailed(args);
