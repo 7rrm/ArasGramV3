@@ -222,6 +222,11 @@ public class LiteMode {
         return Build.VERSION.SDK_INT >= 33;
     }
 
+    /** Blur needs RenderEffect; below it FLAG_CHAT_BLUR is hidden in settings and always off. */
+    public static boolean isBlurSupported() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
+    }
+
     public static boolean isEnabled(int flag) {
         if (flag == FLAG_LIQUID_GLASS) {
             // Glass is the point of this build, so it must survive battery
@@ -232,6 +237,9 @@ public class LiteMode {
         if (flag == FLAG_CHAT_FORUM_TWOCOLUMN && AndroidUtilities.isTablet()) {
             // always enabled for tablets
             return true;
+        }
+        if (!isBlurSupported()) {
+            flag &= ~FLAG_CHAT_BLUR;
         }
         return (getValue() & preprocessFlag(flag)) > 0;
     }

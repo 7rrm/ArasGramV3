@@ -106,7 +106,6 @@ import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_keyboard;
-import org.telegram.ui.BlurSettingsBottomSheet;
 import org.telegram.ui.Cells.BaseCell;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.AudioVisualizerDrawable;
@@ -2181,7 +2180,6 @@ public class Theme {
     }
 
     public interface ResourcesProvider {
-        default boolean isCompactMode() { return false; }
 
         int getColor(int key);
 
@@ -2220,6 +2218,38 @@ public class Theme {
         default ColorFilter getAnimatedEmojiColorFilter() {
             return Theme.chat_animatedEmojiTextColorFilter;
         }
+
+        /** A chat's provider answers for its dialog, see SharedConfig#isCompactMode(int, long). */
+        default boolean isCompactMode() {
+            return SharedConfig.compactMode;
+        }
+
+        /**
+         * The colours of the windows opened from views of this provider (sheets, dialogs, menus), which have backgrounds
+         * of their own: itself, unless it colours content over a background of its own screen.
+         */
+        default ResourcesProvider getWindowsProvider() {
+            return this;
+        }
+    }
+
+    /** A provider whose cards (e.g. the gifts' cells) have a colour of their own, see {@link #getCardColor}. */
+    public interface CardColorProvider {
+        int getCardColor();
+    }
+
+    /** The fill of the cards inside a list: the white of the theme, unless the provider has see-through cards. */
+    public static int getCardColor(ResourcesProvider resourcesProvider) {
+        return resourcesProvider instanceof CardColorProvider ? ((CardColorProvider) resourcesProvider).getCardColor() : getColor(key_windowBackgroundWhite, resourcesProvider);
+    }
+
+    /** See {@link ResourcesProvider#getWindowsProvider()}. */
+    public static ResourcesProvider getWindowsProvider(ResourcesProvider resourcesProvider) {
+        return resourcesProvider == null ? null : resourcesProvider.getWindowsProvider();
+    }
+
+    public static boolean isCompactMode(ResourcesProvider resourcesProvider) {
+        return resourcesProvider != null ? resourcesProvider.isCompactMode() : SharedConfig.compactMode;
     }
 
     private static final Object sync = new Object();
@@ -3212,8 +3242,6 @@ public class Theme {
     public static final int key_chat_inTextSelectionHighlight = colorsCount++;
     public static final int key_chat_TextSelectionCursor = colorsCount++;
     public static final int key_chat_inBubbleLocationPlaceholder = colorsCount++;
-    public static final int key_chat_BlurAlpha = colorsCount++;
-    public static final int key_chat_BlurAlphaSlow = colorsCount++;
     public static final int key_chat_editMediaButton = colorsCount++;
 
     public static final int key_chat_msgIvButtonDefaultIn = colorsCount++;
@@ -6074,7 +6102,6 @@ public class Theme {
         } catch (Exception e) {
             FileLog.e(e);
         }
-        BlurSettingsBottomSheet.onThemeApplyed();
         if (previousTheme == null && save && !switchingNightTheme) {
             MessagesController.getInstance(themeInfo.account).saveTheme(themeInfo, themeInfo.getAccent(false), nightTheme, false);
         }
@@ -9394,9 +9421,6 @@ public class Theme {
         return getColor(key, null, true);
     }
 
-    public static boolean isCompactMode(ResourcesProvider resourcesProvider) {
-        return resourcesProvider != null ? resourcesProvider.isCompactMode() : false;
-    }
     
 
     public static int getColor(int key, ResourcesProvider provider) {

@@ -5584,7 +5584,17 @@ public class ChatActivity extends BaseFragment implements
                     final MessageObject preview = messagesDict[0].get(newsAnchorMessageId);
                     final int index = preview != null ? messages.indexOf(preview) : -1;
                     if (index >= 0) {
-                        chatLayoutManager.scrollToPositionWithOffset(chatAdapter.messagesStartRow + index, Math.max(getScrollOffsetForMessage(preview) + dp(50), getNewsTopPanelsReserve()), false);
+                        // [NEWS] Whether the post is the channel's last isn't known until its history loads: a post that fits
+                        // stands at the bottom (as the last one would), so the newest post leaves no empty space under it.
+                        // A taller one shows its top under the panels that may appear above it.
+                        final int position = chatAdapter.messagesStartRow + index;
+                        final int reserve = getNewsTopPanelsReserve();
+                        final int space = getMeasuredHeight() - getPaddingBottom() - (int) chatListViewPaddingTop - reserve;
+                        if (getHeightForMessage(preview, false) <= space) {
+                            chatLayoutManager.scrollToPositionWithOffset(position, 0, true);
+                        } else {
+                            chatLayoutManager.scrollToPositionWithOffset(position, Math.max(getScrollOffsetForMessage(preview) + dp(50), reserve), false);
+                        }
                     }
                 }
                 super.onLayout(changed, l, t, r, b);
@@ -6854,7 +6864,7 @@ public class ChatActivity extends BaseFragment implements
                     mcell = cell;
                     isAnimatingBounds = cell.transitionParams.animateBackgroundBoundsInner;
                 }
-                if (!SizeNotifierFrameLayout.drawingBlur && (child.getY() > getMeasuredHeight() || child.getY() + child.getMeasuredHeight() < cilpTop) && !isAnimatingBounds || child.getVisibility() == View.INVISIBLE || child.getVisibility() == View.GONE) {
+                if ((child.getY() > getMeasuredHeight() || child.getY() + child.getMeasuredHeight() < cilpTop) && !isAnimatingBounds || child.getVisibility() == View.INVISIBLE || child.getVisibility() == View.GONE) {
                     skipDraw = true;
                 }
 
@@ -7733,9 +7743,6 @@ public class ChatActivity extends BaseFragment implements
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
                 chatListView.invalidate();
-                if (contentView != null) {
-                    contentView.updateBlurContent();
-                }
                 if (chatListThanosEffect != null) {
                     chatListThanosEffect.scroll(dx, dy);
                 }
@@ -8592,8 +8599,6 @@ public class ChatActivity extends BaseFragment implements
                 @Override
                 public void onTabAnimationUpdate(boolean manual) {
                     super.onTabAnimationUpdate(manual);
-                    contentView.invalidateBlur();
-                    contentView.updateBlurContent();
                     checkUi_backgroundViewVisible();
                     invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_SCROLL);
                 }
@@ -9223,7 +9228,7 @@ public class ChatActivity extends BaseFragment implements
 
         contentView.addView(
             suggestEmojiPanel = new SuggestEmojiView(context, currentAccount, chatActivityEnterView, themeDelegate),
-            LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 160, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0)
+            LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0)
         );
         suggestEmojiPanel.setVisibility(allowStickersPanel && !isInPreviewMode() && (chatActivityEnterView == null || !chatActivityEnterView.isStickersExpanded()) ? View.VISIBLE : View.GONE);
 
@@ -10043,11 +10048,11 @@ public class ChatActivity extends BaseFragment implements
         }
 
         windowInsetsStateHolder.setInsets(insets);
-        
+
         if (messagesSearchListContainer != null) {
             messagesSearchListContainer.setPadding(insetsLeft, 0, insetsRight, 0);
         }
-        
+
         checkUi_chatListViewPaddings();
         checkUi_messagesSearchListPadding();
         invalidateClipRectForBackgroundAndChatList();
@@ -17754,10 +17759,6 @@ public class ChatActivity extends BaseFragment implements
             if (view instanceof ChatMessageCell) {
                 messageCell = (ChatMessageCell) view;
             }
-            if (messageCell != null) {
-                messageCell.isBlurred = (top < clipTop && bottom > clipTop) || (bottom > chatListView.getMeasuredHeight() - blurredViewBottomOffset && top < chatListView.getMeasuredHeight() - blurredViewBottomOffset);
-            }
-
             if (bottom <= clipTopFinal || top > clipBottomFinal) {
                 if (messageCell != null) {
                     if (blurEnabled) {
@@ -19278,9 +19279,6 @@ public class ChatActivity extends BaseFragment implements
                     }
                     contentPanTranslation = y;
                     contentPanTranslationT = progress;
-                    if (contentView != null) {
-                        contentView.updateBlurContent();
-                    }
                     if (chatAttachAlert != null && chatAttachAlert.isShowing()) {
                         setNonNoveTranslation(y);
                     } else {
@@ -19361,10 +19359,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
-        public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint, boolean top) {
-        }
-
-        @Override
         public void onUpdateBackgroundDrawable(Drawable drawable) {
             super.onUpdateBackgroundDrawable(drawable);
             final GlassSource source = wallpaperBitmapProvider.updateSourceFromBackgroundViewDrawable(drawable);
@@ -19399,11 +19393,6 @@ public class ChatActivity extends BaseFragment implements
 
         Paint backgroundPaint;
         int backgroundColor;
-
-        @Override
-        protected boolean invalidateOptimized() {
-            return true;
-        }
 
         private void drawListImpl(Canvas blurCanvas, RectF position) {
             final long drawingTime = SystemClock.uptimeMillis();
@@ -19501,21 +19490,6 @@ public class ChatActivity extends BaseFragment implements
                 // the stock input island used to draw) instead of a wash.
                 chatActivityEnterView.setMeeroIosCapsuleFactory(glassBackgroundDrawableFactory);
             }
-        }
-
-        @Override
-        protected int getScrollOffset() {
-            return chatListView.computeVerticalScrollOffset();
-        }
-
-        @Override
-        protected float getBottomOffset() {
-            return chatListView.getBottom();
-        }
-
-        @Override
-        protected float getListTranslationY() {
-            return chatListView.getTranslationY();
         }
 
         @Override
@@ -20900,9 +20874,6 @@ public class ChatActivity extends BaseFragment implements
             contentPanTranslation = 0;
             contentPanTranslationT = 0;
             contentView.setBackgroundTranslation(0);
-            if (contentView != null) {
-                contentView.updateBlurContent();
-            }
             if (instantCameraView != null) {
                 instantCameraView.onPanTranslationUpdate(0);
             }
@@ -20950,22 +20921,6 @@ public class ChatActivity extends BaseFragment implements
                 return super.getNewDrawableMotion();
             }
             return themeDelegate.wallpaper.settings != null && themeDelegate.wallpaper.settings.motion;
-        }
-
-        @Override
-        public void invalidateBlur() {
-            /*super.invalidateBlur();
-            if (parentChatActivity != null) {
-                parentChatActivity.contentView.invalidateBlur();
-            }*/
-        }
-
-        @Override
-        public void updateBlurContent() {
-            /*super.updateBlurContent();
-            if (parentChatActivity != null) {
-                parentChatActivity.contentView.updateBlurContent();
-            }*/
         }
     };
 
@@ -46677,11 +46632,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
-        public void invalidateBlur() {
-            contentView.invalidateBlur();
-        }
-
-        @Override
         public boolean canDrawOutboundsContent() {
             return false;
         }
@@ -50084,7 +50034,7 @@ public class ChatActivity extends BaseFragment implements
         showDialog(dialog);
     }
 
-    
+
     public void didPressTonAddress(ChatMessageCell cell, CharacterStyle link, String address) {
         final GramWallet wallet = GramWallet.getInstance(currentAccount);
         final boolean valid = WalletEngine2.isValidAddress(address);
@@ -53388,6 +53338,408 @@ private GlassEngine getGlassEngine() {
 
 public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
         return glassBackgroundDrawableFactory;
+    }
+
+    @Override
+    public void onThemeColorsChanged() {
+        try {
+            super.onThemeColorsChanged();
+            invalidateGlassSources();
+            if (actionBarBackgroundPaint != null) {
+                actionBarBackgroundPaint.setColor(getThemedColor(Theme.key_actionBarDefault));
+            }
+            if (progressBar != null) {
+                progressBar.setProgressColor(getThemedColor(isCompactMode() ? Theme.key_chat_compact_progress : Theme.key_chat_serviceText));
+            }
+            if (bottomChannelButtonsLayout != null) {
+                bottomChannelButtonsLayout.setAccentColor(getThemedColor(Theme.key_featuredStickers_addButton));
+            }
+            if (bottomOverlayStartButton != null && bottomOverlayStartButton.getBackground() != null) {
+                final int color = getThemedColor(Theme.key_featuredStickers_addButton);
+                if (color != bottomOverlayStartButtonColor || bottomOverlayStartButtonDark != Theme.isCurrentThemeDark()) {
+                    bottomOverlayStartButtonColor = color;
+                    bottomOverlayStartButtonDark = Theme.isCurrentThemeDark(); // the ripple shade depends on dark / light
+                    recolorFilledRect(bottomOverlayStartButton.getBackground(), color);
+                }
+            }
+            selectedBackgroundDelegateThemeColors();
+
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        updateThemeColorsExtra();
+    }
+
+    private ActionBarMenuItem.Item trackRedHeaderItem(ActionBarMenuItem.Item item, boolean global) {
+        if (item != null) {
+            (global ? redHeaderItemsGlobal : redHeaderItems).add(item);
+        }
+        return item;
+    }
+
+    private void updateThemeColorsExtra() {
+        try {
+            if (bottomOverlayProgress != null) {
+                bottomOverlayProgress.setProgressColor(getThemedColor(bottomOverlayProgressColorKey));
+            }
+            if (pinnedCounterTextView != null) {
+                pinnedCounterTextView.setTextColor(getThemedColor(Theme.key_chat_topPanelTitle));
+            }
+            if (pinnedProgress != null) {
+                pinnedProgress.setProgressColor(getThemedColor(Theme.key_chat_topPanelLine));
+            }
+            if (emojiStatusSpamHint != null && emojiStatusSpamHintEmojiThemed) {
+                emojiStatusSpamHint.setEmojiColor(getThemedColor(Theme.key_chat_topPanelMessage));
+            }
+            if (bottomOverlayLockDrawable != null) {
+                final int color = getThemedColor(Theme.key_windowBackgroundWhiteGrayText);
+                if (color != bottomOverlayLockColor) {
+                    bottomOverlayLockColor = color;
+                    bottomOverlayLockDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
+                }
+            }
+            if (bottomOverlayBoostDrawable != null) {
+                final int color = getThemedColor(Theme.key_featuredStickers_addButton);
+                if (color != bottomOverlayBoostColor) {
+                    bottomOverlayBoostColor = color;
+                    DrawableCompat.setTint(bottomOverlayBoostDrawable, color);
+                }
+            }
+            if (titleHiddenRightIcon != null) {
+                final int color = getThemedColor(Theme.key_windowBackgroundWhiteHintText);
+                if (color != titleHiddenRightIconColor) {
+                    titleHiddenRightIconColor = color;
+                    titleHiddenRightIcon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+                }
+            }
+            if (pollAddOptionFieldLayout != null && pollAddOptionColorKey >= 0) {
+                pollAddOptionFieldLayout.setColor(getThemedColor(pollAddOptionColorKey));
+            }
+            if (!redHeaderItems.isEmpty()) {
+                final int red = getThemedColor(Theme.key_text_RedRegular);
+                for (ActionBarMenuItem.Item item : redHeaderItems) {
+                    if (item != null) {
+                        item.setColors(red, red);
+                    }
+                }
+            }
+            if (!redHeaderItemsGlobal.isEmpty()) {
+                final int red = Theme.getColor(Theme.key_text_RedRegular);
+                for (ActionBarMenuItem.Item item : redHeaderItemsGlobal) {
+                    if (item != null) {
+                        item.setColors(red, red);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private void selectedBackgroundDelegateThemeColors() {
+        if (themeDelegate != null) {
+            themeDelegate.updateCompactResources();
+        }
+        if (blurredBackgroundButtonsColorProvider != null) {
+            blurredBackgroundButtonsColorProvider.updateColors();
+        }
+        if (blurredBackgroundColorProvider != null) {
+            blurredBackgroundColorProvider.updateColors();
+        }
+        if (blurredBackgroundColorProviderWhite != null) {
+            blurredBackgroundColorProviderWhite.updateColors();
+        }
+
+        if (chatActivityEnterView != null) {
+            chatActivityEnterView.updateColors();
+        }
+        if (chatAttachAlert != null) {
+            chatAttachAlert.checkColors();
+        }
+        if (chatListView != null) {
+            int count = chatListView.getChildCount();
+            for (int a = 0; a < count; a++) {
+                View child = chatListView.getChildAt(a);
+                if (child instanceof ChatMessageCell) {
+                    ((ChatMessageCell) child).createSelectorDrawable(0);
+                } else if (child instanceof ChatActionCell) {
+                    ((ChatActionCell) child).setInvalidateColors(true);
+                }
+            }
+        }
+        // scrimPopupWindowItems (ActionBarMenuSubItem) recolor themselves as Theme.Colorable
+        if (scrimPopupWindow != null && scrimPopupWindow.getContentView() != null) {
+            final View contentView = scrimPopupWindow.getContentView();
+            final int color = getThemedColor(Theme.key_actionBarDefaultSubmenuBackground);
+            if (!(contentView.getBackground() instanceof ColorDrawable) || ((ColorDrawable) contentView.getBackground()).getColor() != color) {
+                contentView.setBackgroundColor(color);
+                contentView.invalidate();
+            }
+        }
+        if (pinnedLineView != null) {
+            pinnedLineView.updateColors();
+        }
+        if (chatActivityEnterTopView != null && chatActivityEnterTopView.getEditView() != null) {
+            chatActivityEnterTopView.getEditView().updateColors();
+        }
+        if (headerItem != null) {
+            headerItem.updateColor();
+        }
+        if (fragmentContextView != null) {
+            fragmentContextView.updateColors();
+        }
+        if (avatarContainer != null) {
+            avatarContainer.updateColors();
+        }
+        if (contentView != null) {
+            contentView.invalidateBackground();
+        }
+        if (topPanelLayout != null) {
+            topPanelLayout.updateColors();
+        }
+        if (suggestEmojiPanel != null) {
+            suggestEmojiPanel.updateColors();
+        }
+        if (avatarContainer != null && avatarContainer.getTimeItem() != null) {
+            avatarContainer.getTimeItem().invalidate();
+        }
+        if (chatInputViewsContainer != null) {
+            chatInputViewsContainer.updateColors();
+        }
+        if (sideControlsButtonsLayout != null) {
+            sideControlsButtonsLayout.updateColors();
+        }
+        if (bottomChannelButtonsLayout != null) {
+            bottomChannelButtonsLayout.updateColors();
+        }
+        for (BlurredBackgroundDrawable d : glassAttachedDrawables) {
+            d.updateColors();
+        }
+        invalidateAllGlassAttachedViews();
+    }
+
+    /** theme editor: colors this page shows (former ThemeDescription keys) */
+    @Override
+    public void addThemeColorKeys(HashSet<Integer> keys) {
+        super.addThemeColorKeys(keys);
+        keys.add(Theme.key_dialogGrayLine);
+        keys.add(Theme.key_dialogScrollGlow);
+        keys.add(Theme.key_dialogTextGray2);
+        keys.add(Theme.key_dialogBackgroundGray);
+        keys.add(Theme.key_dialogBackground);
+        keys.add(Theme.key_chat_attachPhotoBackground);
+        keys.add(Theme.key_chat_attachEmptyImage);
+        keys.add(Theme.key_chat_attachPollBackground);
+        keys.add(Theme.key_chat_attachIcon);
+        keys.add(Theme.key_chat_attachLocationBackground);
+        keys.add(Theme.key_chat_attachContactText);
+        keys.add(Theme.key_chat_attachContactBackground);
+        keys.add(Theme.key_chat_attachAudioBackground);
+        keys.add(Theme.key_chat_attachGalleryBackground);
+        keys.add(Theme.key_chat_serviceBackground);
+        keys.add(Theme.key_chat_gifSaveHintText);
+        keys.add(Theme.key_chat_inAudioSelectedProgress);
+        keys.add(Theme.key_chat_inAudioProgress);
+        keys.add(Theme.key_windowBackgroundWhiteLinkText);
+        keys.add(Theme.key_windowBackgroundWhiteGrayText2);
+        keys.add(Theme.key_chat_inlineResultIcon);
+        keys.add(Theme.key_windowBackgroundWhiteGrayText3);
+        keys.add(Theme.key_chat_botSwitchToInlineText);
+        keys.add(Theme.key_chat_unreadMessagesStartText);
+        keys.add(Theme.key_chat_unreadMessagesStartArrowIcon);
+        keys.add(Theme.key_chat_messagePanelBackground);
+        keys.add(Theme.key_chat_goDownButtonCounterBackground);
+        keys.add(Theme.key_glass_defaultText);
+        keys.add(Theme.key_chat_replyPanelName);
+        keys.add(Theme.key_chat_topPanelLine);
+        keys.add(Theme.key_inappPlayerPerformer);
+        keys.add(Theme.key_inappPlayerPlayPause);
+        keys.add(Theme.key_undo_infoColor);
+        keys.add(Theme.key_undo_cancelColor);
+        keys.add(Theme.key_chat_emojiPanelBackground);
+        keys.add(Theme.key_chat_emojiPanelNewTrending);
+        keys.add(Theme.key_chat_recordedVoiceDot);
+        keys.add(Theme.key_chat_messagePanelVoiceLockShadow);
+        keys.add(Theme.key_chat_messagePanelVoicePressed);
+        keys.add(Theme.key_chat_messagePanelSend);
+        keys.add(Theme.key_chat_messagePanelCursor);
+        keys.add(Theme.key_chat_messagePanelText);
+        keys.add(Theme.key_chat_messagePanelShadow);
+        keys.add(Theme.key_chats_sentReadCheck);
+        keys.add(Theme.key_chats_sentCheck);
+        keys.add(Theme.key_chats_date);
+        keys.add(Theme.key_chats_actionMessage);
+        keys.add(Theme.key_chats_attachMessage);
+        keys.add(Theme.key_chats_nameMessage);
+        keys.add(Theme.key_chats_nameMessage_threeLines);
+        keys.add(Theme.key_chats_message_threeLines);
+        keys.add(Theme.key_chats_draft);
+        keys.add(Theme.key_chats_secretIcon);
+        keys.add(Theme.key_chats_secretName);
+        keys.add(Theme.key_chats_name);
+        keys.add(Theme.key_chats_unreadCounter);
+        keys.add(Theme.key_avatar_text);
+        keys.add(Theme.key_chat_outViews);
+        keys.add(Theme.key_chat_inViews);
+        keys.add(Theme.key_chat_outPreviewInstantText);
+        keys.add(Theme.key_chat_inPreviewInstantText);
+        keys.add(Theme.key_chat_outPollWrongAnswer);
+        keys.add(Theme.key_chat_inPollWrongAnswer);
+        keys.add(Theme.key_chat_outPollCorrectAnswer);
+        keys.add(Theme.key_chat_inPollCorrectAnswer);
+        keys.add(Theme.key_chat_outLocationIcon);
+        keys.add(Theme.key_chat_inLocationIcon);
+        keys.add(Theme.key_chat_outContactIcon);
+        keys.add(Theme.key_chat_outContactBackground);
+        keys.add(Theme.key_chat_inContactIcon);
+        keys.add(Theme.key_chat_inContactBackground);
+        keys.add(Theme.key_chat_inMediaIconSelected);
+        keys.add(Theme.key_chat_inLoaderSelected);
+        keys.add(Theme.key_chat_inMediaIcon);
+        keys.add(Theme.key_chat_inLoader);
+        keys.add(Theme.key_chat_outMediaIconSelected);
+        keys.add(Theme.key_chat_outLoaderSelected);
+        keys.add(Theme.key_chat_outMediaIcon);
+        keys.add(Theme.key_chat_outLoader);
+        keys.add(Theme.key_chat_inReplyLine);
+        keys.add(Theme.key_chat_outReplyLine);
+        keys.add(Theme.key_chat_linkSelectBackground);
+        keys.add(Theme.key_chat_mediaInfoText);
+        keys.add(Theme.key_chat_outVenueInfoSelectedText);
+        keys.add(Theme.key_chat_inVenueInfoSelectedText);
+        keys.add(Theme.key_chat_outVenueInfoText);
+        keys.add(Theme.key_chat_inVenueInfoText);
+        keys.add(Theme.key_chat_outFileBackgroundSelected);
+        keys.add(Theme.key_chat_inFileBackgroundSelected);
+        keys.add(Theme.key_chat_outFileBackground);
+        keys.add(Theme.key_chat_inFileBackground);
+        keys.add(Theme.key_chat_outFileInfoSelectedText);
+        keys.add(Theme.key_chat_inFileInfoSelectedText);
+        keys.add(Theme.key_chat_outFileInfoText);
+        keys.add(Theme.key_chat_inFileInfoText);
+        keys.add(Theme.key_chat_outFileNameText);
+        keys.add(Theme.key_chat_inFileNameText);
+        keys.add(Theme.key_chat_outFileProgressSelected);
+        keys.add(Theme.key_chat_inFileProgressSelected);
+        keys.add(Theme.key_chat_outFileProgress);
+        keys.add(Theme.key_chat_inFileProgress);
+        keys.add(Theme.key_chat_outVoiceSeekbarFill);
+        keys.add(Theme.key_chat_inVoiceSeekbarFill);
+        keys.add(Theme.key_chat_outVoiceSeekbarSelected);
+        keys.add(Theme.key_chat_inVoiceSeekbarSelected);
+        keys.add(Theme.key_chat_outVoiceSeekbar);
+        keys.add(Theme.key_chat_inVoiceSeekbar);
+        keys.add(Theme.key_chat_outAudioSeekbarFill);
+        keys.add(Theme.key_chat_inAudioCacheSeekbar);
+        keys.add(Theme.key_chat_inAudioSeekbarFill);
+        keys.add(Theme.key_chat_inAudioSeekbarSelected);
+        keys.add(Theme.key_chat_inAudioSeekbar);
+        keys.add(Theme.key_chat_outAudioDurationSelectedText);
+        keys.add(Theme.key_chat_inAudioDurationSelectedText);
+        keys.add(Theme.key_chat_outAudioDurationText);
+        keys.add(Theme.key_chat_inAudioDurationText);
+        keys.add(Theme.key_chat_outAudioTitleText);
+        keys.add(Theme.key_chat_inAudioTitleText);
+        keys.add(Theme.key_chat_outAudioPerformerSelectedText);
+        keys.add(Theme.key_chat_outAudioPerformerText);
+        keys.add(Theme.key_chat_inAudioPerformerSelectedText);
+        keys.add(Theme.key_chat_inAudioPerformerText);
+        keys.add(Theme.key_chat_outTimeSelectedText);
+        keys.add(Theme.key_chat_outAdminSelectedText);
+        keys.add(Theme.key_chat_outAdminText);
+        keys.add(Theme.key_chat_inAdminSelectedText);
+        keys.add(Theme.key_chat_inAdminText);
+        keys.add(Theme.key_chat_inTimeSelectedText);
+        keys.add(Theme.key_chat_outTimeText);
+        keys.add(Theme.key_chat_inTimeText);
+        keys.add(Theme.key_chat_mediaTimeText);
+        keys.add(Theme.key_chat_outAudioSelectedProgress);
+        keys.add(Theme.key_chat_outAudioProgress);
+        keys.add(Theme.key_chat_mediaProgress);
+        keys.add(Theme.key_chat_inContactPhoneSelectedText);
+        keys.add(Theme.key_chat_outSiteNameText);
+        keys.add(Theme.key_chat_inSiteNameText);
+        keys.add(Theme.key_chat_outPreviewLine);
+        keys.add(Theme.key_chat_inPreviewLine);
+        keys.add(Theme.key_chat_stickerReplyMessageText);
+        keys.add(Theme.key_chat_outReplyMediaMessageSelectedText);
+        keys.add(Theme.key_chat_inReplyMediaMessageSelectedText);
+        keys.add(Theme.key_chat_outReplyMediaMessageText);
+        keys.add(Theme.key_chat_inReplyMediaMessageText);
+        keys.add(Theme.key_chat_outReplyMessageText);
+        keys.add(Theme.key_chat_inReplyMessageText);
+        keys.add(Theme.key_chat_stickerReplyNameText);
+        keys.add(Theme.key_chat_stickerReplyLine);
+        keys.add(Theme.key_chat_stickerViaBotNameText);
+        keys.add(Theme.key_chat_outViaBotNameText);
+        keys.add(Theme.key_chat_inViaBotNameText);
+        keys.add(Theme.key_chat_outPsaNameText);
+        keys.add(Theme.key_chat_inPsaNameText);
+        keys.add(Theme.key_chat_outForwardedNameText);
+        keys.add(Theme.key_chat_inForwardedNameText);
+        keys.add(Theme.key_chat_mediaTimeBackground);
+        keys.add(Theme.key_chat_botButtonText);
+        keys.add(Theme.key_chat_stickerNameText);
+        keys.add(Theme.key_chat_secretTimeText);
+        keys.add(Theme.key_chat_previewGameText);
+        keys.add(Theme.key_chat_previewDurationText);
+        keys.add(Theme.key_chat_selectedBackground);
+        keys.add(Theme.key_chat_sentErrorIcon);
+        keys.add(Theme.key_chat_sentError);
+        keys.add(Theme.key_chat_inGreenCall);
+        keys.add(Theme.key_fill_RedNormal);
+        keys.add(Theme.key_chat_outGreenCall);
+        keys.add(Theme.key_chat_inInstantSelected);
+        keys.add(Theme.key_chat_inInstant);
+        keys.add(Theme.key_chat_outInstant);
+        keys.add(Theme.key_chat_mediaMenu);
+        keys.add(Theme.key_chat_inMenuSelected);
+        keys.add(Theme.key_chat_inMenu);
+        keys.add(Theme.key_chat_outMenuSelected);
+        keys.add(Theme.key_chat_outMenu);
+        keys.add(Theme.key_chat_mediaViews);
+        keys.add(Theme.key_chat_inViewsSelected);
+        keys.add(Theme.key_chat_outViewsSelected);
+        keys.add(Theme.key_chat_mediaSentClock);
+        keys.add(Theme.key_chat_mediaSentCheck);
+        keys.add(Theme.key_chat_outSentClockSelected);
+        keys.add(Theme.key_chat_outSentClock);
+        keys.add(Theme.key_chat_outSentCheckReadSelected);
+        keys.add(Theme.key_chat_outSentCheckRead);
+        keys.add(Theme.key_chat_outSentCheckSelected);
+        keys.add(Theme.key_chat_outSentCheck);
+        keys.add(Theme.key_chat_messageLinkOut);
+        keys.add(Theme.key_chat_messageTextOut);
+        keys.add(Theme.key_chat_messageTextIn);
+        keys.add(Theme.key_chat_serviceBackgroundSelected);
+        keys.add(Theme.key_chat_serviceIcon);
+        keys.add(Theme.key_chat_serviceLink);
+        keys.add(Theme.key_chat_outBubbleSelected);
+        keys.add(Theme.key_chat_outBubble);
+        keys.add(Theme.key_chat_inBubbleSelected);
+        keys.add(Theme.key_chat_inBubble);
+        keys.add(Theme.key_avatar_nameInMessagePink);
+        keys.add(Theme.key_avatar_nameInMessageBlue);
+        keys.add(Theme.key_avatar_nameInMessageCyan);
+        keys.add(Theme.key_avatar_nameInMessageGreen);
+        keys.add(Theme.key_avatar_nameInMessageViolet);
+        keys.add(Theme.key_avatar_nameInMessageOrange);
+        keys.add(Theme.key_avatar_nameInMessageRed);
+        keys.add(Theme.key_avatar_backgroundPink);
+        keys.add(Theme.key_avatar_backgroundBlue);
+        keys.add(Theme.key_avatar_backgroundCyan);
+        keys.add(Theme.key_avatar_backgroundGreen);
+        keys.add(Theme.key_avatar_backgroundViolet);
+        keys.add(Theme.key_avatar_backgroundOrange);
+        keys.add(Theme.key_avatar_backgroundRed);
+        keys.add(Theme.key_chat_lockIcon);
+        keys.add(Theme.key_chat_muteIcon);
+        keys.add(Theme.key_actionBarDefaultSelector);
+        keys.add(Theme.key_chat_status);
+        keys.add(Theme.key_actionBarDefault);
+        keys.add(Theme.key_actionBarDefaultSubtitle);
+        keys.add(Theme.key_actionBarDefaultTitle);
+        keys.add(Theme.key_actionBarDefaultIcon);
     }
 
 private void invalidateBlurCaptures(int flags) { invalidateMergedVisibleBlurredPositionsAndSources(BLUR_INVALIDATE_FLAG_POSITIONS | BLUR_INVALIDATE_FLAG_SCROLL | BLUR_INVALIDATE_FLAG_CLIP); }

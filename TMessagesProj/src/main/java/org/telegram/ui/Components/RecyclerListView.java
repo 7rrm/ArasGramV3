@@ -3582,6 +3582,111 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             removeItemDecoration(sectionsItemDecoration);
             sectionsItemDecoration = null;
         }
+        if (bitmapSectionsItemDecoration != null) {
+            removeItemDecoration(bitmapSectionsItemDecoration);
+            bitmapSectionsItemDecoration = null;
+        }
+    }
+
+    public void setLegacySections(boolean legacySections) {
+        if (this.legacySections == legacySections) {
+            return;
+        }
+        this.legacySections = legacySections;
+        installSectionsDecoration();
+        invalidateItemDecorations();
+        invalidate();
+    }
+
+    /** Whether the sections decoration also draws the background between the sections (the simple glass screens). */
+    public boolean getSectionsDrawBackground() {
+        return bitmapSectionsDrawBackground;
+    }
+
+    public void setSectionsDrawBackground(boolean drawBackground) {
+        if (bitmapSectionsDrawBackground == drawBackground) {
+            return;
+        }
+        bitmapSectionsDrawBackground = drawBackground;
+        if (drawBackground) {
+            // only this decoration draws it
+            setLegacySections(false);
+        }
+        if (bitmapSectionsItemDecoration != null) {
+            bitmapSectionsItemDecoration.setDrawBackground(drawBackground);
+            hideIfEmpty = false;
+            if (emptyView != null) {
+                setVisibility(VISIBLE);
+            }
+        }
+    }
+
+    public void setSectionsDrawingMode(@NonNull SectionsDrawingMode drawingMode) {
+        if (bitmapSectionsDrawingMode == drawingMode) {
+            return;
+        }
+        bitmapSectionsDrawingMode = drawingMode;
+        if (bitmapSectionsItemDecoration != null) {
+            bitmapSectionsItemDecoration.setDrawingMode(drawingMode);
+        }
+    }
+
+    public void setBitmapSectionsBackgroundColorKey(int key) {
+        if (bitmapSectionsBackgroundColorKey == key) {
+            return;
+        }
+        bitmapSectionsBackgroundColorKey = key;
+        invalidate();
+    }
+
+    private void installSectionsDecoration() {
+        if (sectionsItemDecoration != null) {
+            removeItemDecoration(sectionsItemDecoration);
+            sectionsItemDecoration = null;
+        }
+        if (bitmapSectionsItemDecoration != null) {
+            removeItemDecoration(bitmapSectionsItemDecoration);
+            bitmapSectionsItemDecoration = null;
+        }
+        if (isSectionView == null || isViewTypeSection == null || drawSectionBackground == null) {
+            return;
+        }
+        if (!legacySections) {
+            bitmapSectionsItemDecoration = new BitmapSectionsItemDecoration(
+                    this,
+                    isSectionView,
+                    isViewTypeSection,
+                    sectionPadding,
+                    sectionRadius,
+                    drawSectionBackground,
+                    sectionTopPadding,
+                    bitmapSectionsDrawBackground,
+                    bitmapSectionsDrawingMode,
+                    ownSectionsBackground
+            );
+            addItemDecoration(bitmapSectionsItemDecoration);
+        } else {
+            sectionsItemDecoration = new ListSectionsDecoration(this, isSectionView, sectionPadding, sectionTopPadding);
+            addItemDecoration(sectionsItemDecoration);
+        }
+    }
+
+    private boolean ownSectionsBackground;
+
+    /**
+     * The cards of the sections drawn by drawer, with their own rounded corners (canvas, rect, top radius, bottom radius,
+     * alpha): for a background that is not one colour, where the corners can't be cut out of the background colour.
+     * Null: the default white cards. After {@link #setSections}.
+     */
+    public void setSectionsBackgroundDrawer(@Nullable Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawer) {
+        if (isSectionView == null) {
+            return;
+        }
+        ownSectionsBackground = drawer != null;
+        drawSectionBackground = drawer != null ? drawer : this::drawBackgroundRect;
+        installSectionsDecoration();
+        invalidateItemDecorations();
+        invalidate();
     }
 
     public void setSections() {
@@ -3656,10 +3761,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             roundRadius, roundRadius
         };
         this.drawSectionBackground = drawSectionBackground;
-        if (sectionsItemDecoration != null) {
-            removeItemDecoration(sectionsItemDecoration);
-        }
-        addItemDecoration(sectionsItemDecoration = new ListSectionsDecoration(this, isSectionView, padding, topPadding));
+        this.ownSectionsBackground = false;
+        installSectionsDecoration();
 //        if (getItemAnimator() != null) {
 //            getItemAnimator().listenToAnimationUpdates(this::invalidate);
 //        }
@@ -4012,7 +4115,37 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (prev && next && !forceRound) {
             prev = top(child) >= rect.top;
             next = bottom(child) <= rect.bottom;
-            if (prev && next) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            if (prev && next && !ownSectionsBackground) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        }
+        if (ownSectionsBackground) {
+            // the card as the list draws it (e.g. a picture under it, not one colour), with its corners
+            final float topRadius = !prev || forceRound ? sectionRadius : 0f;
+            final float bottomRadius = !next || forceRound ? sectionRadius : 0f;
+            final Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawer = drawSectionBackground;
+            return new Drawable() {
+                private int alpha = 0xFF;
+
+                @Override
+                public void draw(@NonNull Canvas canvas) {
+                    canvas.save();
+                    canvas.translate(-child.getX(), -child.getY());
+                    drawer.run(canvas, rect, topRadius, bottomRadius, alpha / 255f);
+                    canvas.restore();
+                }
+
+                @Override
+                public void setAlpha(int alpha) {
+                    this.alpha = alpha;
+                }
+
+                @Override
+                public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+
+                @Override
+                public int getOpacity() {
+                    return PixelFormat.TRANSLUCENT;
+                }
+            };
         }
         final Path clipPath = new Path();
         if (!prev && !next || forceRound) {
@@ -4227,9 +4360,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
 
     // ArasGram: ported member for 13.2.1 compatibility
-    public boolean getSectionsDrawBackground() {
-        return bitmapSectionsDrawBackground;
-    }
+
 
 
 
@@ -4239,33 +4370,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     /** Rows laid out above the list's top (drawn into a glass capture there): their sections reach so far up too. */
 
 
-    public void setLegacySections(boolean legacySections) {
-        if (this.legacySections == legacySections) {
-            return;
-        }
-        this.legacySections = legacySections;
-        installSectionsDecoration();
-        invalidateItemDecorations();
-        invalidate();
-    }
 
-    public void setSectionsDrawBackground(boolean drawBackground) {
-        if (bitmapSectionsDrawBackground == drawBackground) {
-            return;
-        }
-        bitmapSectionsDrawBackground = drawBackground;
-        if (drawBackground) {
-            // only this decoration draws it
-            setLegacySections(false);
-        }
-        if (bitmapSectionsItemDecoration != null) {
-            bitmapSectionsItemDecoration.setDrawBackground(drawBackground);
-            hideIfEmpty = false;
-            if (emptyView != null) {
-                setVisibility(VISIBLE);
-            }
-        }
-    }
+
+
 
 
     // ArasGram: ported for 13.2.1 compatibility
@@ -4273,36 +4380,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
 
 
-    private void installSectionsDecoration() {
-        if (sectionsItemDecoration != null) {
-            removeItemDecoration(sectionsItemDecoration);
-            sectionsItemDecoration = null;
-        }
-        if (bitmapSectionsItemDecoration != null) {
-            removeItemDecoration(bitmapSectionsItemDecoration);
-            bitmapSectionsItemDecoration = null;
-        }
-        if (isSectionView == null || isViewTypeSection == null || drawSectionBackground == null) {
-            return;
-        }
-        if (!legacySections) {
-            bitmapSectionsItemDecoration = new BitmapSectionsItemDecoration(
-                    this,
-                    isSectionView,
-                    isViewTypeSection,
-                    sectionPadding,
-                    sectionRadius,
-                    drawSectionBackground,
-                    sectionTopPadding,
-                    bitmapSectionsDrawBackground,
-                    bitmapSectionsDrawingMode
-            );
-            addItemDecoration(bitmapSectionsItemDecoration);
-        } else {
-            sectionsItemDecoration = new ListSectionsDecoration(this, isSectionView, sectionPadding, sectionTopPadding);
-            addItemDecoration(sectionsItemDecoration);
-        }
-    }
+
 
 
 
