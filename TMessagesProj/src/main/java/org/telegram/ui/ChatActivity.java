@@ -53346,7 +53346,7 @@ public BlurredBackgroundDrawableViewFactory getGlassHintFactory() {
         // This fork still owns legacy ThemeDescriptions. Reapply those bindings as well as
         // the newly migrated upstream child components; do not duplicate upstream-only state.
         for (ThemeDescription description : getThemeDescriptions()) {
-            description.setColor(Theme.getColor(description.getCurrentKey(), resourcesProvider), false, false);
+            description.setColor(getThemedColor(description.getCurrentKey()), false, false);
         }
         invalidateGlassSources();
         selectedBackgroundDelegateThemeColors();
