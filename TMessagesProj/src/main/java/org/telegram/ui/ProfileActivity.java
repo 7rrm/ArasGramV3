@@ -1388,7 +1388,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * over them, the gifts as bubbles, the glass of the media's tabs of the colours. Otherwise the backdrop is never
      * ready, the header has its own colours as before.
      */
-    private final boolean newDesign = SharedConfig.profileNewDesign;
+    // Cherry owns its palette, card surfaces and music dimming; never layer the official backdrop over it.
+    private final boolean newDesign = SharedConfig.profileNewDesign && !NekoConfig.meeroCherryProfile.Bool();
     /** How much of the screen's background is the profile's colours: the header's gradient progress, set as it draws. */
     private float backdropProgress;
     /** The colours' own progress, without the open/close transition's. */
@@ -14552,7 +14553,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
         /** The rows take the content's colours: light over the profile's colours, see {@link #getContentColor}. */
-        private final Theme.ResourcesProvider resourcesProvider = contentResourcesProvider;
+        private final Theme.ResourcesProvider resourcesProvider =
+                ProfileActivity.this.resourcesProvider == cherryProfileColors
+                        ? cherryProfileColors : contentResourcesProvider;
 
         private int getThemedColor(int key) {
             return Theme.getColor(key, contentResourcesProvider);

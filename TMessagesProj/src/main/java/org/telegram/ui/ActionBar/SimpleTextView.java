@@ -914,15 +914,10 @@ public class SimpleTextView extends View implements Drawable.Callback {
         if (leftDrawable != null && !leftDrawableOutside) {
             int x = (int) -scrollingOffset;
             if ((gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL) {
-                // ArasGramX RTL fix v3: offsetX was computed as
-                //   (width - textWidth) / 2 - getLineLeft(0)
-                // For RTL text (Arabic), getLineLeft(0) > 0, making offsetX too
-                // negative — the drawable ends up at the view's left edge
-                // instead of next to the centered text.
-                // Adding getLineLeft(0) back gives (width - textWidth) / 2,
-                // the correct centered position for both LTR and RTL text.
+                // Text translation includes layoutOffsetX. Use the same origin for endpoint
+                // drawables: lineLeft cancels layoutOffsetX for centered RTL lines.
                 if (layout != null) {
-                    x += offsetX + (int) layout.getLineLeft(0);
+                    x += offsetX + layoutOffsetX + (int) layout.getLineLeft(0);
                 } else {
                     x += offsetX;
                 }
@@ -947,7 +942,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
             if ((gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL) {
                 // ArasGramX RTL fix: same as leftDrawable above.
                 if (layout != null) {
-                    x += offsetX + (int) layout.getLineLeft(0);
+                    x += offsetX + layoutOffsetX + (int) layout.getLineLeft(0);
                 } else {
                     x += offsetX;
                 }
@@ -1008,7 +1003,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
                     (gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT) {
                 // ArasGramX RTL fix: same offsetX + getLineLeft(0) correction.
                 if (layout != null) {
-                    x += offsetX + (int) layout.getLineLeft(0);
+                    x += offsetX + layoutOffsetX + (int) layout.getLineLeft(0);
                 } else {
                     x += offsetX;
                 }
@@ -1036,7 +1031,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
                     (gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT) {
                 // ArasGramX RTL fix: same offsetX + getLineLeft(0) correction.
                 if (layout != null) {
-                    x += offsetX + (int) layout.getLineLeft(0);
+                    x += offsetX + layoutOffsetX + (int) layout.getLineLeft(0);
                 } else {
                     x += offsetX;
                 }
@@ -1180,7 +1175,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
                         (gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT) {
                     // ArasGramX RTL fix: same offsetX + getLineLeft(0) correction.
                     if (layout != null) {
-                        x += offsetX + (int) layout.getLineLeft(0);
+                        x += offsetX + layoutOffsetX + (int) layout.getLineLeft(0);
                     } else {
                         x += offsetX;
                     }
@@ -1208,7 +1203,7 @@ public class SimpleTextView extends View implements Drawable.Callback {
                         (gravity & Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.RIGHT) {
                     // ArasGramX RTL fix: same offsetX + getLineLeft(0) correction.
                     if (layout != null) {
-                        x += offsetX + (int) layout.getLineLeft(0);
+                        x += offsetX + layoutOffsetX + (int) layout.getLineLeft(0);
                     } else {
                         x += offsetX;
                     }

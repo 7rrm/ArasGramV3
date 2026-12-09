@@ -3746,6 +3746,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         boolean topPadding
     ) {
         setSelectorDrawableColor(getThemedColor(Theme.key_settings_listSelector));
+        this.isSectionView = isSectionView;
+        this.sectionPadding = padding;
+        this.sectionTopPadding = topPadding;
         this.isViewTypeSection = isViewTypeSection;
         this.sectionRadius = roundRadius;
         this.sectionRadiusTop = new float[] {
