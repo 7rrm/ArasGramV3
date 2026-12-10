@@ -348,7 +348,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             final boolean dark = colorProvider.isDarkMaterial();
             backgroundColor = IosPanelMaterial.fillColor(dark);
             strokeColorTop = strokeColorBottom = IosPanelMaterial.strokeColor(dark);
-            shadowColor = IosPanelMaterial.shadowColor();
+            shadowColor = IosPanelMaterial.shadowColor(dark);
+            // A small separation shadow for white-on-white controls, not an opaque backing.
+            setShadowParams(dpf2(3f), 0, dpf2(1f));
         }
         rimFromColors = null;
         if (renderNodeImpl != null) {

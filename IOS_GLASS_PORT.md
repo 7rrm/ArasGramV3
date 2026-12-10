@@ -30,3 +30,7 @@ API 31-32 retains the existing frosted RenderEffect path; earlier Android retain
 ## Verification required
 
 Compile/unit/static checks are not on-device GPU validation or a claim of matching an installed iPhone app. Compare light/dark panels, every chat glass control, scrolling/high-contrast backgrounds, setting toggles, local dark profiles, arrows/popups, API 31/32 and 33+, and check frame timing/device crashes. No performance improvement or exact visual parity is claimed.
+
+## v265 device-feedback tuning (not iOS source constants)
+
+The user found v264 dark panels too milky and light controls/folder tabs invisible against white. The material fill now uses 3% gray/78% alpha in dark mode, and 97% gray/72% alpha in light mode. Dark rims are white/12%; light rims are black/14% instead of white-on-white. A small 3dp-radius, 1dp-offset black separation shadow uses 8% alpha in dark mode and 12% in light mode. These are Android approximation parameters requiring device verification, not measured visual parity or native UIKit values. Blur parameters, color matrix, refraction shaders, sampling and media paths are unchanged from v264. Applied through the shared liquid material including the dialogs folder-tabs provider; no settings auto-enabled.

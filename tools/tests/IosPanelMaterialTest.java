@@ -3,11 +3,12 @@ public class IosPanelMaterialTest {
   static int checks;
   static void check(boolean value) { checks++; if (!value) throw new AssertionError("check " + checks); }
   public static void main(String[] args) {
-    check(IosPanelMaterial.fillColor(true) == 0xd91c1c1c);
-    check(IosPanelMaterial.fillColor(false) == 0xb3ffffff);
-    check(IosPanelMaterial.strokeColor(true) == 0x26ffffff);
-    check(IosPanelMaterial.strokeColor(false) == 0x99ffffff);
-    check(IosPanelMaterial.shadowColor() == 0x0a000000);
+    check(IosPanelMaterial.fillColor(true) == 0xc7080808);
+    check(IosPanelMaterial.fillColor(false) == 0xb8f7f7f7);
+    check(IosPanelMaterial.strokeColor(true) == 0x1fffffff);
+    check(IosPanelMaterial.strokeColor(false) == 0x24000000);
+    check(IosPanelMaterial.shadowColor(true) == 0x14000000);
+    check(IosPanelMaterial.shadowColor(false) == 0x1f000000);
     check(IosPanelMaterial.BLUR_RADIUS_DP == 2f);
     check(IosPanelMaterial.STROKE_WIDTH_DP == 0.8f);
     float[] m = IosPanelMaterial.androidColorMatrix();

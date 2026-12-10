@@ -14,20 +14,22 @@ public final class IosPanelMaterial {
     public static final float STROKE_WIDTH_DP = 0.8f;
 
     public static int fillColor(boolean dark) {
-        // iOS's public fallback panel: 11% gray at 85% alpha, or white at 70% alpha.
-        int gray = dark ? Math.round(255f * 0.11f) : 255;
-        int alpha = Math.round(255f * (dark ? 0.85f : 0.70f));
+        // Android visual tuning after v264 device feedback, NOT native UIKit constants.
+        // Dark: lower the gray floor but let more background through. Light: a near-white
+        // material needs a contrasting rim/shadow to remain visible on white chat lists.
+        int gray = Math.round(255f * (dark ? 0.03f : 0.97f));
+        int alpha = Math.round(255f * (dark ? 0.78f : 0.72f));
         return (alpha << 24) | (gray << 16) | (gray << 8) | gray;
     }
 
     public static int strokeColor(boolean dark) {
-        // generateLegacyGlassImage: dark low-brightness fill uses 0.5 * 0.3;
-        // light, unsaturated 70% fill uses 0.6. The open fallback uses an even rim.
-        return (Math.round(255f * (dark ? 0.15f : 0.60f)) << 24) | 0x00ffffff;
+        // White-on-white borders disappeared in light mode; use a subtle dark outline there.
+        int alpha = Math.round(255f * (dark ? 0.12f : 0.14f));
+        return (alpha << 24) | (dark ? 0x00ffffff : 0);
     }
 
-    public static int shadowColor() {
-        return (Math.round(255f * 0.04f) << 24);
+    public static int shadowColor(boolean dark) {
+        return (Math.round(255f * (dark ? 0.08f : 0.12f)) << 24);
     }
 
     public static float[] androidColorMatrix() {
