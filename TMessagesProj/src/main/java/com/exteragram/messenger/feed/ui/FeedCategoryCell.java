@@ -102,7 +102,7 @@ public class FeedCategoryCell extends TextCell {
             iconDrawable.setColor(null);
         }
         setTextAndIcon(category.getTitle(), iconDrawable, divider);
-        imageView.setPadding(0, dp(7), 0, 0);
+        imageView.setPadding(0, 0, 0, 0);
 
         final boolean hidden = category.isHidden();
         final float targetProgress = hidden ? 1f : 0f;
@@ -153,6 +153,9 @@ public class FeedCategoryCell extends TextCell {
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         final int width = right - left;
+        // This cell supplies its own 24dp drawable: center it instead of TextCell's glyph baseline offset.
+        int iconTop = (bottom - top - imageView.getMeasuredHeight()) / 2;
+        imageView.layout(imageView.getLeft(), iconTop, imageView.getRight(), iconTop + imageView.getMeasuredHeight());
         final int reorderLeft = LocaleController.isRTL ? dp(valueImageRight) : width - dp(valueImageRight + 24);
         final int reorderTop = (bottom - top - dp(24)) / 2;
         reorderView.layout(reorderLeft, reorderTop, reorderLeft + dp(24), reorderTop + dp(24));

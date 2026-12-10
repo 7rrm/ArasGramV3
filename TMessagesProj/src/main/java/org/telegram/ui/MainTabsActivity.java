@@ -352,7 +352,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkContactsTabBadge() {
         if (tabsView != null && tabs != null && tabs[INDEX_CONTACTS] != null) {
-            if (isNewsTab() || isFeedTab()) {
+            if (isFeedTab()) {
+                // A late contacts-permission notification must not erase the Feed badge.
+                checkUnreadCount(false);
+                return;
+            }
+            if (isNewsTab()) {
                 tabs[INDEX_CONTACTS].setCounter(null, false, true);
                 return;
             }
@@ -1304,7 +1309,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.notificationsCountUpdated || id == NotificationCenter.updateInterfaces) {
+        if (id == NotificationCenter.notificationsCountUpdated || id == NotificationCenter.updateInterfaces
+                || id == NotificationCenter.feedNeedReload || id == NotificationCenter.dialogsNeedReload) {
             checkUnreadCount(fragmentView != null && fragmentView.isAttachedToWindow());
         } else if (id == NotificationCenter.appUpdateLoading) {
             if (updateLayout != null) {
@@ -1376,6 +1382,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             .add(NotificationCenter.fileLoadProgressChanged)
             .add(NotificationCenter.fileLoadFailed)
             .add(NotificationCenter.notificationsCountUpdated)
+            .add(NotificationCenter.feedNeedReload)
+            .add(NotificationCenter.dialogsNeedReload)
             .add(NotificationCenter.updateInterfaces)
             .add(NotificationCenter.callTabsVisibleToggled)
             .add(NotificationCenter.mainUserInfoChanged)

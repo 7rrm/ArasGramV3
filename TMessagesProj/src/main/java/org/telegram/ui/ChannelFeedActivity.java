@@ -43,6 +43,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.ChatActionCell;
 import org.telegram.ui.Components.ChatSearchTabs;
+import org.telegram.ui.Components.chat.layouts.ChatActivitySideControlsButtonsLayout;
 import org.telegram.ui.Components.ChatAvatarContainer;
 import org.telegram.ui.Components.AvatarDrawable;
 import com.exteragram.messenger.feed.ui.FeedCategoryTabsView;
@@ -68,7 +69,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     private ChatSearchTabs categoryTabsHost;
     private ChatAvatarContainer feedHeader;
     private FeedChatIntegration integration;
-    private TextView pageDown;
+    private ChatActivitySideControlsButtonsLayout pageDown;
     private int nextRowStableId = 1;
     private final HashMap<Integer, Integer> dateStableIds = new HashMap<>();
     private int displayedTimeline = -1;
@@ -115,6 +116,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         actionBar.setTitle(null);
         feedHeader = new ChatAvatarContainer(context, this, false, getResourceProvider());
         feedHeader.setActionBar(actionBar);
+        feedHeader.setGlassMode();
         feedHeader.setOccupyStatusBar(actionBar.getOccupyStatusBar());
         feedHeader.setTitle(getString(R.string.MeeroChannelFeed));
         AvatarDrawable feedAvatar = new AvatarDrawable();
@@ -138,7 +140,11 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 if (list != null) {
                     int top = ActionBar.getCurrentActionBarHeight() + dp(6) + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
-                    list.setPadding(0, top + dp(56), 0, Math.max(dp(92), bottomInset + dp(72)) + playerInset);
+                    list.setPadding(0, top + dp(56), 0, Math.max(dp(112), bottomInset + dp(92)) + playerInset);
+                    if (pageDown != null) {
+                        FrameLayout.LayoutParams controls = (FrameLayout.LayoutParams) pageDown.getLayoutParams();
+                        controls.bottomMargin = Math.max(dp(92), bottomInset + dp(72)) + playerInset;
+                    }
                     if (categoryTabsHost != null) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) categoryTabsHost.getLayoutParams();
                         lp.topMargin = top;
@@ -154,7 +160,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         else root.setBackgroundColor(getThemedColor(Theme.key_chat_wallpaper));
         list = new RecyclerListView(context, getResourceProvider());
         list.setClipToPadding(false);
-        list.setPadding(0, dp(6), 0, dp(92)); // Capsule/mini-player clearance; tab count is unchanged.
+        list.setPadding(0, dp(6), 0, dp(112)); // Capsule/mini-player clearance; tab count is unchanged.
         // FeedStore is newest-first; reverse layout places the newest post at the bottom, like exteraGram.
         layout = new LinearLayoutManager(context, RecyclerView.VERTICAL, true);
         list.setLayoutManager(layout);
@@ -182,19 +188,17 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         });
         root.addView(list, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         integration = new FeedChatIntegration(currentAccount, this, true);
-        pageDown = new TextView(context);
-        pageDown.setText("↓");
-        pageDown.setTextSize(20);
-        pageDown.setGravity(Gravity.CENTER);
-        pageDown.setTextColor(getThemedColor(Theme.key_chat_serviceText));
-        pageDown.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_chat_serviceBackground)));
-        pageDown.setContentDescription(getString(R.string.AccDescrPageDown));
-        pageDown.setVisibility(View.GONE);
-        pageDown.setOnClickListener(v -> {
-            if (!integration.scrollToUnreadDividerIfAbove()) list.smoothScrollToPosition(0);
+        // Reuse the ordinary-chat control: identical arrow, glass, count and visibility animation.
+        pageDown = new ChatActivitySideControlsButtonsLayout(context, getResourceProvider(),
+                org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl.topPanelChatActivity(getResourceProvider()),
+                getBaseSimpleGlass().factory);
+        pageDown.setGravity(Gravity.RIGHT | Gravity.BOTTOM);
+        pageDown.setOnClickListener((buttonId, view) -> {
+            if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN) {
+                if (!integration.scrollToUnreadDividerIfAbove()) list.smoothScrollToPosition(0);
+            }
         });
-        root.addView(pageDown, LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 16, 116));
-
+        root.addView(pageDown, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 8, 0, 8, 112));
         categoryTabsHost = new ChatSearchTabs(context);
         categoryTabsHost.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_chat_inBubble)));
         categoryTabs = new FeedCategoryTabsView(context, this, currentAccount, getResourceProvider(), new FeedCategoryTabsView.Delegate() {
@@ -390,9 +394,9 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     }
     @Override public boolean isListScrollIdle() { return list.getScrollState() == RecyclerView.SCROLL_STATE_IDLE; }
     @Override public boolean isScrollAnimationRunning() { return list.getScrollState() == RecyclerView.SCROLL_STATE_SETTLING; }
-    @Override public void setPagedownCount(int count) { if (pageDown != null) pageDown.setText(count > 0 ? count + " ↓" : "↓"); }
-    @Override public void setPagedownButtonVisible(boolean visible) { if (pageDown != null) pageDown.setVisibility(visible ? View.VISIBLE : View.GONE); }
-    @Override public boolean isPagedownButtonVisible() { return pageDown != null && pageDown.getVisibility() == View.VISIBLE; }
+    @Override public void setPagedownCount(int count) { if (pageDown != null) pageDown.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, count, true); }
+    @Override public void setPagedownButtonVisible(boolean visible) { if (pageDown != null) pageDown.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, visible, true); }
+    @Override public boolean isPagedownButtonVisible() { return pageDown != null && pageDown.isButtonVisible(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN); }
     @Override public void invalidateVisiblePart() { if (list != null) list.post(this::markVisibleRead); }
     @Override public int nextStableId() { return nextRowStableId++; }
     @Override public boolean isFirstLoadComplete() { return !feed.isLoading(); }

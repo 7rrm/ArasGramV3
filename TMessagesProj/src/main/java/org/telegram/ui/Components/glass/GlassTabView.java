@@ -96,6 +96,9 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 28.33f, 0, 0));
 
         counter = new AnimatedTextView.AnimatedTextDrawable();
+        // Counters are assigned before first draw, when their bounds are still zero.
+        // Measure glyphs independently of the badge bounds to avoid a permanently empty circle.
+        counter.setOverrideFullWidth(dp(120));
         counter.setTypeface(AndroidUtilities.bold());
         counter.setCallback(this);
         counter.setGravity(Gravity.CENTER);
