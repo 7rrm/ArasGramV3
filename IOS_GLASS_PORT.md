@@ -19,7 +19,9 @@ This is a modified Android adaptation of material values and filter ordering fro
 
 ## Android integration and boundaries
 
-`GlassCaptureSourceCanvas` captures content once and branches into a liquid-panel source and the original legacy/frosted sources. The normal blur/filtered branches retain their previous matrix, radius and source ordering; capture downsample settings are not changed. Matrix effects are cached per position/settings/downsample, not allocated every frame.
+`DownscaleScrollableNoiseSuppressor` (ChatActivity) adds a separate panel branch from the existing capture; its frosted and no-saturation consumers keep their old sources. The new branch shares scroll offsets and the existing 4x grid.
+
+`GlassCaptureSourceCanvas` (simple-glass screens) captures content once and branches into a liquid-panel source and the original legacy/frosted sources. The normal blur/filtered branches retain their previous matrix, radius and source ordering; capture downsample settings are not changed. Matrix effects are cached per position/settings/downsample, not allocated every frame.
 
 Android API 33+ retains the existing RuntimeShader/Snell lens for both plain and arrow shapes. That lens is an Android approximation, **not a port of Apple's native refraction**. No proprietary native refraction source is available in the referenced iOS code. The published legacy panel fallback does not supply equivalent native refraction either. Decorative LiquidGlassShapes shaders are unrelated to the chat title and were deliberately not substituted.
 

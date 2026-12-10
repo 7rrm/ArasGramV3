@@ -3,6 +3,8 @@ package org.telegram.ui.Components.blur3;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
 import android.graphics.Canvas;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.RecordingCanvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -20,6 +22,7 @@ import org.telegram.messenger.utils.RenderNodeEffects;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
+import org.telegram.utils.glass.IosPanelMaterial;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -300,6 +303,9 @@ public class DownscaleScrollableNoiseSuppressor {
             if (sourcePart.renderNodesForGlass != null) {
                 sourcePart.renderNodesForGlass.onScrolled(dx, dy);
             }
+            if (sourcePart.renderNodesForIosPanel != null) {
+                sourcePart.renderNodesForIosPanel.onScrolled(dx, dy);
+            }
         }
     }
 
@@ -371,6 +377,9 @@ public class DownscaleScrollableNoiseSuppressor {
             if (a == 3) {
                 return (sourcePart.renderNodesForGlass.renderNodeRestored[0]);
             } else if (a == 0) {
+                if (sourcePart.renderNodesForIosPanel != null) {
+                    return sourcePart.renderNodesForIosPanel.renderNodeRestored[0];
+                }
                 return (sourcePart.renderNodesForGlass.renderNodeRestored[sourcePart.renderNodesForGlass.renderNodeRestored.length - 1]);
             } else {
                 return (sourcePart.renderNodesForBlur.renderNodeRestored[0]);
@@ -421,10 +430,22 @@ public class DownscaleScrollableNoiseSuppressor {
         final RenderNode renderNode = new RenderNode(null);
         final DownscaledRenderNode renderNodesForBlur;
         final @Nullable DownscaledRenderNode renderNodesForGlass;
+        final @Nullable DownscaledRenderNode renderNodesForIosPanel;
         final Rect position = new Rect();
         long lastHash;
 
         private SourcePart() {
+            // ChatActivity uses this capture path, unlike the simple-glass screens.
+            // Keep the original glass source for the frosted branch and no-saturation consumers.
+            if (isLiquidGlassEnabled && Build.VERSION.SDK_INT >= 33) {
+                renderNodesForIosPanel = new DownscaledRenderNode("ios-panel", 0, true);
+                renderNodesForIosPanel.setScale(4, 4);
+                renderNodesForIosPanel.setPrimaryEffectBlur(dpf2(IosPanelMaterial.BLUR_RADIUS_DP),
+                        RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(
+                                new ColorMatrix(IosPanelMaterial.androidColorMatrix()))));
+            } else {
+                renderNodesForIosPanel = null;
+            }
             if (isLiquidGlassEnabled) {
                 if (simpleMode) {
                     renderNodesForGlass = new DownscaledRenderNode("glass", 0, true);
@@ -464,6 +485,7 @@ public class DownscaleScrollableNoiseSuppressor {
         public void invalidate() {
             if (renderNodesForGlass != null) {
                 renderNodesForGlass.invalidateRenderNodes(renderNode);
+                if (renderNodesForIosPanel != null) renderNodesForIosPanel.invalidateRenderNodes(renderNode);
                 renderNodesForBlur.invalidateRenderNodes(renderNodesForGlass.renderNodeRestored[0]);
             } else {
                 renderNodesForBlur.invalidateRenderNodes(renderNode);
