@@ -279,6 +279,9 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             setStrokeWidth(provider.getStrokeWidthTop(), provider.getStrokeWidthBottom());
             setShadowParams(provider.getShadowRadius(), provider.getShadowDx(), provider.getShadowDy());
         }
+        // Provider geometry is installed after updateColors on first attachment.
+        // Retain the separation shadow there too, not only after a theme refresh.
+        if (usesIosPanelMaterial()) setShadowParams(dpf2(3f), 0, dpf2(1f));
         return this;
     }
 
