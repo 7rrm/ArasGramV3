@@ -37,6 +37,11 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenu;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.Components.ShareAlert;
+import java.util.LinkedHashMap;
+import java.util.Collections;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -68,6 +73,13 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     private FeedCategoryTabsView categoryTabs;
     private ChatSearchTabs categoryTabsHost;
     private ChatAvatarContainer feedHeader;
+    // Feed message IDs are only unique within a source channel.
+    private final LinkedHashMap<String, MessageObject> selectedPosts = new LinkedHashMap<>();
+    private TextView selectedCount;
+    private TextView forwardSelectionButton;
+    private ActionBarMenuItem copySelectionItem;
+    private ActionBarMenuItem forwardSelectionItem;
+
     private FeedChatIntegration integration;
     private ChatActivitySideControlsButtonsLayout pageDown;
     private int nextRowStableId = 1;
@@ -114,7 +126,13 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         boolean insideMainTabs = getParentLayout() != null && getParentLayout().getLastFragment() instanceof MainTabsActivity;
         actionBar.setBackButtonImage(insideMainTabs ? 0 : R.drawable.ic_ab_back);
         actionBar.setTitle(null);
-        feedHeader = new ChatAvatarContainer(context, this, false, getResourceProvider());
+        feedHeader = new ChatAvatarContainer(context, this, false, getResourceProvider()) {
+            @Override public int getVisualWidth() {
+                // Feed is a persistent tab header, not an adaptive contact-name pill.
+                // Fill the space allocated to the title up to the separate action capsule.
+                return getMeasuredWidth();
+            }
+        };
         feedHeader.setActionBar(actionBar);
         feedHeader.setGlassMode();
         feedHeader.setOccupyStatusBar(actionBar.getOccupyStatusBar());
@@ -129,18 +147,36 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         actionBar.setAllowOverlayTitle(true);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) {
-                if (id == -1) finishFragment();
+                if (id == -1) {
+                    if (!selectedPosts.isEmpty()) clearPostSelection(); else finishFragment();
+                }
+                else if (id == 10) copyPostSelection();
+                else if (id == 11) forwardPostSelection();
                 else if (id == 1) openFeedSettings();
                 else if (id == 2) showMarkAllReadDialog();
             }
         });
         actionBar.createMenu().addItem(2, R.drawable.msg_markread).setContentDescription(getString(R.string.MeeroFeedMarkRead));
         actionBar.createMenu().addItem(1, R.drawable.msg_settings).setContentDescription(getString(R.string.MeeroFeedSettings));
+        ActionBarMenu selectionMenu = actionBar.createActionMode();
+        selectedCount = new TextView(context);
+        selectedCount.setTextSize(18);
+        selectedCount.setGravity(Gravity.CENTER_VERTICAL);
+        selectedCount.setTextColor(getThemedColor(Theme.key_actionBarActionModeDefaultIcon));
+        selectionMenu.addView(selectedCount, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        copySelectionItem = selectionMenu.addItem(10, R.drawable.msg_copy);
+        copySelectionItem.setContentDescription(getString(R.string.Copy));
+        forwardSelectionItem = selectionMenu.addItem(11, R.drawable.msg_forward);
+        forwardSelectionItem.setContentDescription(getString(R.string.Forward));
         FrameLayout root = new FrameLayout(context) {
             @Override protected void onMeasure(int widthSpec, int heightSpec) {
                 if (list != null) {
                     int top = ActionBar.getCurrentActionBarHeight() + dp(6) + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
-                    list.setPadding(0, top + dp(56), 0, Math.max(dp(112), bottomInset + dp(92)) + playerInset);
+                    list.setPadding(0, top + dp(56), 0, Math.max(dp(112), bottomInset + dp(92)) + playerInset + (selectedPosts.isEmpty() ? 0 : dp(56)));
+                    if (forwardSelectionButton != null) {
+                        FrameLayout.LayoutParams forwardParams = (FrameLayout.LayoutParams) forwardSelectionButton.getLayoutParams();
+                        forwardParams.bottomMargin = Math.max(dp(92), bottomInset + dp(72)) + playerInset;
+                    }
                     if (pageDown != null) {
                         FrameLayout.LayoutParams controls = (FrameLayout.LayoutParams) pageDown.getLayoutParams();
                         controls.bottomMargin = Math.max(dp(92), bottomInset + dp(72)) + playerInset;
@@ -169,10 +205,19 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         adapter = new FeedAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener((view, position) -> {
-            if (position < rows.size() || feed.isLoading()) return;
+            if (position < rows.size()) {
+                if (!selectedPosts.isEmpty() && FeedMessageUtils.isPostRow(rows.get(position))) togglePostSelection(nativeMessage(rows.get(position)));
+                return;
+            }
+            if (feed.isLoading()) return;
             failed = false;
             if (rows.isEmpty()) { feed.loadInitial(classGuid, loadIndex++); updateRows(); }
             else loadOlder();
+        });
+        list.setOnItemLongClickListener((view, position) -> {
+            if (position >= rows.size() || !FeedMessageUtils.isPostRow(rows.get(position))) return false;
+            togglePostSelection(nativeMessage(rows.get(position)));
+            return true;
         });
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -199,10 +244,20 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             }
         });
         root.addView(pageDown, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 8, 0, 8, 112));
+        forwardSelectionButton = new TextView(context);
+        forwardSelectionButton.setText(getString(R.string.Forward));
+        forwardSelectionButton.setTextSize(16);
+        forwardSelectionButton.setGravity(Gravity.CENTER);
+        forwardSelectionButton.setTextColor(getThemedColor(Theme.key_dialogTextBlue));
+        forwardSelectionButton.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_dialogBackground)));
+        forwardSelectionButton.setVisibility(View.GONE);
+        forwardSelectionButton.setOnClickListener(v -> forwardPostSelection());
+        root.addView(forwardSelectionButton, LayoutHelper.createFrame(184, 48, Gravity.RIGHT | Gravity.BOTTOM, 12, 0, 12, 112));
         categoryTabsHost = new ChatSearchTabs(context);
         categoryTabsHost.setBackground(Theme.createRoundRectDrawable(dp(24), getThemedColor(Theme.key_chat_inBubble)));
         categoryTabs = new FeedCategoryTabsView(context, this, currentAccount, getResourceProvider(), new FeedCategoryTabsView.Delegate() {
             @Override public void onCategorySelected(int id) {
+                clearPostSelection();
                 saveScroll();
                 if (feed.selectCategory(id)) {
                     feed.activateSelectedTimeline();
@@ -395,7 +450,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     @Override public boolean isListScrollIdle() { return list.getScrollState() == RecyclerView.SCROLL_STATE_IDLE; }
     @Override public boolean isScrollAnimationRunning() { return list.getScrollState() == RecyclerView.SCROLL_STATE_SETTLING; }
     @Override public void setPagedownCount(int count) { if (pageDown != null) pageDown.setButtonCount(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, count, true); }
-    @Override public void setPagedownButtonVisible(boolean visible) { if (pageDown != null) pageDown.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, visible, true); }
+    @Override public void setPagedownButtonVisible(boolean visible) { if (pageDown != null) pageDown.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, visible && selectedPosts.isEmpty(), true); }
     @Override public boolean isPagedownButtonVisible() { return pageDown != null && pageDown.isButtonVisible(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN); }
     @Override public void invalidateVisiblePart() { if (list != null) list.post(this::markVisibleRead); }
     @Override public int nextStableId() { return nextRowStableId++; }
@@ -498,35 +553,108 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
         updateRows();
     }
 
+    private String postSelectionKey(MessageObject message) {
+        return message.getDialogId() + ":" + message.getId();
+    }
+
+    private boolean canExportPost(MessageObject message) {
+        return message != null && message.canForwardMessage()
+                && !getMessagesController().isPeerNoForwards(message.getDialogId());
+    }
+
     private void showPostMenu(MessageObject message) {
-        if (getParentActivity() == null || message == null) return;
-        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                .setTitle(getString(R.string.MeeroChannelFeed))
-                .setPositiveButton(getString(R.string.MeeroFeedOpenPost), (dialog, which) -> openOriginal(message))
-                .setNegativeButton(getString(R.string.Cancel), null);
-        TLRPC.ChatFull info = getMessagesController().getChatFull(-message.getDialogId());
-        if (info == null) {
-            getMessagesController().loadFullChat(-message.getDialogId(), classGuid, false);
-            showDialog(builder.create());
-            return;
+        // Do not mount a ChatActivity-dependent reactions popup in an AlertDialog.
+        // Long press enters native message selection, never a source-chat redirect.
+        togglePostSelection(message);
+    }
+
+    private void togglePostSelection(MessageObject message) {
+        if (message == null || !FeedMessageUtils.isPostRow(message)) return;
+        String key = postSelectionKey(message);
+        if (selectedPosts.containsKey(key)) selectedPosts.remove(key);
+        else if (selectedPosts.size() < 100) selectedPosts.put(key, message);
+        updatePostSelection();
+    }
+
+    private void clearPostSelection() {
+        selectedPosts.clear();
+        updatePostSelection();
+    }
+
+    private void updatePostSelection() {
+        if (selectedCount == null) return;
+        boolean selecting = !selectedPosts.isEmpty();
+        boolean exportAllowed = selecting;
+        boolean hasText = false;
+        for (MessageObject message : selectedPosts.values()) {
+            exportAllowed &= canExportPost(message);
+            hasText |= (message.messageText != null && message.messageText.length() > 0)
+                    || (message.caption != null && message.caption.length() > 0);
         }
-        ReactionsContainerLayout picker = new ReactionsContainerLayout(ReactionsContainerLayout.TYPE_DEFAULT,
-                this, getParentActivity(), currentAccount, getResourceProvider());
-        picker.forceAttachToParent = true;
-        picker.skipEnterAnimation = true;
-        final AlertDialog[] dialog = new AlertDialog[1];
-        picker.setDelegate(new ReactionsContainerLayout.ReactionsContainerDelegate() {
-            @Override public void onReactionClicked(View view, ReactionsLayoutInBubble.VisibleReaction visible, boolean longpress, boolean addToRecent) {
-                if (picker.getReactionsWindow() != null) picker.getReactionsWindow().dismiss(false);
-                if (dialog[0] != null) dialog[0].dismiss();
-                sendReaction(message, visible, longpress, addToRecent);
+        selectedCount.setText(LocaleController.formatNumber(selectedPosts.size(), ','));
+        copySelectionItem.setVisibility(exportAllowed && hasText ? View.VISIBLE : View.GONE);
+        forwardSelectionItem.setVisibility(exportAllowed ? View.VISIBLE : View.GONE);
+        forwardSelectionButton.setVisibility(exportAllowed ? View.VISIBLE : View.GONE);
+        if (selecting) actionBar.showActionMode(); else actionBar.hideActionMode();
+        if (feedHeader != null) feedHeader.setVisibility(selecting ? View.INVISIBLE : View.VISIBLE);
+        if (categoryTabsHost != null) categoryTabsHost.setVisibility(selecting ? View.INVISIBLE : View.VISIBLE);
+        if (selecting && pageDown != null) pageDown.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, false, true);
+        if (list != null) {
+            for (int i = 0; i < list.getChildCount(); i++) {
+                View child = list.getChildAt(i);
+                if (child instanceof ChatMessageCell) updatePostSelectionCell((ChatMessageCell) child, true);
             }
-            @Override public void hideMenu() { if (dialog[0] != null) dialog[0].dismiss(); }
+            list.requestLayout();
+        }
+    }
+
+    private void updatePostSelectionCell(ChatMessageCell cell, boolean animated) {
+        MessageObject message = cell.getMessageObject();
+        boolean selected = message != null && selectedPosts.containsKey(postSelectionKey(message));
+        cell.setCheckBoxVisible(!selectedPosts.isEmpty(), animated);
+        cell.setChecked(selected, selected, animated);
+        cell.setDrawSelectionBackground(selected);
+        cell.setCheckPressed(!selected, selected);
+    }
+
+    private ArrayList<MessageObject> sortedPostSelection() {
+        ArrayList<MessageObject> messages = new ArrayList<>(selectedPosts.values());
+        Collections.sort(messages, (a, b) -> {
+            int date = Integer.compare(a.messageOwner.date, b.messageOwner.date);
+            if (date != 0) return date;
+            int source = Long.compare(a.getDialogId(), b.getDialogId());
+            return source != 0 ? source : Integer.compare(a.getId(), b.getId());
         });
-        picker.setMessage(message, info, false);
-        picker.setTransitionProgress(1);
-        dialog[0] = builder.setView(picker, dp(80)).create();
-        showDialog(dialog[0]);
+        return messages;
+    }
+
+    private void copyPostSelection() {
+        StringBuilder text = new StringBuilder();
+        for (MessageObject message : sortedPostSelection()) {
+            if (!canExportPost(message)) return;
+            CharSequence value = message.caption != null ? message.caption : message.messageText;
+            if (value == null || value.length() == 0) continue;
+            if (text.length() > 0) text.append("\n\n");
+            text.append(value);
+        }
+        if (text.length() > 0) AndroidUtilities.addToClipboard(text.toString());
+        clearPostSelection();
+    }
+
+    private void forwardPostSelection() {
+        if (getParentActivity() == null || selectedPosts.isEmpty()) return;
+        ArrayList<MessageObject> messages = sortedPostSelection();
+        for (MessageObject message : messages) if (!canExportPost(message)) return;
+        // Native share/forward sheet owns destination restrictions and paid-message confirmation.
+        showDialog(new ShareAlert(getParentActivity(), messages, null, false, null, false, getResourceProvider()));
+    }
+
+    @Override public boolean onBackPressed(boolean invoked) {
+        if (!selectedPosts.isEmpty()) {
+            if (invoked) clearPostSelection();
+            return false;
+        }
+        return super.onBackPressed(invoked);
     }
 
     @Override public void didReceivedNotification(int id, int account, Object... args) {
@@ -614,9 +742,12 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             ChatMessageCell cell = new ChatMessageCell(parent.getContext(), currentAccount, false, sharedResources, getResourceProvider());
             cell.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             cell.setDelegate(new ChatMessageCell.ChatMessageCellDelegate() {
-                @Override public boolean canPerformActions() { return true; }
+                @Override public boolean canPerformActions() { return selectedPosts.isEmpty(); }
+                @Override public boolean hasSelectedMessages() { return !selectedPosts.isEmpty(); }
                 @Override public int getChatMode() { return ChatActivity.MODE_SEARCH; }
-                @Override public void didPressImage(ChatMessageCell c, float x, float y, boolean fullPreview) { openMedia(c.getMessageObject()); }
+                @Override public void didPressImage(ChatMessageCell c, float x, float y, boolean fullPreview) {
+                    if (!selectedPosts.isEmpty()) togglePostSelection(c.getMessageObject()); else openMedia(c.getMessageObject());
+                }
                 @Override public void didPressOther(ChatMessageCell c, float x, float y) { showPostMenu(c.getMessageObject()); }
                 @Override public void didLongPress(ChatMessageCell c, float x, float y) { showPostMenu(c.getMessageObject()); }
                 @Override public void didPressSideButton(ChatMessageCell c) { openOriginal(c.getMessageObject()); }
@@ -655,7 +786,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             }
             cell.isChat = true;
             cell.setMessageObject(message, null, false, false, true, false);
-            cell.setCheckPressed(true, false);
+            updatePostSelectionCell(cell, false);
         }
     }
 }
