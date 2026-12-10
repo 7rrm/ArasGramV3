@@ -125,6 +125,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
     @Override public View createView(Context context) {
         boolean insideMainTabs = getParentLayout() != null && getParentLayout().getLastFragment() instanceof MainTabsActivity;
         actionBar.setBackButtonImage(insideMainTabs ? 0 : R.drawable.ic_ab_back);
+        actionBar.setAlignGlassToContent(true);
         actionBar.setTitle(null);
         feedHeader = new ChatAvatarContainer(context, this, false, getResourceProvider()) {
             @Override public int getVisualWidth() {
@@ -744,6 +745,7 @@ public class ChannelFeedActivity extends BaseFragment implements MainTabsActivit
             cell.setDelegate(new ChatMessageCell.ChatMessageCellDelegate() {
                 @Override public boolean canPerformActions() { return selectedPosts.isEmpty(); }
                 @Override public boolean hasSelectedMessages() { return !selectedPosts.isEmpty(); }
+                @Override public boolean canPerformReply() { return selectedPosts.isEmpty(); }
                 @Override public int getChatMode() { return ChatActivity.MODE_SEARCH; }
                 @Override public void didPressImage(ChatMessageCell c, float x, float y, boolean fullPreview) {
                     if (!selectedPosts.isEmpty()) togglePostSelection(c.getMessageObject()); else openMedia(c.getMessageObject());

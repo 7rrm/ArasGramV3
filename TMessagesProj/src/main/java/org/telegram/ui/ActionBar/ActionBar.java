@@ -126,6 +126,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean interceptTouches = true;
     private boolean forceSkipTouches;
     private int extraHeight;
+    private boolean alignGlassToContent;
+
+    /** Opt-in for Feed headers: the 6dp list clearance is not part of the button row. */
+    public void setAlignGlassToContent(boolean value) {
+        alignGlassToContent = value;
+        invalidate();
+    }
+
     private AnimatorSet actionModeAnimation;
     private View actionModeExtraView;
     private View actionModeTranslationView;
@@ -2691,9 +2699,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         final boolean hasBackButton = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
 
-        final int t = getHeight() - (getCurrentActionBarHeight() + s) / 2 - p;
+        final int t = getHeight() - (alignGlassToContent ? extraHeight : 0) - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
-        final int tBack = getHeight() - (getCurrentActionBarHeight() + sBack) / 2 - p;
+        final int tBack = getHeight() - (alignGlassToContent ? extraHeight : 0) - (getCurrentActionBarHeight() + sBack) / 2 - p;
         final int bBack = tBack + sBack + p * 2;
 
         if (glassDrawable != null && !glassOnlyBack && drawGlassTitle) {

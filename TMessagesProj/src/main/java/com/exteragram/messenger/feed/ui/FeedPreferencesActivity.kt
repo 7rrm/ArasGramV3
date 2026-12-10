@@ -27,6 +27,7 @@ abstract class FeedPreferencesActivity : BaseFragment() {
     protected open fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean = false
 
     override fun createView(context: Context): View {
+        actionBar.setAlignGlassToContent(true)
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setTitle(getTitle())
         actionBar.setAllowOverlayTitle(false)
