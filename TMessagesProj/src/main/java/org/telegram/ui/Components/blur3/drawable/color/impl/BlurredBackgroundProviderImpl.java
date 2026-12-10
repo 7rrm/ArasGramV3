@@ -303,6 +303,7 @@ public class BlurredBackgroundProviderImpl {
             private boolean darkSurface() {
                 return ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)) < .35;
             }
+            @Override public boolean isDarkMaterial() { return darkSurface(); }
             @Override public int getBackgroundColor() { return base.getBackgroundColor(); }
             @Override public int getShadowColor() { return base.getShadowColor(); }
             @Override public int getStrokeColorTop() { return darkSurface() ? 0x20FFFFFF : base.getStrokeColorTop(); }

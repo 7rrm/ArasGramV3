@@ -134,6 +134,8 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
         return provider != null ? provider.getColor(resourcesProvider, isDark()) : defaultValue;
     }
 
+    @Override public boolean isDarkMaterial() { return isDark(); }
+
     private boolean isDark() {
         return (resourcesProvider instanceof DarkThemeResourceProvider) ||
             (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());

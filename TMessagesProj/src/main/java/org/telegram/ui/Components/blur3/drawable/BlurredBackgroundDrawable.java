@@ -40,6 +40,7 @@ import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
 import org.telegram.utils.glass.GlassDrawable;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
+import org.telegram.utils.glass.IosPanelMaterial;
 import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
@@ -340,21 +341,14 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         } else if (defaultShadowRadius >= 0) {
             setShadowParams(defaultShadowRadius, defaultShadowDx, defaultShadowDy);
         }
-        // Separate global-lens branch. Native iOS tint alpha is not a
-        // complete material: Android needs its own light backing for contrast.
-        // Use the open iOS fallback panel's 70% white backing in light mode;
-        // use the user-requested 70% black tint in dark mode.
-        // Refraction and sheen remain in the existing lens shader.
-        if (isLiquidGlassEffectEnabled()) {
-            final boolean dark = Theme.isCurrentThemeDark();
-            if (dark) {
-                backgroundColor = Color.argb(Math.round(255f * 0.70f), 0, 0, 0);
-            } else {
-                backgroundColor = Color.argb(Math.round(255f * 0.70f), 255, 255, 255);
-            }
-            strokeColorTop = dark ? 0x18FFFFFF : 0x18000000;
-            strokeColorBottom = dark ? 0x0CFFFFFF : 0x10000000;
-            shadowColor = dark ? 0x04000000 : 0x18000000;
+        // Shared material across the title, back/menu buttons and other liquid controls.
+        // Port the OPEN iOS fallback material, not the native effect's tiny additive tint.
+        // The existing Android lens remains the refraction implementation.
+        if (usesIosPanelMaterial()) {
+            final boolean dark = colorProvider.isDarkMaterial();
+            backgroundColor = IosPanelMaterial.fillColor(dark);
+            strokeColorTop = strokeColorBottom = IosPanelMaterial.strokeColor(dark);
+            shadowColor = IosPanelMaterial.shadowColor();
         }
         rimFromColors = null;
         if (renderNodeImpl != null) {
@@ -405,7 +399,12 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             return rim;
         }
         if (rimFromColors == null) {
-            rimFromColors = evenRim
+            rimFromColors = usesIosPanelMaterial()
+                ? GlassRim.evenOf(
+                    dpf2(IosPanelMaterial.STROKE_WIDTH_DP), strokeColorTop,
+                    dpf2(IosPanelMaterial.STROKE_WIDTH_DP), strokeColorBottom,
+                    0, 0)
+                : evenRim
                 ? GlassRim.evenOf(
                     boundProps.strokeWidthTop, strokeColorTop,
                     boundProps.strokeWidthBottom, strokeColorBottom,
@@ -765,6 +764,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             updateColors();
             invalidateSelf();
         }
+    }
+
+    private boolean usesIosPanelMaterial() {
+        return isLiquidGlassEffectEnabled() && getGlassSettings().isBlurEnabled;
     }
 
     private boolean isLiquidGlassEffectEnabled() {

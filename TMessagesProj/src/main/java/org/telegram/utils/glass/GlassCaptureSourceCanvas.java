@@ -348,6 +348,8 @@ public class GlassCaptureSourceCanvas {
         /** Within the root: nothing is captured past it, and the heavy blur would pull that transparency in. */
         public final RectF normalizedPositionFrostedGlassWithOffset = new RectF();
 
+        private final RenderNode renderNodeRaw;
+        private final RenderNode renderNodeLegacyGlass;
         public final RenderNode renderNode;
         public final RenderNode renderNodeGlass;
         public final RenderNode renderNodeGlassFrosted;
@@ -369,10 +371,15 @@ public class GlassCaptureSourceCanvas {
         public int normalizationDownsample = 1;
 
         public Position(int index) {
+            renderNodeRaw = new RenderNode("cap-raw-" + index);
+            renderNodeRaw.setUseCompositingLayer(true, null);
+            renderNodeLegacyGlass = new RenderNode("glass-legacy-" + index);
+            renderNodeLegacyGlass.setRenderEffect(RenderNodeEffects.getSaturationX3RenderEffect());
             renderNode = new RenderNode("cap-" + index);
             renderNode.setUseCompositingLayer(true, null);
             renderNodeGlass = new RenderNode("glass-" + index);
-            renderNodeGlass.setRenderEffect(RenderNodeEffects.getSaturationX3RenderEffect());
+            // Liquid gets the iOS matrix before its blur. Frosted keeps the legacy source.
+
             renderNodeGlassFrosted = new RenderNode("glass-frosted-" + index);
             renderNodeFiltered = new RenderNode("filtered-" + index);
             renderNodeFiltered.setRenderEffect(RenderEffect.createColorFilterEffect(IDENTITY_FILTER));
@@ -463,7 +470,30 @@ public class GlassCaptureSourceCanvas {
             originalPosition.set(position);
         }
 
+        private boolean liquidMaterial;
+        private int liquidMaterialDownsample = -1;
+
+        private void updateLiquidMaterial() {
+            GlassSettings settings = GlassEngine.getCurrentGlassSettings();
+            boolean enabled = Build.VERSION.SDK_INT >= 33 && settings.isBlurEnabled && settings.isLiquidGlassEnabled;
+            if (liquidMaterial == enabled && liquidMaterialDownsample == glassDownsample) return;
+            liquidMaterial = enabled;
+            liquidMaterialDownsample = glassDownsample;
+            if (enabled) {
+                RenderEffect color = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(
+                        new ColorMatrix(IosPanelMaterial.androidColorMatrix())));
+                // Keep the existing capture/downsample policy. A subpixel radius must stay > 0 for Android.
+                float radius = Math.max(0.01f, blurRadiusForDownsample(
+                        dpf2(IosPanelMaterial.BLUR_RADIUS_DP), glassDownsample));
+                renderNodeGlass.setRenderEffect(RenderEffect.createBlurEffect(
+                        radius, radius, color, Shader.TileMode.CLAMP));
+            } else {
+                renderNodeGlass.setRenderEffect(null);
+            }
+        }
+
         public void capture(IBlur3Capture capture, boolean frostedFiltered, int rootWidth, int rootHeight) {
+            updateLiquidMaterial();
             final int padding = blurPadding(glassRadius, glassDownsample)
                     + blurPadding(frostedGlassRadius, frostedGlassDownsample)
                     + normalizationDownsample / 2 + 1;
@@ -484,8 +514,9 @@ public class GlassCaptureSourceCanvas {
             frostedGlassWidth = Math.max(1, Math.round(normalizedPositionFrostedGlassWithOffset.width() / frostedGlassDownsample));
             frostedGlassHeight = Math.max(1, Math.round(normalizedPositionFrostedGlassWithOffset.height() / frostedGlassDownsample));
 
-            renderNode.setPosition(0, 0, glassWidth, glassHeight);
-            RecordingCanvas recordingCanvas = renderNode.beginRecording();
+            // Capture content once; branch the source AFTER capture so frosted blur is unchanged.
+            renderNodeRaw.setPosition(0, 0, glassWidth, glassHeight);
+            RecordingCanvas recordingCanvas = renderNodeRaw.beginRecording();
             recordingCanvas.save();
             recordingCanvas.scale(
                     1f / glassDownsample, 1f / glassDownsample, 0f, 0f);
@@ -494,11 +525,21 @@ public class GlassCaptureSourceCanvas {
                     -normalizedPositionGlassWithOffset.top);
             capture.capture(recordingCanvas, normalizedPositionGlassWithOffset);
             recordingCanvas.restore();
+            renderNodeRaw.endRecording();
+
+            renderNode.setPosition(0, 0, glassWidth, glassHeight);
+            recordingCanvas = renderNode.beginRecording();
+            recordingCanvas.drawRenderNode(renderNodeRaw);
             renderNode.endRecording();
+
+            renderNodeLegacyGlass.setPosition(0, 0, glassWidth, glassHeight);
+            recordingCanvas = renderNodeLegacyGlass.beginRecording();
+            recordingCanvas.drawRenderNode(renderNode);
+            renderNodeLegacyGlass.endRecording();
 
             renderNodeGlass.setPosition(0, 0, glassWidth, glassHeight);
             recordingCanvas = renderNodeGlass.beginRecording();
-            recordingCanvas.drawRenderNode(renderNode);
+            recordingCanvas.drawRenderNode(liquidMaterial ? renderNodeRaw : renderNodeLegacyGlass);
             renderNodeGlass.endRecording();
 
             renderNodeGlassFrosted.setPosition(
@@ -515,7 +556,7 @@ public class GlassCaptureSourceCanvas {
                 final float scale = glassDownsample / (float) frostedGlassDownsample;
                 recordingCanvas.scale(scale, scale);
             }
-            recordingCanvas.drawRenderNode(renderNodeGlass);
+            recordingCanvas.drawRenderNode(renderNodeLegacyGlass);
             renderNodeGlassFrosted.endRecording();
 
             if (frostedFiltered) {

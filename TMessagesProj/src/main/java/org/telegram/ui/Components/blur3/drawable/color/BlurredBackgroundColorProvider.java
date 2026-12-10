@@ -4,6 +4,9 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.Px;
 
 public interface BlurredBackgroundColorProvider {
+    /** Surfaces can be dark inside a light app theme (e.g. a profile); material follows the surface. */
+    default boolean isDarkMaterial() { return org.telegram.ui.ActionBar.Theme.isCurrentThemeDark(); }
+
     default boolean isChatBarBlur() { return false; }
     @ColorInt int getShadowColor();
     @ColorInt int getBackgroundColor();
