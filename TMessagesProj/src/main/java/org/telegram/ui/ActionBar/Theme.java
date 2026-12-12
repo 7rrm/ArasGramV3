@@ -8850,9 +8850,9 @@ public class Theme {
             chat_forwardNamePaint.setTextSize(dp(smallerDp));
             chat_adminPaint.setTextSize(dp(smallerDp - 1));
             chat_ephemeralPaint.setTextSize(dp(12));
-            // ChatMessageDateAndStatusNode: floor(baseDisplaySize * 11 / 17).
+            // iOS date ratio, with the user-requested minimum of 11dp.
             // Measure and render with the same paint, including font-size changes.
-            float timeDp = (float) Math.floor(SharedConfig.fontSize * 11f / 17f);
+            float timeDp = Math.max(11f, (float) Math.floor(SharedConfig.fontSize * 11f / 17f));
             chat_timePaint.setTextSize(dp(timeDp));
             chat_gamePaint.setTextSize(dp(13));
             chat_shipmentPaint.setTextSize(dp(13));
