@@ -757,8 +757,13 @@ public class Theme {
                         currentColors.put(key_chat_outMenu, textColor);
                         currentColors.put(key_chat_outMenuSelected, textColor);
 
-                        currentColors.put(key_chat_outTimeText, textColor);
-                        currentColors.put(key_chat_outTimeSelectedText, textColor);
+                        // iOS uses outgoing.secondaryTextColor, not primaryTextColor,
+                        // for the date: black at 50% on light fills, white at
+                        // 50% (dark theme) / 65% (day theme) on colored fills.
+                        final int timeColor = useBlackText ? 0x80000000
+                                : (isDarkTheme ? 0x80ffffff : 0xa6ffffff);
+                        currentColors.put(key_chat_outTimeText, timeColor);
+                        currentColors.put(key_chat_outTimeSelectedText, timeColor);
 
                         currentColors.put(key_chat_outAudioDurationText, subTextColor);
                         currentColors.put(key_chat_outAudioDurationSelectedText, subTextColor);
@@ -8845,8 +8850,10 @@ public class Theme {
             chat_forwardNamePaint.setTextSize(dp(smallerDp));
             chat_adminPaint.setTextSize(dp(smallerDp - 1));
             chat_ephemeralPaint.setTextSize(dp(12));
-            float timeDp = 2 * (SharedConfig.fontSize - 16) / 3f + 12;
-            chat_timePaint.setTextSize(dp(12));
+            // ChatMessageDateAndStatusNode: floor(baseDisplaySize * 11 / 17).
+            // Measure and render with the same paint, including font-size changes.
+            float timeDp = (float) Math.floor(SharedConfig.fontSize * 11f / 17f);
+            chat_timePaint.setTextSize(dp(timeDp));
             chat_gamePaint.setTextSize(dp(13));
             chat_shipmentPaint.setTextSize(dp(13));
             chat_instantViewPaint.setTextSize(dp(13));
