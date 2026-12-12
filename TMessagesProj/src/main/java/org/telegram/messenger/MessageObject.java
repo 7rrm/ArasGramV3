@@ -1996,6 +1996,28 @@ public class MessageObject {
         return lastLineWidth;
     }
 
+    /** iOS reserves a date/status row when the trailing text segment contains RTL.
+     * Keep hasRtl unchanged: legacy text positioning gives it different semantics.
+     */
+    public boolean hasRtlTrailingTextSegment() {
+        if (richLayout != null || textLayoutBlocks == null || textLayoutBlocks.isEmpty()) {
+            return false; // Rich layouts own their date/status placement.
+        }
+        final TextLayoutBlock block = textLayoutBlocks.get(textLayoutBlocks.size() - 1);
+        if ((block.directionFlags & TextLayoutBlock.FLAG_RTL) != 0) {
+            return true;
+        }
+        final StaticLayout layout = block.textLayout;
+        if (layout != null) {
+            for (int line = 0; line < layout.getLineCount(); line++) {
+                if (layout.getParagraphDirection(line) == Layout.DIR_RIGHT_TO_LEFT) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public int lastLineWidth;
     public int textWidth;
     public boolean hasRtl;
