@@ -667,7 +667,8 @@ public class GlassEngine {
 
         final boolean glassSettingsInvalidated = glassSettings == null
             || glassSettings.isBlurEnabled != isBlurEnabled
-            || glassSettings.isLiquidGlassEnabled != isLiquidGlassEnabled;
+            || glassSettings.isLiquidGlassEnabled != isLiquidGlassEnabled
+            || glassSettings.appearanceRevision != GlassAppearanceConfig.getGeneration();
 
         if (glassSettingsInvalidated) {
             glassSettings = new GlassSettings(isBlurEnabled, isLiquidGlassEnabled);

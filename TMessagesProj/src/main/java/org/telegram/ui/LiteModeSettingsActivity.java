@@ -131,6 +131,7 @@ public class LiteModeSettingsActivity extends BaseFragment {
                 return;
             }
             final Item item = items.get(position);
+            if (item.type == 1001) { presentFragment(new GlassAppearanceActivity()); return; }
 
             if (item.viewType == VIEW_TYPE_SWITCH || item.viewType == VIEW_TYPE_CHECKBOX) {
                 if (LiteMode.isPowerSaverApplied()) {
@@ -297,6 +298,7 @@ public class LiteModeSettingsActivity extends BaseFragment {
                 items.add(Item.asCheckbox(LocaleController.getString("LiteOptionsThanos"), LiteMode.FLAG_CHAT_THANOS));
             }
         }
+        items.add(Item.asSwitch(LocaleController.getString(R.string.MeeroGlassAppearance), 1001));
         items.add(Item.asSwitch(R.drawable.msg2_call_earpiece, LocaleController.getString(R.string.LiteOptionsCalls), LiteMode.FLAG_CALLS_ANIMATIONS));
         items.add(Item.asSwitch(R.drawable.msg2_videocall, LocaleController.getString(R.string.LiteOptionsAutoplayVideo), LiteMode.FLAG_AUTOPLAY_VIDEOS));
         items.add(Item.asSwitch(R.drawable.msg2_gif, LocaleController.getString(R.string.LiteOptionsAutoplayGifs), LiteMode.FLAG_AUTOPLAY_GIFS));
@@ -433,6 +435,10 @@ public class LiteModeSettingsActivity extends BaseFragment {
                 switchCell.set(item, divider);
             } else if (viewType == VIEW_TYPE_SWITCH2) {
                 TextCell textCell = (TextCell) holder.itemView;
+                if (item.type == 1001) {
+                    textCell.setTextAndValue(item.text.toString(), LocaleController.isRTL ? "‹" : "›", false);
+                    return;
+                }
                 if (item.type == SWITCH_TYPE_BLUR_BARS) {
                     textCell.setTextAndCheck(item.text, LiteMode.isBlurBarsOnly(), false);
                 }

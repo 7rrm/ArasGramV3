@@ -17,6 +17,7 @@ import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.RenderNodeWithHash;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.GlassCaptureSourceCanvas;
+import org.telegram.utils.glass.GlassAppearanceConfig;
 import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
 
 import me.vkryl.core.reference.ReferenceList;
@@ -73,17 +74,20 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
         this.underSource = underSource;
     }
 
+    private float originalBlurRadius = -1;
+    private RenderEffect originalColorEffect;
+    private int appearanceRevision = -1;
     @RequiresApi(api = Build.VERSION_CODES.S)
-    public void setBlur(float radius) {
-        renderNode.setRenderEffect(radius > 0 ? RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP) : null);
-    }
-
+    public void setBlur(float radius) { setBlur(radius, null); }
     @RequiresApi(api = Build.VERSION_CODES.S)
     public void setBlur(float radius, RenderEffect effect) {
-        renderNode.setRenderEffect(RenderEffect.createChainEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP), effect));
+        originalBlurRadius = radius; originalColorEffect = effect;
+        appearanceRevision = GlassAppearanceConfig.getGeneration();
+        float value = GlassAppearanceConfig.blurRadius(radius);
+        if (value <= 0) { renderNode.setRenderEffect(effect); return; }
+        RenderEffect blur = RenderEffect.createBlurEffect(value, value, Shader.TileMode.CLAMP);
+        renderNode.setRenderEffect(effect == null ? blur : RenderEffect.createChainEffect(blur, effect));
     }
-
-
 
     public void noClip() {
         this.noClip = true;
@@ -128,6 +132,9 @@ public final class GlassSourceRenderNode implements GlassSource, BlurredBackgrou
 
     @Override
     public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
+        if (Build.VERSION.SDK_INT >= 31 && originalBlurRadius >= 0 && appearanceRevision != GlassAppearanceConfig.getGeneration()) {
+            setBlur(originalBlurRadius, originalColorEffect);
+        }
         if (!canvas.isHardwareAccelerated()) {
             if (fallbackSource != null) {
                 fallbackSource.draw(canvas, left, top, right, bottom);

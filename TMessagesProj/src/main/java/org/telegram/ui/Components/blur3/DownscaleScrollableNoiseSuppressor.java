@@ -23,6 +23,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.capture.IBlur3Capture;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
 import org.telegram.utils.glass.IosPanelMaterial;
+import org.telegram.utils.glass.GlassAppearanceConfig;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -151,25 +152,18 @@ public class DownscaleScrollableNoiseSuppressor {
             renderNodeDownsampled[0].setRenderEffect(renderEffect);
         }
 
-        public void setPrimaryEffectBlur(float radius) {
-            final float downsampledRadiusX = downscaleRadius(radius, scaleX);
-            final float downsampledRadiusY = downscaleRadius(radius, scaleY);
-            setPrimaryEffect(RenderEffect.createBlurEffect(
-                downsampledRadiusX,
-                downsampledRadiusY,
-                Shader.TileMode.CLAMP
-            ));
-        }
-
+        private float originalBlurRadius = -1;
+        private RenderEffect originalColorEffect;
+        private int appearanceRevision = -1;
+        public void setPrimaryEffectBlur(float radius) { setPrimaryEffectBlur(radius, null); }
         public void setPrimaryEffectBlur(float radius, RenderEffect secondEffect) {
-            final float downsampledRadiusX = downscaleRadius(radius, scaleX);
-            final float downsampledRadiusY = downscaleRadius(radius, scaleY);
-
-            setPrimaryEffect(RenderEffect.createChainEffect(RenderEffect.createBlurEffect(
-                downsampledRadiusX,
-                downsampledRadiusY,
-                Shader.TileMode.CLAMP
-            ), secondEffect));
+            originalBlurRadius = radius; originalColorEffect = secondEffect;
+            appearanceRevision = GlassAppearanceConfig.getGeneration();
+            float strength = GlassAppearanceConfig.blurRadius(radius);
+            if (strength == 0) { setPrimaryEffect(secondEffect); return; }
+            RenderEffect blur = RenderEffect.createBlurEffect(downscaleRadius(strength, scaleX),
+                    downscaleRadius(strength, scaleY), Shader.TileMode.CLAMP);
+            setPrimaryEffect(secondEffect == null ? blur : RenderEffect.createChainEffect(blur, secondEffect));
         }
 
         public void setSecondaryEffect(int index, RenderEffect renderEffect) {
@@ -179,6 +173,10 @@ public class DownscaleScrollableNoiseSuppressor {
         long lastHash;
 
         public void invalidateRenderNodes(RenderNode renderNode) {
+            if (originalBlurRadius >= 0 && appearanceRevision != GlassAppearanceConfig.getGeneration()) {
+                setPrimaryEffectBlur(originalBlurRadius, originalColorEffect);
+                lastHash = Long.MIN_VALUE;
+            }
             final int originalWidth = renderNode.getWidth();
             final int originalHeight = renderNode.getHeight();
             final int downsampledWidth = Math.round((float) originalWidth * k / scaleX);
@@ -401,7 +399,7 @@ public class DownscaleScrollableNoiseSuppressor {
 
             builder.start();
             capture.captureCalculateHash(builder, tmpRectF);
-            final long hash = builder.get();
+            final long hash = MediaDataController.calcHash(builder.get(), GlassAppearanceConfig.getGeneration());
 
             if (!builder.isUnsupported() && sourcePart.lastHash == hash && sourcePart.renderNode.hasDisplayList()) {
                 continue;

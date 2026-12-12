@@ -12356,4 +12356,12 @@
     <string name="AdsInfoCompactLaunchText">Anyone can launch ads — even with minimal budgets.</string>
     <string name="AdsInfoCompactButton">Launch your Ad</string>
     <string name="MeeroNewsTab">Show News instead of Contacts</string>
+    <string name="MeeroGlassAppearance">Glass appearance</string>
+    <string name="MeeroGlassBlurStrength">Blur strength</string>
+    <string name="MeeroGlassTintStrength">Tint strength</string>
+    <string name="MeeroGlassLivePreview">Live preview</string>
+    <string name="MeeroGlassTuningHint">Applies to glass surfaces throughout the app. Zero removes the selected effect; 50% keeps the original strength. Existing blur, liquid glass and power-saving switches are respected.</string>
+    <string name="MeeroGlassReset">Reset to default</string>
+    <string name="MeeroGlassPreviewNote">Preview uses your current effect switches. For blur and refraction, enable them in Power Saving.</string>
+    <string name="MeeroGlassPreviewMessage">Messages behind the glass</string>
 </resources>

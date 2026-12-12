@@ -40,6 +40,7 @@ import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
 import org.telegram.utils.glass.GlassDrawable;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.GlassSettings;
+import org.telegram.utils.glass.GlassAppearanceConfig;
 import org.telegram.utils.glass.IosPanelMaterial;
 import org.telegram.utils.glass.fade.GlassFadeBlurredDrawable;
 import org.telegram.utils.glass.source.GlassSource;
@@ -355,6 +356,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             // A small separation shadow for white-on-white controls, not an opaque backing.
             setShadowParams(dpf2(3f), 0, dpf2(1f));
         }
+        if (getGlassSettings().isBlurEnabled) backgroundColor = GlassAppearanceConfig.tintColor(backgroundColor);
         rimFromColors = null;
         if (renderNodeImpl != null) {
             renderNodeImpl.onColorsChanged();

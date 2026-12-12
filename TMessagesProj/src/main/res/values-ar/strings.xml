@@ -1508,4 +1508,12 @@
     <string name="MeeroNewsTab">إظهار الأخبار بدل جهات الاتصال</string>
     <string name="FilterShowAllChats">إظهار كل المحادثات</string>
     <string name="FilterUnreadOnlyShown">تُعرض المحادثات غير المقروءة فقط</string>
+    <string name="MeeroGlassAppearance">مظهر الزجاج</string>
+    <string name="MeeroGlassBlurStrength">شدة الضبابية</string>
+    <string name="MeeroGlassTintStrength">شدة الصبغة</string>
+    <string name="MeeroGlassLivePreview">معاينة مباشرة</string>
+    <string name="MeeroGlassTuningHint">يُطبّق على الأسطح الزجاجية في التطبيق. الصفر يزيل التأثير المحدد، و٥٠٪ يحافظ على الشدة الأصلية. تُحترم مفاتيح الضبابية والزجاج السائل وتوفير الطاقة الحالية.</string>
+    <string name="MeeroGlassReset">إرجاع الافتراضي</string>
+    <string name="MeeroGlassPreviewNote">تستخدم المعاينة مفاتيح التأثيرات الحالية. فعّل الضبابية والزجاج السائل من توفير الطاقة لمعاينة التمويه والانكسار.</string>
+    <string name="MeeroGlassPreviewMessage">الرسائل خلف الزجاج</string>
 </resources>

@@ -419,6 +419,7 @@ public class GlassCaptureSourceCanvas {
         private float glassRadius;
         private float frostedGlassRadius;
 
+        private int appearanceRevision = -1;
         private int glassOffsetX, glassOffsetY;
         private int frostedGlassOffsetX, frostedGlassOffsetY;
 
@@ -427,21 +428,22 @@ public class GlassCaptureSourceCanvas {
                 int frostedGlassDownsample,
                 int normalizationDownsample
         ) {
-            if (this.glassDownsample != glassDownsample) {
+            if (this.glassDownsample != glassDownsample || appearanceRevision != GlassAppearanceConfig.getGeneration()) {
                 this.glassDownsample = glassDownsample;
-                glassRadius = blurRadiusForDownsample(dpf2(7), glassDownsample);
-                renderNode.setRenderEffect(RenderEffect.createBlurEffect(
-                        glassRadius, glassRadius, Shader.TileMode.CLAMP));
+                glassRadius = blurRadiusForDownsample(GlassAppearanceConfig.blurRadius(dpf2(7)), glassDownsample);
+                renderNode.setRenderEffect(glassRadius > 0 ? RenderEffect.createBlurEffect(
+                        glassRadius, glassRadius, Shader.TileMode.CLAMP) : null);
             }
-            if (this.frostedGlassDownsample != frostedGlassDownsample) {
+            if (this.frostedGlassDownsample != frostedGlassDownsample || appearanceRevision != GlassAppearanceConfig.getGeneration()) {
                 this.frostedGlassDownsample = frostedGlassDownsample;
                 frostedGlassRadius = blurRadiusForDownsample(
-                        dpf2(36), frostedGlassDownsample);
-                renderNodeGlassFrosted.setRenderEffect(RenderEffect.createBlurEffect(
-                        frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP));
-                renderNodeFrostedFiltered.setRenderEffect(RenderEffect.createBlurEffect(
-                        frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP));
+                        GlassAppearanceConfig.blurRadius(dpf2(36)), frostedGlassDownsample);
+                renderNodeGlassFrosted.setRenderEffect(frostedGlassRadius > 0 ? RenderEffect.createBlurEffect(
+                        frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP) : null);
+                renderNodeFrostedFiltered.setRenderEffect(frostedGlassRadius > 0 ? RenderEffect.createBlurEffect(
+                        frostedGlassRadius, frostedGlassRadius, Shader.TileMode.CLAMP) : null);
             }
+            appearanceRevision = GlassAppearanceConfig.getGeneration();
             this.normalizationDownsample = normalizationDownsample;
         }
 
@@ -472,20 +474,22 @@ public class GlassCaptureSourceCanvas {
 
         private boolean liquidMaterial;
         private int liquidMaterialDownsample = -1;
+        private int liquidAppearanceRevision = -1;
 
         private void updateLiquidMaterial() {
             GlassSettings settings = GlassEngine.getCurrentGlassSettings();
             boolean enabled = Build.VERSION.SDK_INT >= 33 && settings.isBlurEnabled && settings.isLiquidGlassEnabled;
-            if (liquidMaterial == enabled && liquidMaterialDownsample == glassDownsample) return;
+            if (liquidMaterial == enabled && liquidMaterialDownsample == glassDownsample && liquidAppearanceRevision == GlassAppearanceConfig.getGeneration()) return;
             liquidMaterial = enabled;
             liquidMaterialDownsample = glassDownsample;
+            liquidAppearanceRevision = GlassAppearanceConfig.getGeneration();
             if (enabled) {
                 RenderEffect color = RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(
                         new ColorMatrix(IosPanelMaterial.androidColorMatrix())));
                 // Keep the existing capture/downsample policy. A subpixel radius must stay > 0 for Android.
                 float radius = Math.max(0.01f, blurRadiusForDownsample(
-                        dpf2(IosPanelMaterial.BLUR_RADIUS_DP), glassDownsample));
-                renderNodeGlass.setRenderEffect(RenderEffect.createBlurEffect(
+                        GlassAppearanceConfig.blurRadius(dpf2(IosPanelMaterial.BLUR_RADIUS_DP)), glassDownsample));
+                renderNodeGlass.setRenderEffect(GlassAppearanceConfig.getBlur() == 0 ? color : RenderEffect.createBlurEffect(
                         radius, radius, color, Shader.TileMode.CLAMP));
             } else {
                 renderNodeGlass.setRenderEffect(null);
@@ -493,6 +497,7 @@ public class GlassCaptureSourceCanvas {
         }
 
         public void capture(IBlur3Capture capture, boolean frostedFiltered, int rootWidth, int rootHeight) {
+            setDownsamples(glassDownsample, frostedGlassDownsample, normalizationDownsample);
             updateLiquidMaterial();
             final int padding = blurPadding(glassRadius, glassDownsample)
                     + blurPadding(frostedGlassRadius, frostedGlassDownsample)
